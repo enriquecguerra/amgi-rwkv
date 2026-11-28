@@ -42,6 +42,7 @@ struct ReviewCardArea: View {
     let shortcutsEnabled: Bool
     @Binding var lookupQuery: String?
 
+    @Environment(\.palette) private var palette
     @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
     private var dictionaryScanLength: Int = 16
     @State private var nativeAudioPlayer = NativeCardAudioPlayer()
