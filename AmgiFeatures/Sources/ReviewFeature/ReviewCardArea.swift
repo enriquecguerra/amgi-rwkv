@@ -144,8 +144,10 @@ struct ReviewCardArea: View {
 
     private var bottomControls: some View {
         VStack(spacing: 6) {
-            if showRemainingCounts {
+            if showRemainingCounts || showRatingBar {
                 remainingCounts
+                    .opacity(showRemainingCounts ? 1 : 0)
+                    .accessibilityHidden(!showRemainingCounts)
                     .padding(.vertical, 5)
             }
 
