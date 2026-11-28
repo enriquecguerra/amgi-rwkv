@@ -29,13 +29,17 @@ import SwiftUINavigation
 struct ReviewContent: View {
     let session: ReviewSession
     let showRemainingDays: Bool
-    let autoMatchCardBackground: Bool
+    let hideReviewerBars: Bool
+    let showAnswerButton: Bool
+    let matchTopSafeArea: Bool
+    let matchBottomSafeArea: Bool
     let openLinksExternally: Bool
     let cardContentAlignment: String
     let tapLookup: Bool
     let showNextReviewTime: Bool
     @Binding var destination: ReviewDestination?
     let onDismiss: () -> Void
+    var onExit: () -> Void = {}
 
     @Environment(\.palette) private var palette
     /// Supplied by the app root — see `EnvironmentValues.lookupPopup`. Keeping
@@ -43,190 +47,190 @@ struct ReviewContent: View {
     @Environment(\.lookupPopup) private var lookupPopup
     @State private var cardActions = CardContextMenuModel()
     @State private var confirmDeleteNote = false
+    @State private var showRenderMode = false
     @State private var lookupHighlight = LookupHighlight()
     @Shared(.appStorage(ReviewPreferences.Keys.showCorrectnessSymbols))
     private var showFeedbackTicks = true
 
     private var keyboardActive: Bool {
-        destination == nil && !confirmDeleteNote
+        destination == nil && !confirmDeleteNote && !showRenderMode
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                #if !canImport(UIKit)
-                macChrome
-                #endif
+        VStack(spacing: 0) {
+            if !hideReviewerBars {
+                reviewerBar
+            }
 
-                if showRemainingDays && session.startError == nil {
-                    ReviewProgressBar(session: session)
-                }
-
-                if let startError = session.startError {
-                    ReviewStartFailureView(message: startError) { session.start() }
-                } else if session.isFinished {
-                    ReviewFinishedView(session: session, onDone: onDismiss)
-                } else {
-                    ReviewCardArea(
-                        session: session,
-                        openLinksExternally: openLinksExternally,
-                        cardContentAlignment: cardContentAlignment,
-                        tapLookup: tapLookup,
-                        showNextReviewTime: showNextReviewTime,
-                        lookupHighlight: lookupHighlight,
-                        shortcutsEnabled: keyboardActive,
-                        lookupQuery: $destination.lookupText
-                    )
-                }
+            if let startError = session.startError {
+                ReviewStartFailureView(message: startError) { session.start() }
+            } else if session.isFinished {
+                ReviewFinishedView(session: session, onDone: onDismiss)
+            } else {
+                ReviewCardArea(
+                    session: session,
+                    openLinksExternally: openLinksExternally,
+                    cardContentAlignment: cardContentAlignment,
+                    tapLookup: tapLookup,
+                    showNextReviewTime: showNextReviewTime,
+                    showAnswerButton: showAnswerButton,
+                    showRemainingCounts: showRemainingDays,
+                    showRatingBar: !hideReviewerBars,
+                    bottomBackground: bottomBackground,
+                    lookupHighlight: lookupHighlight,
+                    shortcutsEnabled: keyboardActive,
+                    lookupQuery: $destination.lookupText
+                )
             }
-            .background(palette.background)
-            .overlay(alignment: .topTrailing) {
-                if showFeedbackTicks {
-                    ReviewGradeFeedback(session: session)
-                }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { safeAreaBackground }
+        .overlay(alignment: .topTrailing) {
+            if showFeedbackTicks {
+                ReviewGradeFeedback(session: session)
             }
-            .reviewHaptics(session: session)
-            .navigationBarTitleDisplayMode(.inline)
-            #if canImport(UIKit)
-            .gesture(ReviewBackSwipe(isEnabled: keyboardActive, onDismiss: onDismiss))
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        onDismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .accessibilityLabel("Close")
-                }
-                ToolbarItem(placement: .principal) {
-                    ReviewDeckTitle(session: session)
-                }
-                if showRemainingDays {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        ReviewPositionCounter(session: session)
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    ReviewUndoButton(session: session, shortcutEnabled: keyboardActive)
-                }
-                if session.undoStatus.showsRedo {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        ReviewRedoButton(session: session, shortcutEnabled: keyboardActive)
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    CardActionsMenu(
-                        session: session,
-                        cardActions: cardActions,
-                        destination: $destination,
-                        confirmDeleteNote: $confirmDeleteNote
-                    )
-                }
-            }
-            #endif
-            .cardActionPresentations(
-                model: cardActions,
-                cardId: session.currentCardId,
-                noteId: session.currentNote?.id,
-                confirmDeleteNote: $confirmDeleteNote,
-                onAction: { _ in Task { await session.refreshUndoStatus() } }
+        }
+        .reviewHaptics(session: session)
+        .accessibilityAction(.escape) {
+            if keyboardActive && !session.isAdvancing { onDismiss() }
+        }
+        #if canImport(UIKit)
+        .toolbar(.hidden, for: .navigationBar, .tabBar)
+        .background {
+            ReviewBackSwipe(
+                isEnabled: keyboardActive && !session.isAdvancing,
+                onExit: onExit
             )
-            #if canImport(UIKit)
-            .cardChromeToolbar(session: session, enabled: autoMatchCardBackground)
-            #endif
-            .sheet(item: $destination.editNote) { note in
-                NavigationStack {
-                    NoteEditorView(note: note) {
-                        Task { await session.refreshAfterEdit() }
-                    }
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
+        }
+        #endif
+        .cardActionPresentations(
+            model: cardActions,
+            cardId: session.currentCardId,
+            noteId: session.currentNote?.id,
+            confirmDeleteNote: $confirmDeleteNote,
+            onAction: { _ in Task { await session.refreshUndoStatus() } }
+        )
+        .sheet(isPresented: $showRenderMode) {
+            RenderModeSheet(
+                explainer: renderModeExplainer,
+                template: session.currentTemplateTarget,
+                templateName: session.templateName,
+                onChanged: { session.reresolveCurrentCard() }
+            )
+        }
+        .sheet(item: $destination.editNote) { note in
+            NavigationStack {
+                NoteEditorView(note: note) {
+                    Task { await session.refreshAfterEdit() }
                 }
             }
-            .sheet(item: $destination.editTemplate) { target in
-                NavigationStack {
-                    TemplateEditorView(
-                        notetypeId: target.notetypeId,
-                        initialTemplateIndex: target.ordinal,
-                        mode: .currentCard,
-                        onSaved: { await session.refreshAfterEdit() }
-                    )
-                }
+        }
+        .sheet(item: $destination.editTemplate) { target in
+            NavigationStack {
+                TemplateEditorView(
+                    notetypeId: target.notetypeId,
+                    initialTemplateIndex: target.ordinal,
+                    mode: .currentCard,
+                    onSaved: { await session.refreshAfterEdit() }
+                )
             }
-            .sheet(isPresented: Binding($destination.rwkvCardInfo)) {
-                if case .rwkvCardInfo(let cardId) = destination {
-                    RwkvCardInfoView(cardId: cardId)
-                }
+        }
+        .sheet(isPresented: Binding($destination.rwkvCardInfo)) {
+            if case .rwkvCardInfo(let cardId) = destination {
+                RwkvCardInfoView(cardId: cardId)
             }
-            .sheet(isPresented: Binding($destination.lookup), onDismiss: { lookupHighlight.clear() }) {
-                if let lookupPopup {
-                    lookupPopup.popup(
-                        query: destination.lookupText ?? "",
-                        onMatched: { lookupHighlight.show(matched: $0) },
-                        onDismiss: { destination = nil }
-                    )
-                }
+        }
+        .sheet(isPresented: Binding($destination.lookup), onDismiss: { lookupHighlight.clear() }) {
+            if let lookupPopup {
+                lookupPopup.popup(
+                    query: destination.lookupText ?? "",
+                    onMatched: { lookupHighlight.show(matched: $0) },
+                    onDismiss: { destination = nil }
+                )
             }
         }
     }
 
-    #if !canImport(UIKit)
-    @ViewBuilder
-    private var macChrome: some View {
-        HStack(spacing: 12) {
-            Button {
-                onDismiss()
-            } label: {
-                Image(systemName: "xmark")
-            }
-            .accessibilityLabel("Close")
+    private var topBackground: Color {
+        matchTopSafeArea ? templateBackground : palette.background
+    }
 
-            Spacer()
-            ReviewDeckTitle(session: session)
-            Spacer()
+    private var bottomBackground: Color {
+        matchBottomSafeArea ? templateBackground : palette.background
+    }
 
-            if showRemainingDays {
-                ReviewPositionCounter(session: session)
+    private var templateBackground: Color {
+        switch session.resolvedMode {
+        case .native: palette.surface
+        case .html: session.cardChromeColor
+        }
+    }
+
+    private var safeAreaBackground: some View {
+        GeometryReader { geometry in
+            VStack(spacing: 0) {
+                topBackground.frame(height: geometry.safeAreaInsets.top)
+                Spacer(minLength: 0)
+                bottomBackground.frame(height: geometry.safeAreaInsets.bottom)
             }
-            ReviewUndoButton(session: session, shortcutEnabled: keyboardActive)
-            if session.undoStatus.showsRedo {
+            .ignoresSafeArea(.container, edges: [.top, .bottom])
+        }
+        .background(palette.background.ignoresSafeArea(.container))
+        .accessibilityHidden(true)
+    }
+
+    private var reviewerBar: some View {
+        ZStack {
+            HStack(spacing: 16) {
+                ReviewUndoButton(session: session, shortcutEnabled: keyboardActive)
                 ReviewRedoButton(session: session, shortcutEnabled: keyboardActive)
             }
-            CardActionsMenu(
-                session: session,
-                cardActions: cardActions,
-                destination: $destination,
-                confirmDeleteNote: $confirmDeleteNote
-            )
+
+            HStack {
+                Button(action: onDismiss) {
+                    Image(systemName: "chevron.backward")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Back")
+                .disabled(session.isAdvancing)
+                Spacer()
+                CardActionsMenu(
+                    session: session,
+                    cardActions: cardActions,
+                    destination: $destination,
+                    confirmDeleteNote: $confirmDeleteNote,
+                    onShowRenderMode: { showRenderMode = true }
+                )
+            }
         }
+        .padding(.horizontal, 12)
         .buttonStyle(.plain)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(palette.surface)
-
-        Divider()
+        .background(topBackground)
+        .foregroundStyle(toolbarForeground)
     }
-    #endif
-}
 
-// MARK: - Toolbar chrome
+    private var toolbarForeground: Color {
+        guard matchTopSafeArea, session.cardChromeColor != .clear else { return palette.textPrimary }
+        if case .native = session.resolvedMode { return palette.textPrimary }
+        return session.cardChromeIsDark ? Color.white : Color.black
+    }
 
-private struct CardChromeToolbar: ViewModifier {
-    let session: ReviewSession
-    let enabled: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .toolbarBackground(
-                enabled ? session.cardChromeColor : Color.clear,
-                for: .navigationBar
+    private var renderModeExplainer: String {
+        switch session.resolvedMode {
+        case .native:
+            return "shown with the built-in renderer."
+        case .html:
+            let prefs = currentRenderEnginePreferences(
+                mid: session.currentNote?.mid,
+                ord: Int(session.currentCardOrdinal)
             )
-            .toolbarBackground(
-                enabled ? .visible : .automatic,
-                for: .navigationBar
-            )
-            .toolbarColorScheme(
-                enabled && session.cardChromeIsDark ? .dark : .light,
-                for: .navigationBar
-            )
+            if (prefs.override ?? prefs.global) == .alwaysHTML {
+                return "shown with its own template, because you chose that below."
+            }
+            return "shown with its own template, because it uses formatting the built-in renderer can't show."
+        }
     }
 }
 
@@ -308,48 +312,12 @@ private struct ReviewHaptics: ViewModifier {
 }
 
 private extension View {
-    func cardChromeToolbar(session: ReviewSession, enabled: Bool) -> some View {
-        modifier(CardChromeToolbar(session: session, enabled: enabled))
-    }
-
     func reviewHaptics(session: ReviewSession) -> some View {
         modifier(ReviewHaptics(session: session))
     }
 }
 
 // MARK: - Toolbar items
-
-private struct ReviewDeckTitle: View {
-    let session: ReviewSession
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        Text(session.deckName)
-            .amgiFont(.bodyEmphasis)
-            .foregroundStyle(palette.textPrimary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-    }
-}
-
-private struct ReviewPositionCounter: View {
-    let session: ReviewSession
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        let position = session.cardPosition
-        let total = max(session.sessionTotal, 1)
-        Text("\(position)/\(total)")
-            .amgiFont(.caption)
-            .monospacedDigit()
-            .foregroundStyle(palette.textSecondary)
-            .contentTransition(.numericText())
-            .animation(AmgiMotion.quick, value: position)
-            .accessibilityLabel("Card \(position) of \(total)")
-    }
-}
 
 /// The desktop's Edit > Undo (Ctrl+Z), named after the step it reverts.
 private struct ReviewUndoButton: View {
@@ -361,8 +329,9 @@ private struct ReviewUndoButton: View {
             session.undo()
         } label: {
             Image(systemName: "arrow.uturn.backward")
+                .frame(width: 44, height: 44)
         }
-        .disabled(!session.canUndo)
+        .disabled(!session.canUndo || session.isAdvancing)
         .keyboardShortcut(shortcutEnabled ? KeyboardShortcut("z", modifiers: .command) : nil)
         .accessibilityLabel(session.undoStatus.undoTitle)
     }
@@ -378,8 +347,9 @@ private struct ReviewRedoButton: View {
             session.redo()
         } label: {
             Image(systemName: "arrow.uturn.forward")
+                .frame(width: 44, height: 44)
         }
-        .disabled(!session.canRedo)
+        .disabled(!session.canRedo || session.isAdvancing)
         .keyboardShortcut(shortcutEnabled ? KeyboardShortcut("z", modifiers: [.command, .shift]) : nil)
         .accessibilityLabel(session.undoStatus.redoTitle)
     }
@@ -392,6 +362,7 @@ private struct CardActionsMenu: View {
     let cardActions: CardContextMenuModel
     @Binding var destination: ReviewDestination?
     @Binding var confirmDeleteNote: Bool
+    let onShowRenderMode: () -> Void
 
     @Environment(\.palette) private var palette
     @Dependency(\.rwkvClient) private var rwkv
@@ -424,6 +395,10 @@ private struct CardActionsMenu: View {
                     destination = .lookup("")
                 } label: {
                     Label("Look Up", systemImage: "character.book.closed")
+                }
+
+                Button(action: onShowRenderMode) {
+                    Label("Card Rendering", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
 
                 Button {
@@ -460,6 +435,7 @@ private struct CardActionsMenu: View {
             }
         } label: {
             Image(systemName: "ellipsis.circle")
+                .frame(width: 44, height: 44)
                 .foregroundStyle(
                     cardActions.currentFlag == 0
                         ? palette.accent
@@ -474,31 +450,6 @@ private struct CardActionsMenu: View {
         Task { await session.refreshUndoStatus() }
     }
 }
-
-// MARK: - Progress
-
-private struct ReviewProgressBar: View {
-    let session: ReviewSession
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        let fraction = min(max(session.progressFraction, 0), 1)
-        ZStack(alignment: .leading) {
-            Capsule().fill(palette.separator)
-            Capsule()
-                .fill(palette.accent)
-                .scaleEffect(x: fraction, y: 1, anchor: .leading)
-        }
-        .frame(height: 3)
-        .padding(.horizontal)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
-        .animation(AmgiMotion.standard, value: fraction)
-    }
-}
-
-// MARK: - Terminal states
 
 private struct ReviewStartFailureView: View {
     let message: String
@@ -556,7 +507,10 @@ private struct ReviewFinishedView: View {
     ReviewContent(
         session: .preview(showAnswer: false),
         showRemainingDays: true,
-        autoMatchCardBackground: false,
+        hideReviewerBars: false,
+        showAnswerButton: true,
+        matchTopSafeArea: false,
+        matchBottomSafeArea: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,
@@ -570,7 +524,10 @@ private struct ReviewFinishedView: View {
     ReviewContent(
         session: .preview(showAnswer: true),
         showRemainingDays: true,
-        autoMatchCardBackground: false,
+        hideReviewerBars: false,
+        showAnswerButton: true,
+        matchTopSafeArea: false,
+        matchBottomSafeArea: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,
@@ -584,7 +541,10 @@ private struct ReviewFinishedView: View {
     ReviewContent(
         session: .preview(isFinished: true),
         showRemainingDays: true,
-        autoMatchCardBackground: false,
+        hideReviewerBars: false,
+        showAnswerButton: true,
+        matchTopSafeArea: false,
+        matchBottomSafeArea: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,

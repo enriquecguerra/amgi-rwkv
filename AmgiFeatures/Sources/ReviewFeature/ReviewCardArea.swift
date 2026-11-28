@@ -22,7 +22,7 @@ import SwiftUINavigation
 
 // MARK: - Card Area
 
-/// The card region of the reviewer: render-mode chip, the flip surface, and
+/// The card region of the reviewer: the flip surface and
 /// the reveal/rating controls. Extracted from `ReviewContent` so that session
 /// mutations it doesn't read (audio-playing toggles, toast, deck counts) skip
 /// its body — otherwise every such change re-runs `CardWebView.updateUIView`
@@ -34,14 +34,16 @@ struct ReviewCardArea: View {
     let cardContentAlignment: String
     let tapLookup: Bool
     let showNextReviewTime: Bool
+    let showAnswerButton: Bool
+    let showRemainingCounts: Bool
+    let showRatingBar: Bool
+    let bottomBackground: Color
     let lookupHighlight: LookupHighlight
     let shortcutsEnabled: Bool
     @Binding var lookupQuery: String?
 
-    @Environment(\.palette) private var palette
     @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
     private var dictionaryScanLength: Int = 16
-    @State private var showRenderModeSheet = false
     @State private var nativeAudioPlayer = NativeCardAudioPlayer()
 
     private var mediaFolder: URL? { session.mediaFolder }
@@ -74,15 +76,22 @@ struct ReviewCardArea: View {
 
     private var cardContent: some View {
         VStack(spacing: 0) {
-            RenderModeChipRow(
-                isNative: isNativeMode,
-                isAuto: session.resolvedByAuto,
-                templateName: session.templateName,
-                onTap: { showRenderModeSheet = true }
-            )
-            .padding(.horizontal)
-
             cardFlipRegion
+                .accessibilityActions {
+                    if shortcutsEnabled && !session.isAdvancing {
+                        if session.showAnswer && !showRatingBar {
+                            Button("Again") { session.answer(rating: .again) }
+                            Button("Good") { session.answer(rating: .good) }
+                        } else if !session.showAnswer {
+                            if !showAnswerButton {
+                                Button("Show Answer") { session.revealAnswer() }
+                            }
+                            if session.canUndo {
+                                Button(session.undoStatus.undoTitle) { session.undo() }
+                            }
+                        }
+                    }
+                }
             .onChange(of: session.stopAudioRequestID) { _, _ in
                 if isNativeMode { nativeAudioPlayer.stop() }
             }
@@ -95,7 +104,6 @@ struct ReviewCardArea: View {
                 if isNativeMode { session.updateAudioPlaying(playing) }
             }
             .onDisappear { nativeAudioPlayer.stop() }
-            .sheet(isPresented: $showRenderModeSheet) { renderModeSheet }
 
             Spacer()
 
@@ -103,21 +111,7 @@ struct ReviewCardArea: View {
                 TypedAnswerField(session: session)
             }
 
-            if session.showAnswer {
-                answerButtons
-            } else {
-                Button {
-                    session.revealAnswer()
-                } label: {
-                    Text("Show Answer")
-                        .amgiFont(.bodyEmphasis)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
-                .padding()
-            }
+            bottomControls
         }
         .animation(AmgiMotion.quick, value: session.showAnswer)
     }
@@ -128,7 +122,7 @@ struct ReviewCardArea: View {
     }
 
     private var keyboardActive: Bool {
-        shortcutsEnabled && !showRenderModeSheet && !session.isTypedAnswerCard
+        shortcutsEnabled && !session.isTypedAnswerCard
     }
 
     /// The reveal region. Native cards get the 3D flip (pure SwiftUI, crisp);
@@ -145,29 +139,48 @@ struct ReviewCardArea: View {
         }
     }
 
-    private var renderModeSheet: some View {
-        RenderModeSheet(
-            explainer: renderModeExplainer,
-            template: session.currentTemplateTarget,
-            templateName: session.templateName,
-            onChanged: { session.reresolveCurrentCard() }
-        )
+    private var bottomControls: some View {
+        VStack(spacing: 6) {
+            if showRemainingCounts {
+                DeckCountBadges(
+                    newCount: session.remainingCounts.newCount,
+                    learnCount: session.remainingCounts.learnCount,
+                    reviewCount: session.remainingCounts.reviewCount
+                )
+                .padding(.top, 5)
+            }
+
+            if session.showAnswer, showRatingBar {
+                answerButtons
+            } else if !session.showAnswer {
+                if showAnswerButton {
+                    showAnswerControl
+                        .buttonStyle(.borderedProminent)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 5)
+                } else if keyboardActive {
+                    showAnswerControl
+                        .frame(width: 0, height: 0)
+                        .opacity(0)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(bottomBackground)
     }
 
-    private var renderModeExplainer: String {
-        switch session.resolvedMode {
-        case .native:
-            return "shown with the built-in renderer."
-        case .html:
-            let prefs = currentRenderEnginePreferences(
-                mid: session.currentNote?.mid,
-                ord: Int(session.currentCardOrdinal)
-            )
-            if (prefs.override ?? prefs.global) == .alwaysHTML {
-                return "shown with its own template, because you chose that below."
-            }
-            return "shown with its own template, because it uses formatting the built-in renderer can't show."
+    private var showAnswerControl: some View {
+        Button {
+            session.revealAnswer()
+        } label: {
+            Text("Show Answer")
+                .amgiFont(.bodyEmphasis)
+                .frame(maxWidth: .infinity)
+                .padding()
         }
+        .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
+        .disabled(session.isAdvancing)
     }
 
     @ViewBuilder
@@ -223,12 +236,14 @@ struct ReviewCardArea: View {
     }
 
     private func handleCardTap(_ horizontalFraction: CGFloat, cardID: CardID?, isBack: Bool) {
-        guard shortcutsEnabled, !showRenderModeSheet, !session.isAdvancing,
+        guard shortcutsEnabled, !session.isAdvancing,
               let cardID, cardID == session.currentCardId, isBack == session.showAnswer,
               horizontalFraction >= 0, horizontalFraction < 1 else { return }
 
         if isBack {
             session.answer(rating: horizontalFraction < 1.0 / 3.0 ? .again : .good)
+        } else if horizontalFraction < 1.0 / 3.0 {
+            session.undo()
         } else {
             session.revealAnswer()
         }

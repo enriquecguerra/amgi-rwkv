@@ -36,8 +36,17 @@ package struct ReviewView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.cardContentAlignment))
     private var cardContentAlignment: String = CardWebViewContentAlignment.center.rawValue
 
-    @Shared(.appStorage(ReviewPreferences.Keys.autoMatchCardBackground))
-    private var autoMatchCardBackground: Bool = true
+    @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerBars))
+    private var hideReviewerBars: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.showAnswerButtons))
+    private var showAnswerButton: Bool = true
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchTopSafeArea))
+    private var matchTopSafeArea: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchBottomSafeArea))
+    private var matchBottomSafeArea: Bool = false
 
     @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
     private var showRemainingDays: Bool = true
@@ -53,6 +62,8 @@ package struct ReviewView: View {
 
     @State private var session: ReviewSession
     @State private var destination: ReviewDestination?
+    @State private var started = false
+    @State private var ended = false
 
     package init(deckId: DeckID, onDismiss: @escaping () -> Void) {
         self.deckId = deckId
@@ -64,15 +75,21 @@ package struct ReviewView: View {
         ReviewContent(
             session: session,
             showRemainingDays: showRemainingDays,
-            autoMatchCardBackground: autoMatchCardBackground,
+            hideReviewerBars: hideReviewerBars,
+            showAnswerButton: showAnswerButton,
+            matchTopSafeArea: matchTopSafeArea,
+            matchBottomSafeArea: matchBottomSafeArea,
             openLinksExternally: openLinksExternally,
             cardContentAlignment: cardContentAlignment,
             tapLookup: tapLookup,
             showNextReviewTime: showNextReviewTime,
             destination: $destination,
-            onDismiss: onDismiss
+            onDismiss: onDismiss,
+            onExit: finishSession
         )
         .task {
+            guard !started else { return }
+            started = true
             ReviewAudioSession.apply(playInSilent: playAudioInSilentMode)
             session.start()
         }
@@ -90,9 +107,15 @@ package struct ReviewView: View {
         .onChange(of: playAudioInSilentMode) { _, newValue in
             ReviewAudioSession.apply(playInSilent: newValue)
         }
-        .onDisappear {
-            ReviewAudioSession.release()
-            Task { await writeWidgetSnapshot() }
-        }
+        #if !canImport(UIKit)
+        .onDisappear(perform: finishSession)
+        #endif
+    }
+
+    private func finishSession() {
+        guard started, !ended else { return }
+        ended = true
+        ReviewAudioSession.release()
+        Task { await writeWidgetSnapshot() }
     }
 }

@@ -25,8 +25,17 @@ struct ReviewSettingsView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.cardContentAlignment))
     private var cardContentAlignment: String = CardWebViewContentAlignment.center.rawValue
 
-    @Shared(.appStorage(ReviewPreferences.Keys.autoMatchCardBackground))
-    private var autoMatchCardBackground: Bool = true
+    @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerBars))
+    private var hideReviewerBars: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.showAnswerButtons))
+    private var showAnswerButton: Bool = true
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchTopSafeArea))
+    private var matchTopSafeArea: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchBottomSafeArea))
+    private var matchBottomSafeArea: Bool = false
 
     @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
     private var showRemainingDays: Bool = true
@@ -74,10 +83,24 @@ struct ReviewSettingsView: View {
             SettingsSectionHeader(title: "Card Display")
             SettingsGroup {
                 SettingsToggleRow(
-                    title: "Match toolbar to card background",
+                    title: "Hide reviewer bars",
+                    systemImage: "rectangle.expand.vertical",
+                    tone: .accent,
+                    isOn: Binding($hideReviewerBars)
+                )
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Match top safe area to card",
                     systemImage: "paintbrush",
                     tone: .mature,
-                    isOn: Binding($autoMatchCardBackground)
+                    isOn: Binding($matchTopSafeArea)
+                )
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Match bottom safe area to card",
+                    systemImage: "paintbrush",
+                    tone: .mature,
+                    isOn: Binding($matchBottomSafeArea)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
@@ -104,6 +127,13 @@ struct ReviewSettingsView: View {
         Group {
             SettingsSectionHeader(title: "Answer Buttons")
             SettingsGroup {
+                SettingsToggleRow(
+                    title: "Show Answer button",
+                    systemImage: "rectangle.bottomthird.inset.filled",
+                    tone: .accent,
+                    isOn: Binding($showAnswerButton)
+                )
+                SettingsSeparator()
                 SettingsToggleRow(
                     title: "Feedback ticks",
                     systemImage: "checkmark.circle",

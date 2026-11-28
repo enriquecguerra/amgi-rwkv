@@ -14,15 +14,13 @@ import AnkiServices
 import Dependencies
 import Foundation
 import ReaderFeature
-import ReviewFeature
 import Sharing
 import SyncFeature
 
 /// The app's whole view composition. The host target supplies only `@main`.
 ///
 /// Owns the routing between onboarding, the tab bar, and the startup-error
-/// screen; the cross-cutting flows above the tabs (sync, deck import, the
-/// review cover); and the root chrome (`.themedRoot()`, the app font, the
+/// screen; the cross-cutting flows above the tabs (sync and deck import); and the root chrome (`.themedRoot()`, the app font, the
 /// profile re-id, the deep link, the scene-phase widget refresh).
 public struct RootView: View {
     public init() {}
@@ -95,7 +93,11 @@ public struct RootView: View {
         MainTabView(
             refreshID: refreshID,
             onImport: { showImport = true },
-            onSelectStudyDeck: { pendingReviewDeckId = $0 }
+            requestedReviewDeckId: $pendingReviewDeckId,
+            onReviewEnded: {
+                store.invalidateAll()
+                refreshID = UUID()
+            }
         )
         .alert(
             "Couldn't switch profile",
@@ -110,13 +112,6 @@ public struct RootView: View {
         .deckImport(isPresented: $showImport) {
             store.invalidateAll()
             refreshID = UUID()
-        }
-        .fullScreenCover(item: $pendingReviewDeckId) { deckId in
-            ReviewView(deckId: deckId) {
-                pendingReviewDeckId = nil
-                store.invalidateAll()
-                refreshID = UUID()
-            }
         }
         .environment(\.lookupPopup, ReaderLookupPopup())
         .environment(\.dictionarySettings, ReaderDictionarySettings())

@@ -32,7 +32,9 @@ public enum ReviewPreferences {
         public static let lookupPopupBackEnabled = "review_pref_lookup_popup_back_enabled"
         public static let cardContentAlignment = "review_pref_card_content_alignment"
         public static let glassAnswerButtons = "review_pref_glass_answer_buttons"
-        public static let autoMatchCardBackground = "review_pref_auto_match_card_background"
+        public static let hideReviewerBars = "review_pref_hide_reviewer_bars"
+        public static let matchTopSafeArea = "review_pref_match_top_safe_area"
+        public static let matchBottomSafeArea = "review_pref_match_bottom_safe_area"
     }
 }
 

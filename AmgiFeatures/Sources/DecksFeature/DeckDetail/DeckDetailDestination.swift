@@ -8,12 +8,10 @@
 import Foundation
 import CasePaths
 
-/// Single source of truth for every modal axis on the deck-detail screen:
-/// full-screen review, sheets, and alerts. (There was a fourth, `importer`,
+/// Single source of truth for the deck-detail sheets and alerts. (There was a fourth, `importer`,
 /// until import was consolidated into the Library toolbar on 2026-09-18.)
 @CasePathable
 enum DeckDetailDestination {
-    case review
     case alert(DeckDetailAlert)
     case sheet(DeckDetailSheet)
 }
@@ -47,7 +45,6 @@ enum DeckDetailAlert {
 /// Which of today's two per-deck caps a custom-study extension raises.
 enum DeckLimitKind {
     case new
-    case review
 
     var noun: String {
         switch self {
