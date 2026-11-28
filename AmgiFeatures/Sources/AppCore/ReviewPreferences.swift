@@ -33,8 +33,8 @@ public enum ReviewPreferences {
         public static let cardContentAlignment = "review_pref_card_content_alignment"
         public static let glassAnswerButtons = "review_pref_glass_answer_buttons"
         public static let hideReviewerBars = "review_pref_hide_reviewer_bars"
-        public static let matchTopSafeArea = "review_pref_match_top_safe_area"
-        public static let matchBottomSafeArea = "review_pref_match_bottom_safe_area"
+        public static let hideTopReviewerBar = "review_pref_hide_top_reviewer_bar"
+        public static let hideBottomReviewerBar = "review_pref_hide_bottom_reviewer_bar"
     }
 }
 

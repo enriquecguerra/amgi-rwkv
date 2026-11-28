@@ -31,8 +31,8 @@ struct ReviewContent: View {
     let showRemainingDays: Bool
     let hideReviewerBars: Bool
     let showAnswerButton: Bool
-    let matchTopSafeArea: Bool
-    let matchBottomSafeArea: Bool
+    let hideTopReviewerBar: Bool
+    let hideBottomReviewerBar: Bool
     let openLinksExternally: Bool
     let cardContentAlignment: String
     let tapLookup: Bool
@@ -58,7 +58,7 @@ struct ReviewContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !hideReviewerBars {
+            if !topBarHidden {
                 reviewerBar
             }
 
@@ -73,9 +73,10 @@ struct ReviewContent: View {
                     cardContentAlignment: cardContentAlignment,
                     tapLookup: tapLookup,
                     showNextReviewTime: showNextReviewTime,
-                    showAnswerButton: showAnswerButton,
+                    showAnswerButton: showAnswerButton && !bottomBarHidden,
                     showRemainingCounts: showRemainingDays,
-                    showRatingBar: !hideReviewerBars,
+                    showRatingBar: !bottomBarHidden,
+                    cardBackground: cardBackground,
                     bottomBackground: bottomBackground,
                     lookupHighlight: lookupHighlight,
                     shortcutsEnabled: keyboardActive,
@@ -84,7 +85,7 @@ struct ReviewContent: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { safeAreaBackground }
+        .background(cardBackground.ignoresSafeArea(.container))
         .overlay(alignment: .topTrailing) {
             if showFeedbackTicks {
                 ReviewGradeFeedback(session: session)
@@ -153,32 +154,20 @@ struct ReviewContent: View {
         }
     }
 
-    private var topBackground: Color {
-        matchTopSafeArea ? templateBackground : palette.background
-    }
+    private var topBarHidden: Bool { hideReviewerBars || hideTopReviewerBar }
+    private var bottomBarHidden: Bool { hideReviewerBars || hideBottomReviewerBar }
 
     private var bottomBackground: Color {
-        matchBottomSafeArea ? templateBackground : palette.background
+        bottomBarHidden ? cardBackground : .black
     }
 
-    private var templateBackground: Color {
+    private var cardBackground: Color {
         switch session.resolvedMode {
-        case .native: palette.surface
-        case .html: session.cardChromeColor
+        case .native:
+            return palette.surface
+        case .html:
+            return session.cardChromeColor == .clear ? palette.background : session.cardChromeColor
         }
-    }
-
-    private var safeAreaBackground: some View {
-        GeometryReader { geometry in
-            VStack(spacing: 0) {
-                topBackground.frame(height: geometry.safeAreaInsets.top)
-                Spacer(minLength: 0)
-                bottomBackground.frame(height: geometry.safeAreaInsets.bottom)
-            }
-            .ignoresSafeArea(.container, edges: [.top, .bottom])
-        }
-        .background(palette.background.ignoresSafeArea(.container))
-        .accessibilityHidden(true)
     }
 
     private var reviewerBar: some View {
@@ -207,14 +196,8 @@ struct ReviewContent: View {
         }
         .padding(.horizontal, 12)
         .buttonStyle(.plain)
-        .background(topBackground)
-        .foregroundStyle(toolbarForeground)
-    }
-
-    private var toolbarForeground: Color {
-        guard matchTopSafeArea, session.cardChromeColor != .clear else { return palette.textPrimary }
-        if case .native = session.resolvedMode { return palette.textPrimary }
-        return session.cardChromeIsDark ? Color.white : Color.black
+        .background(Color.black, ignoresSafeAreaEdges: .top)
+        .foregroundStyle(Color.white)
     }
 
     private var renderModeExplainer: String {
@@ -509,8 +492,8 @@ private struct ReviewFinishedView: View {
         showRemainingDays: true,
         hideReviewerBars: false,
         showAnswerButton: true,
-        matchTopSafeArea: false,
-        matchBottomSafeArea: false,
+        hideTopReviewerBar: false,
+        hideBottomReviewerBar: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,
@@ -526,8 +509,8 @@ private struct ReviewFinishedView: View {
         showRemainingDays: true,
         hideReviewerBars: false,
         showAnswerButton: true,
-        matchTopSafeArea: false,
-        matchBottomSafeArea: false,
+        hideTopReviewerBar: false,
+        hideBottomReviewerBar: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,
@@ -543,8 +526,8 @@ private struct ReviewFinishedView: View {
         showRemainingDays: true,
         hideReviewerBars: false,
         showAnswerButton: true,
-        matchTopSafeArea: false,
-        matchBottomSafeArea: false,
+        hideTopReviewerBar: false,
+        hideBottomReviewerBar: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,

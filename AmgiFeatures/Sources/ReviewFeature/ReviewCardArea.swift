@@ -37,6 +37,7 @@ struct ReviewCardArea: View {
     let showAnswerButton: Bool
     let showRemainingCounts: Bool
     let showRatingBar: Bool
+    let cardBackground: Color
     let bottomBackground: Color
     let lookupHighlight: LookupHighlight
     let shortcutsEnabled: Bool
@@ -78,6 +79,9 @@ struct ReviewCardArea: View {
     private var cardContent: some View {
         VStack(spacing: 0) {
             cardFlipRegion
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(cardBackground)
+                .clipped()
                 .accessibilityActions {
                     if shortcutsEnabled && !session.isAdvancing {
                         if session.showAnswer && !showRatingBar {
@@ -105,8 +109,6 @@ struct ReviewCardArea: View {
                 if isNativeMode { session.updateAudioPlaying(playing) }
             }
             .onDisappear { nativeAudioPlayer.stop() }
-
-            Spacer()
 
             if session.isTypedAnswerCard {
                 TypedAnswerField(session: session)
@@ -143,12 +145,8 @@ struct ReviewCardArea: View {
     private var bottomControls: some View {
         VStack(spacing: 6) {
             if showRemainingCounts {
-                DeckCountBadges(
-                    newCount: session.remainingCounts.newCount,
-                    learnCount: session.remainingCounts.learnCount,
-                    reviewCount: session.remainingCounts.reviewCount
-                )
-                .padding(.top, 5)
+                remainingCounts
+                    .padding(.vertical, 5)
             }
 
             if session.showAnswer, showRatingBar {
@@ -168,7 +166,29 @@ struct ReviewCardArea: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(bottomBackground)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(bottomBackground, ignoresSafeAreaEdges: .bottom)
+    }
+
+    private var remainingCounts: some View {
+        let counts = session.remainingCounts
+        return HStack(spacing: 6) {
+            Text(paddedCount(counts.newCount)).foregroundStyle(palette.cardStateNew)
+            Text("+").foregroundStyle(palette.textSecondary)
+            Text(paddedCount(counts.learnCount)).foregroundStyle(palette.cardStateLearning)
+            Text("+").foregroundStyle(palette.textSecondary)
+            Text(paddedCount(counts.reviewCount)).foregroundStyle(palette.cardStateReview)
+        }
+        .font(.system(.callout, design: .monospaced))
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(counts.newCount) new, \(counts.learnCount) learning, \(counts.reviewCount) review")
+    }
+
+    private func paddedCount(_ count: Int) -> String {
+        let digits = String(count)
+        return String(repeating: "0", count: max(0, 4 - digits.count)) + digits
     }
 
     private var showAnswerControl: some View {
@@ -203,6 +223,7 @@ struct ReviewCardArea: View {
                     }
                 )
             }
+            .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         case .html:
             VStack(spacing: 0) {
                 CardWebView(

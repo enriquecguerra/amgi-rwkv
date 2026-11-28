@@ -31,11 +31,11 @@ struct ReviewSettingsView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.showAnswerButtons))
     private var showAnswerButton: Bool = true
 
-    @Shared(.appStorage(ReviewPreferences.Keys.matchTopSafeArea))
-    private var matchTopSafeArea: Bool = false
+    @Shared(.appStorage(ReviewPreferences.Keys.hideTopReviewerBar))
+    private var hideTopReviewerBar: Bool = false
 
-    @Shared(.appStorage(ReviewPreferences.Keys.matchBottomSafeArea))
-    private var matchBottomSafeArea: Bool = false
+    @Shared(.appStorage(ReviewPreferences.Keys.hideBottomReviewerBar))
+    private var hideBottomReviewerBar: Bool = false
 
     @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
     private var showRemainingDays: Bool = true
@@ -83,25 +83,27 @@ struct ReviewSettingsView: View {
             SettingsSectionHeader(title: "Card Display")
             SettingsGroup {
                 SettingsToggleRow(
-                    title: "Hide reviewer bars",
+                    title: "Hide all reviewer bars",
                     systemImage: "rectangle.expand.vertical",
                     tone: .accent,
                     isOn: Binding($hideReviewerBars)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
-                    title: "Match top safe area to card",
+                    title: "Hide top bar",
                     systemImage: "paintbrush",
                     tone: .mature,
-                    isOn: Binding($matchTopSafeArea)
+                    isOn: Binding($hideTopReviewerBar)
                 )
+                .disabled(hideReviewerBars)
                 SettingsSeparator()
                 SettingsToggleRow(
-                    title: "Match bottom safe area to card",
+                    title: "Hide bottom bar",
                     systemImage: "paintbrush",
                     tone: .mature,
-                    isOn: Binding($matchBottomSafeArea)
+                    isOn: Binding($hideBottomReviewerBar)
                 )
+                .disabled(hideReviewerBars)
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Open links externally",
@@ -142,10 +144,13 @@ struct ReviewSettingsView: View {
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
-                    title: "Show remaining counts",
+                    title: "Hide counts",
                     systemImage: "number",
                     tone: .review,
-                    isOn: Binding($showRemainingDays)
+                    isOn: Binding(
+                        get: { !showRemainingDays },
+                        set: { showRemainingDays = !$0 }
+                    )
                 )
                 SettingsSeparator()
                 SettingsToggleRow(

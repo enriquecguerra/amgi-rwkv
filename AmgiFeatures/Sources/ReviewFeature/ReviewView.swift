@@ -42,11 +42,11 @@ package struct ReviewView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.showAnswerButtons))
     private var showAnswerButton: Bool = true
 
-    @Shared(.appStorage(ReviewPreferences.Keys.matchTopSafeArea))
-    private var matchTopSafeArea: Bool = false
+    @Shared(.appStorage(ReviewPreferences.Keys.hideTopReviewerBar))
+    private var hideTopReviewerBar: Bool = false
 
-    @Shared(.appStorage(ReviewPreferences.Keys.matchBottomSafeArea))
-    private var matchBottomSafeArea: Bool = false
+    @Shared(.appStorage(ReviewPreferences.Keys.hideBottomReviewerBar))
+    private var hideBottomReviewerBar: Bool = false
 
     @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
     private var showRemainingDays: Bool = true
@@ -77,8 +77,8 @@ package struct ReviewView: View {
             showRemainingDays: showRemainingDays,
             hideReviewerBars: hideReviewerBars,
             showAnswerButton: showAnswerButton,
-            matchTopSafeArea: matchTopSafeArea,
-            matchBottomSafeArea: matchBottomSafeArea,
+            hideTopReviewerBar: hideTopReviewerBar,
+            hideBottomReviewerBar: hideBottomReviewerBar,
             openLinksExternally: openLinksExternally,
             cardContentAlignment: cardContentAlignment,
             tapLookup: tapLookup,

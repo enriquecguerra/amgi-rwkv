@@ -133,6 +133,7 @@ struct CardWebView {
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
+        webView.scrollView.bounces = false
         webView.scrollView.showsVerticalScrollIndicator = false
         webView.navigationDelegate = coordinator
         return webView
