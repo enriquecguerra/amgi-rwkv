@@ -155,12 +155,13 @@ struct ReviewCardArea: View {
                 answerButtons
             } else if !session.showAnswer {
                 if showAnswerButton {
-                    showAnswerControl
-                        .buttonStyle(.borderedProminent)
-                        .padding(.horizontal, 16)
+                    revealButton(shortcutEnabled: showRemainingCounts)
                         .padding(.bottom, 5)
+                        .opacity(showRemainingCounts ? 1 : 0)
+                        .allowsHitTesting(showRemainingCounts)
+                        .accessibilityHidden(!showRemainingCounts)
                 } else if keyboardActive {
-                    showAnswerControl
+                    showAnswerControl(shortcutEnabled: true)
                         .frame(width: 0, height: 0)
                         .opacity(0)
                         .accessibilityHidden(true)
@@ -169,6 +170,11 @@ struct ReviewCardArea: View {
         }
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
+        .overlay {
+            if !showRemainingCounts && showAnswerButton && !session.showAnswer {
+                revealButton(shortcutEnabled: true)
+            }
+        }
         .background(bottomBackground, ignoresSafeAreaEdges: .bottom)
     }
 
@@ -193,7 +199,13 @@ struct ReviewCardArea: View {
         return String(repeating: "0", count: max(0, 4 - digits.count)) + digits
     }
 
-    private var showAnswerControl: some View {
+    private func revealButton(shortcutEnabled: Bool) -> some View {
+        showAnswerControl(shortcutEnabled: shortcutEnabled)
+            .buttonStyle(.borderedProminent)
+            .padding(.horizontal, 16)
+    }
+
+    private func showAnswerControl(shortcutEnabled: Bool) -> some View {
         Button {
             session.revealAnswer()
         } label: {
@@ -202,7 +214,7 @@ struct ReviewCardArea: View {
                 .frame(maxWidth: .infinity)
                 .padding()
         }
-        .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
+        .keyboardShortcut(keyboardActive && shortcutEnabled ? KeyboardShortcut(.space, modifiers: []) : nil)
         .disabled(session.isAdvancing)
     }
 
