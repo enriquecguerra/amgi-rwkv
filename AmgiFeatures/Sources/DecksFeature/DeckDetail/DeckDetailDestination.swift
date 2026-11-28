@@ -45,6 +45,7 @@ enum DeckDetailAlert {
 /// Which of today's two per-deck caps a custom-study extension raises.
 enum DeckLimitKind {
     case new
+    case review
 
     var noun: String {
         switch self {
