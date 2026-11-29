@@ -5,7 +5,7 @@
 //  Created by Vladimir Gusev on 27.03.2026.
 //
 
-import SwiftUI
+package import SwiftUI
 import AmgiCardWeb
 import Theme
 import UI
@@ -18,7 +18,7 @@ import BrowseFeature
 import TemplatesFeature
 import Sharing
 import ReviewCore
-import SwiftUINavigation
+package import SwiftUINavigation
 
 package extension EnvironmentValues {
     @Entry var reviewerSettingsContent: (@MainActor () -> AnyView)? = nil
