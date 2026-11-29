@@ -25,15 +25,11 @@ final class BrowseModel {
     var searchText = ""
     /// Surfaced when a batch mutation partially or wholly fails.
     var errorMessage: String?
-    var allNotes: [NoteRecord] = []
-    var notes: [NoteRecord] = [] {
-        didSet { if !isPatchingInPlace { resort() } }
-    }
-    /// Set only across `fetchNoteDetails`' single-element write. Filling a stub
-    /// replaces one row's content without changing the list's membership, and
-    /// re-sorting there ran a full sort *per row* as stubs filled during a
-    /// scroll. Every other write to `notes` still re-sorts.
-    private var isPatchingInPlace = false
+    private var resultIDs: [NoteID] = []
+    private var offset = 0
+    private var searchGeneration = 0
+    private var loadedQuery: String?
+    var notes: [NoteRecord] = [] { didSet { resort() } }
     var allDecks: [DeckInfo] = []
     /// The top-level parent deck selected (stays set even when drilling into subdecks).
     var parentDeck: DeckInfo?
@@ -66,6 +62,7 @@ final class BrowseModel {
     private let pageSize = 50
 
     @ObservationIgnored @Dependency(\.noteClient) private var noteClient
+    @ObservationIgnored @Dependency(\.notesService) private var notesService
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
     @ObservationIgnored @Dependency(\.tagClient) private var tagClient
@@ -74,8 +71,7 @@ final class BrowseModel {
     // MARK: - Derived
 
     /// Stored, not computed: `body` reads this on every pass, and a computed
-    /// property would re-sort the whole loaded list each time — including once
-    /// per row as `fetchNoteDetails` fills in stubs during a scroll.
+    /// property would re-sort the loaded page on every view update.
     private(set) var sortedNotes: [NoteRecord] = []
 
     private func resort() {
@@ -146,54 +142,71 @@ final class BrowseModel {
             guard !Task.isCancelled else { return }
         }
 
-        isLoading = true
+        searchGeneration += 1
+        let generation = searchGeneration
         let query = buildQuery()
+        let service = notesService
+        loadedQuery = nil
+        offset = 0
+        resultIDs = []
+        notes = []
+        searchFailed = false
+        hasMorePages = false
+        errorMessage = nil
+        isLoading = true
+        defer { if searchGeneration == generation { isLoading = false } }
         do {
-            let results = try await noteClient.search(query, nil)
-            guard !Task.isCancelled else { return }
-            searchFailed = false
-            allNotes = results
-            notes = Array(results.prefix(pageSize))
-            hasMorePages = results.count > pageSize
+            let ids = try await backendOffload {
+                var seen = Set<NoteID>()
+                return try service.searchNoteIds(query).filter { seen.insert($0).inserted }
+            }
+            guard !Task.isCancelled, generation == searchGeneration, query == buildQuery() else { return }
+            let batch = Array(ids.prefix(pageSize))
+            let page = try await fetchPage(batch)
+            guard !Task.isCancelled, generation == searchGeneration, query == buildQuery() else { return }
+            resultIDs = ids
+            notes = page
+            hasMorePages = pageSize < resultIDs.count
+            loadedQuery = query
         } catch {
-            guard !Task.isCancelled else { return }
-            // An empty list on failure is indistinguishable from "no matches",
-            // so record the difference for the empty state to read.
+            guard !Task.isCancelled, generation == searchGeneration, query == buildQuery() else { return }
             searchFailed = true
-            allNotes = []
-            notes = []
-            hasMorePages = false
         }
-        isLoading = false
     }
+
+    var hasPreviousPage: Bool { offset > 0 }
+    var pageNumber: Int { offset / pageSize + 1 }
 
     func loadNextPage() async {
-        guard hasMorePages, !isLoading else { return }
-        let loaded = notes.count
-        let nextBatch = Array(allNotes.dropFirst(loaded).prefix(pageSize))
-        notes.append(contentsOf: nextBatch)
-        hasMorePages = notes.count < allNotes.count
+        if hasMorePages { await loadPage(at: offset + pageSize) }
     }
 
-    /// Lazy-fetch full note details for a stub and update the arrays in place.
-    ///
-    /// Patches `sortedNotes` directly rather than re-sorting: a stub fill
-    /// replaces one row's content without changing which notes are in the
-    /// list, and re-sorting here ran a full sort per row filled during a
-    /// scroll — under `.titleAsc` that also reordered rows under the user's
-    /// finger mid-scroll.
-    func fetchNoteDetails(id: NoteID) async {
-        guard let fullNote = try? await noteClient.fetch(id) else { return }
-        if let idx = notes.firstIndex(where: { $0.id == id }) {
-            isPatchingInPlace = true
-            notes[idx] = fullNote
-            isPatchingInPlace = false
+    func loadPreviousPage() async {
+        if hasPreviousPage { await loadPage(at: max(0, offset - pageSize)) }
+    }
+
+    private func loadPage(at nextOffset: Int) async {
+        guard !isLoading, let loadedQuery, loadedQuery == buildQuery() else { return }
+        let generation = searchGeneration
+        let batch = Array(resultIDs.dropFirst(nextOffset).prefix(pageSize))
+        isLoading = true
+        defer { if searchGeneration == generation { isLoading = false } }
+        do {
+            let page = try await fetchPage(batch)
+            guard !Task.isCancelled, searchGeneration == generation, loadedQuery == buildQuery() else { return }
+            offset = nextOffset
+            notes = page
+            hasMorePages = offset + pageSize < resultIDs.count
+        } catch {
+            guard !Task.isCancelled, searchGeneration == generation, loadedQuery == buildQuery() else { return }
+            errorMessage = "Couldn't load that page. Please try again."
         }
-        if let idx = allNotes.firstIndex(where: { $0.id == id }) {
-            allNotes[idx] = fullNote
-        }
-        if let idx = sortedNotes.firstIndex(where: { $0.id == id }) {
-            sortedNotes[idx] = fullNote
+    }
+
+    private func fetchPage(_ ids: [NoteID]) async throws -> [NoteRecord] {
+        let service = notesService
+        return try await backendOffload {
+            try ids.map { try service.getNote($0) }
         }
     }
 
@@ -207,18 +220,6 @@ final class BrowseModel {
         }
         firstCardIDs[noteId] = cardId
         return cardId
-    }
-
-    /// Resolve a possibly-stub note to its full record before navigation.
-    /// This runs from a synchronous SwiftUI `navigationDestination` closure
-    /// that can't await, so it falls back to the model's already-loaded
-    /// arrays (kept current by `fetchNoteDetails`) rather than an async
-    /// backend fetch.
-    func resolved(_ note: NoteRecord) -> NoteRecord {
-        guard note.sfld == "Loading..." else { return note }
-        return notes.first(where: { $0.id == note.id })
-            ?? allNotes.first(where: { $0.id == note.id })
-            ?? note
     }
 
     // MARK: - Mutations

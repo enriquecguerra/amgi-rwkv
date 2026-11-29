@@ -67,6 +67,7 @@ struct MainTabView: View {
                 }
             }
         }
+        .environment(\.reviewerSettingsContent, { AnyView(ReviewSettingsView()) })
         .onChange(of: requestedReviewDeckId, initial: true) { _, deckId in
             guard let deckId else { return }
             requestedReviewDeckId = nil
@@ -90,7 +91,8 @@ struct MainTabView: View {
                 .modifier(CollectionToolbar(
                     onSwitchProfile: { await switchProfile(to: $0) },
                     onSync: { startSync() },
-                    onImport: onImport
+                    onImport: onImport,
+                    suppressActions: todayReviewDeckId != nil || libraryReviewActive
                 ))
                 .navigationBarTitleDisplayMode(.large)
         }

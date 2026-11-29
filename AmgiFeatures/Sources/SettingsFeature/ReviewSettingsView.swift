@@ -5,7 +5,7 @@
 //  Created by Vladimir Gusev on 02.05.2026.
 //
 
-import SwiftUI
+package import SwiftUI
 import AppCore
 import Theme
 import Sharing
@@ -18,7 +18,8 @@ import AnkiServices
 import AppShared
 import Dependencies
 
-struct ReviewSettingsView: View {
+package struct ReviewSettingsView: View {
+    package init() {}
     @Shared(.appStorage(ReviewPreferences.Keys.openLinksExternally))
     private var openLinksExternally: Bool = true
 
@@ -61,7 +62,7 @@ struct ReviewSettingsView: View {
     @State private var rescheduling = false
     @State private var rescheduleMessage: String?
 
-    var body: some View {
+    package var body: some View {
         SettingsPage {
             cardDisplaySection
             answerButtonsSection
@@ -186,9 +187,9 @@ struct ReviewSettingsView: View {
                     tone: .info,
                     selection: Binding($rwkvStatePrecision)
                 ) {
-                    Text("int4 cards / int8 notes — Windows default").tag(RwkvEnvironment.defaultPrecision)
+                    Text("int4 / int8").tag(RwkvEnvironment.defaultPrecision)
                     Text("int8").tag("int8")
-                    Text("f32 — full precision").tag("f32")
+                    Text("f32").tag("f32")
                 }
                 SettingsSeparator()
                 SettingsButtonRow(
@@ -201,7 +202,7 @@ struct ReviewSettingsView: View {
                 }
                 .disabled(rescheduling)
             }
-            Text("Storage precision controls how card and note state is kept in memory and on disk. Lower precision saves memory and can change predictions. Changing it rebuilds model state from review history.")
+            Text("The Windows default stores cards as int4 and notes as int8. Storage precision controls how card and note state is kept in memory and on disk. Lower precision saves memory and can change predictions. Changing it rebuilds model state from review history.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)

@@ -330,6 +330,17 @@ struct BrowseContent: View {
             if model.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity)
+            } else if model.hasPreviousPage || model.hasMorePages {
+                HStack {
+                    Button("Previous") { Task { await model.loadPreviousPage() } }
+                        .disabled(!model.hasPreviousPage)
+                    Spacer()
+                    Text("Page \(model.pageNumber)")
+                    Spacer()
+                    Button("Next") { Task { await model.loadNextPage() } }
+                        .disabled(!model.hasMorePages)
+                }
+                .buttonStyle(.borderless)
             }
         }
     }
@@ -355,16 +366,14 @@ struct BrowseContent: View {
                 }
                 .buttonStyle(.pressScale)
                 .accessibilityAddTraits(selectionState.contains(note.id) ? .isSelected : [])
-                .onAppear { onRowAppear(note) }
             } else {
                 HStack {
                     NavigationLink {
-                        NoteEditingDestinationView(note: model.resolved(note)) {
+                        NoteEditingDestinationView(note: note) {
                             Task { await model.performSearch() }
                         }
                     } label: {
                         NoteRowView(note: note, notetypeName: model.notetypeNames[note.mid])
-                            .onAppear { onRowAppear(note) }
                     }
                     NoteContextMenuButton(model: model, noteId: note.id) {
                         Task { await model.performSearch() }
@@ -383,17 +392,6 @@ struct BrowseContent: View {
                     selectionState.enterSelectMode(preselect: note.id)
                 }
             }
-        }
-    }
-
-    /// Lazy-load stub notes when they scroll on screen, and page in the next
-    /// batch as the last row appears.
-    private func onRowAppear(_ note: NoteRecord) {
-        if note.sfld == "Loading..." {
-            Task { await model.fetchNoteDetails(id: note.id) }
-        }
-        if note.id == model.notes.last?.id {
-            Task { await model.loadNextPage() }
         }
     }
 
@@ -581,7 +579,6 @@ struct NoteRowView: View {
         NoteRecord(id: NoteID(3), guid: "g3", mid: NotetypeID(2), mod: 1_700_000_100,
                    flds: "", sfld: "The quick brown fox jumps over the lazy dog", csum: 0),
     ]
-    model.allNotes = model.notes
     model.hasMorePages = false
     model.notetypeNames = [NotetypeID(1): "Basic", NotetypeID(2): "Cloze"]
     model.allTags = ["vocab", "grammar", "marked"]

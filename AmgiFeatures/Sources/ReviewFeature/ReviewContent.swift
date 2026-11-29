@@ -20,6 +20,10 @@ import Sharing
 import ReviewCore
 import SwiftUINavigation
 
+package extension EnvironmentValues {
+    @Entry var reviewerSettingsContent: (@MainActor () -> AnyView)? = nil
+}
+
 // MARK: - Content
 
 /// Pure render surface for a review session: the card/finished views,
@@ -42,18 +46,20 @@ struct ReviewContent: View {
     var onExit: () -> Void = {}
 
     @Environment(\.palette) private var palette
+    @Environment(\.reviewerSettingsContent) private var reviewerSettingsContent
     /// Supplied by the app root — see `EnvironmentValues.lookupPopup`. Keeping
     /// the popup itself out of this target is what keeps it off the Cxx chain.
     @Environment(\.lookupPopup) private var lookupPopup
     @State private var cardActions = CardContextMenuModel()
     @State private var confirmDeleteNote = false
     @State private var showRenderMode = false
+    @State private var showReviewSettings = false
     @State private var lookupHighlight = LookupHighlight()
     @Shared(.appStorage(ReviewPreferences.Keys.showCorrectnessSymbols))
     private var showFeedbackTicks = true
 
     private var keyboardActive: Bool {
-        destination == nil && !confirmDeleteNote && !showRenderMode
+        destination == nil && !confirmDeleteNote && !showRenderMode && !showReviewSettings
     }
 
     var body: some View {
@@ -70,7 +76,9 @@ struct ReviewContent: View {
                 ReviewCardArea(
                     session: session,
                     openLinksExternally: openLinksExternally,
-                    cardContentAlignment: cardContentAlignment,
+                    cardContentAlignment: topBarHidden && bottomBarHidden
+                        ? CardWebViewContentAlignment.top.rawValue
+                        : cardContentAlignment,
                     tapLookup: tapLookup,
                     showNextReviewTime: showNextReviewTime,
                     showAnswerButton: showAnswerButton && !bottomBarHidden,
@@ -92,6 +100,11 @@ struct ReviewContent: View {
             }
         }
         .reviewHaptics(session: session)
+        .accessibilityAction(named: Text("Review settings")) {
+            if keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil {
+                showReviewSettings = true
+            }
+        }
         .accessibilityAction(.escape) {
             if keyboardActive && !session.isAdvancing { onDismiss() }
         }
@@ -100,7 +113,8 @@ struct ReviewContent: View {
         .background {
             ReviewBackSwipe(
                 isEnabled: keyboardActive && !session.isAdvancing,
-                onExit: onExit
+                onExit: onExit,
+                onOpenSettings: reviewerSettingsContent == nil ? nil : { showReviewSettings = true }
             )
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
@@ -113,6 +127,19 @@ struct ReviewContent: View {
             confirmDeleteNote: $confirmDeleteNote,
             onAction: { _ in Task { await session.refreshUndoStatus() } }
         )
+        .sheet(isPresented: $showReviewSettings) {
+            if let reviewerSettingsContent {
+                NavigationStack {
+                    reviewerSettingsContent()
+                        .toolbar(.visible, for: .navigationBar)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showReviewSettings = false }
+                            }
+                        }
+                }
+            }
+        }
         .sheet(isPresented: $showRenderMode) {
             RenderModeSheet(
                 explainer: renderModeExplainer,

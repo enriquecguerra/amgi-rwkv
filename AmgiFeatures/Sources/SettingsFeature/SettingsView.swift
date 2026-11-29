@@ -33,15 +33,12 @@ package struct SettingsView: View {
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var colorScheme
 
-    @Environment(\.dictionarySettings) private var dictionarySettings
-
     package var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 appearanceSection
                 accountSection
                 studySection
-                readerSection
                 maintenanceSection
                 aboutSection
                 footer
@@ -66,16 +63,6 @@ package struct SettingsView: View {
                 ) {
                     AppearanceSettingsView(manager: .shared)
                 }
-                #if canImport(UIKit)
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Reader Display",
-                    systemImage: "book",
-                    tone: .learning
-                ) {
-                    ReaderSettingsView()
-                }
-                #endif
             }
         }
     }
@@ -146,23 +133,6 @@ package struct SettingsView: View {
                     tone: .link
                 ) {
                     CodeEditorSettingsView()
-                }
-            }
-        }
-    }
-
-    private var readerSection: some View {
-        Group {
-            if let dictionarySettings {
-                SettingsSectionHeader(title: "Reader")
-                SettingsGroup {
-                    SettingsRowLink(
-                        title: "Dictionaries",
-                        systemImage: "character.book.closed",
-                        tone: .danger
-                    ) {
-                        dictionarySettings.settings()
-                    }
                 }
             }
         }
