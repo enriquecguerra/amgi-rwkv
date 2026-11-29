@@ -8,7 +8,7 @@
 package import SwiftUI
 import AppShared
 import UI
-import AnkiKit
+package import AnkiKit
 import Dependencies
 
 package struct DeckListView: View {
