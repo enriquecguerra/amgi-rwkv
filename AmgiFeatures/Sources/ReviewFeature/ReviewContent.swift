@@ -63,7 +63,9 @@ struct ReviewContent: View {
         destination == nil && !confirmDeleteNote && !showRenderMode && !showReviewSettings
     }
 
-    var body: some View {
+    var body: some View { reviewPresentations }
+
+    private var reviewerSurface: some View {
         VStack(spacing: 0) {
             if !topBarHidden {
                 reviewerBar
@@ -124,6 +126,10 @@ struct ReviewContent: View {
         .onChange(of: session.showAnswer) { showHiddenMenu = false }
         .onChange(of: topBarHidden) { showHiddenMenu = false }
         .reviewHaptics(session: session)
+    }
+
+    private var routedReviewer: some View {
+        reviewerSurface
         .accessibilityAction(named: Text("Review settings")) {
             if keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil {
                 showReviewSettings = true
@@ -144,13 +150,6 @@ struct ReviewContent: View {
                 .accessibilityHidden(true)
         }
         #endif
-        .cardActionPresentations(
-            model: cardActions,
-            cardId: session.currentCardId,
-            noteId: session.currentNote?.id,
-            confirmDeleteNote: $confirmDeleteNote,
-            onAction: { _ in Task { await session.refreshUndoStatus() } }
-        )
         .navigationDestination(isPresented: $showReviewSettings) {
             if let reviewerSettingsContent {
                 reviewerSettingsContent()
@@ -161,6 +160,17 @@ struct ReviewContent: View {
                     #endif
             }
         }
+    }
+
+    private var reviewPresentations: some View {
+        routedReviewer
+        .cardActionPresentations(
+            model: cardActions,
+            cardId: session.currentCardId,
+            noteId: session.currentNote?.id,
+            confirmDeleteNote: $confirmDeleteNote,
+            onAction: { _ in Task { await session.refreshUndoStatus() } }
+        )
         .sheet(isPresented: $showRenderMode) {
             RenderModeSheet(
                 explainer: renderModeExplainer,
