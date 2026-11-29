@@ -130,6 +130,9 @@ struct DeckDetailView: View {
         )
         .navigationTitle(shortTitle)
         .navigationBarTitleDisplayMode(.inline)
+        #if canImport(UIKit)
+        .toolbar(isReviewPresented ? .hidden : .automatic, for: .navigationBar, .tabBar)
+        #endif
         .toolbar { toolbarContent }
         .navigationDestination(item: $pendingSubdeck) { sub in
             DeckDetailView(

@@ -258,20 +258,24 @@ struct ReviewContent: View {
     private var hiddenMenuOverlay: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topTrailing) {
-                if showHiddenMenu {
-                    cardActionsMenu(popover: $hiddenMenuPresented)
-                        .background(palette.surfaceElevated, in: Circle())
-                        .padding(8)
-                } else if keyboardActive {
+                if keyboardActive {
                     Button {
-                        showHiddenMenu = true
+                        showHiddenMenu.toggle()
                     } label: {
                         Color.clear
                             .frame(width: geometry.size.width / 3, height: min(120, geometry.size.height))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Show reviewer menu")
+                    .accessibilityLabel(showHiddenMenu ? "Hide reviewer menu" : "Show reviewer menu")
+                }
+
+                // The reveal region still intercepts card taps while the dots are visible.
+                // The dots themselves open the menu above that region.
+                if showHiddenMenu {
+                    cardActionsMenu(popover: $hiddenMenuPresented)
+                        .background(palette.surfaceElevated, in: Circle())
+                        .padding(8)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)

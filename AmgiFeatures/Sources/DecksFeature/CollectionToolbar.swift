@@ -31,6 +31,7 @@ package struct CollectionToolbar: ViewModifier {
         content
             .toolbar { if !suppressActions { toolbarContent } }
             #if canImport(UIKit)
+            .toolbar(suppressActions ? .hidden : .automatic, for: .navigationBar, .tabBar)
             .navigationDestination(isPresented: $showBrowse) {
                 BrowseView()
             }
