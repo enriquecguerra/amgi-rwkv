@@ -21,26 +21,36 @@ public struct CardFlagPicker: View {
     let cardId: CardID
     var onAction: (_ shouldAdvance: Bool) -> Void
     private let useSubmenu: Bool
+    private let standalone: Bool
 
     public init(
         model: CardContextMenuModel,
         cardId: CardID,
         useSubmenu: Bool = false,
+        standalone: Bool = true,
         onAction: @escaping (_ shouldAdvance: Bool) -> Void = { _ in }
     ) {
         self.model = model
         self.cardId = cardId
         self.useSubmenu = useSubmenu
+        self.standalone = standalone
         self.onAction = onAction
     }
 
     public var body: some View {
-        Section {
-            if useSubmenu {
-                flagPicker.pickerStyle(.menu)
-            } else {
-                flagPicker.pickerStyle(.palette)
-            }
+        if standalone {
+            Section { picker }
+        } else {
+            picker
+        }
+    }
+
+    @ViewBuilder
+    private var picker: some View {
+        if useSubmenu {
+            flagPicker.pickerStyle(.menu)
+        } else {
+            flagPicker.pickerStyle(.palette)
         }
     }
 
@@ -82,6 +92,7 @@ public struct CardActionSections: View {
     let cardId: CardID
     var noteId: NoteID?
     @Binding var confirmDeleteNote: Bool
+    private let onSetDueDate: (() -> Void)?
     var onAction: (_ shouldAdvance: Bool) -> Void
 
     public init(
@@ -90,6 +101,7 @@ public struct CardActionSections: View {
         noteId: NoteID? = nil,
         confirmDeleteNote: Binding<Bool>,
         arrangement: Arrangement = .standard,
+        onSetDueDate: (() -> Void)? = nil,
         onAction: @escaping (_ shouldAdvance: Bool) -> Void = { _ in }
     ) {
         self.model = model
@@ -97,6 +109,7 @@ public struct CardActionSections: View {
         self.noteId = noteId
         self._confirmDeleteNote = confirmDeleteNote
         self.arrangement = arrangement
+        self.onSetDueDate = onSetDueDate
         self.onAction = onAction
     }
 
@@ -104,6 +117,7 @@ public struct CardActionSections: View {
         if arrangement == .reviewerPrimary {
             Section {
                 if let noteId { markButton(noteId) }
+                CardFlagPicker(model: model, cardId: cardId, useSubmenu: true, standalone: false, onAction: onAction)
                 buryCardButton
                 if let noteId { buryNoteButton(noteId) }
                 suspendCardButton
@@ -117,7 +131,13 @@ public struct CardActionSections: View {
                 Button { act { await model.resetToNew(cardId) } } label: {
                     Label("Forget Card", systemImage: "arrow.counterclockwise")
                 }
-                Button { model.showSetDueDate = true } label: {
+                Button {
+                    if let onSetDueDate {
+                        onSetDueDate()
+                    } else {
+                        model.showSetDueDate = true
+                    }
+                } label: {
                     Label("Set Due Date", systemImage: "calendar.badge.clock")
                 }
             }

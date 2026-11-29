@@ -34,9 +34,6 @@ package struct ReviewView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.openLinksExternally))
     private var openLinksExternally: Bool = true
 
-    @Shared(.appStorage(ReviewPreferences.Keys.cardContentAlignment))
-    private var cardContentAlignment: String = CardWebViewContentAlignment.center.rawValue
-
     @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerBars))
     private var hideReviewerBars: Bool = false
 
@@ -83,7 +80,6 @@ package struct ReviewView: View {
             hideTopReviewerBar: hideTopReviewerBar,
             hideBottomReviewerBar: hideBottomReviewerBar,
             openLinksExternally: openLinksExternally,
-            cardContentAlignment: cardContentAlignment,
             tapLookup: tapLookup,
             showNextReviewTime: showNextReviewTime,
             destination: $destination,

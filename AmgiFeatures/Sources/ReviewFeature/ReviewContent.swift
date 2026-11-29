@@ -37,7 +37,6 @@ struct ReviewContent: View {
     let hideTopReviewerBar: Bool
     let hideBottomReviewerBar: Bool
     let openLinksExternally: Bool
-    let cardContentAlignment: String
     let tapLookup: Bool
     let showNextReviewTime: Bool
     @Binding var destination: ReviewDestination?
@@ -58,20 +57,38 @@ struct ReviewContent: View {
     @State private var showHiddenMenu = false
     @State private var hiddenMenuPresented = false
     @State private var lookupHighlight = LookupHighlight()
+    @Shared(.appStorage(ReviewPreferences.Keys.matchBothReviewerBars))
+    private var matchBothReviewerBars = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchTopReviewerBar))
+    private var matchTopReviewerBar = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchBottomReviewerBar))
+    private var matchBottomReviewerBar = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerTopControls))
+    private var hideReviewerTopControls = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.hideReviewStatusBar))
+    private var hideReviewStatusBar = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.showRevealButton))
+    private var showRevealButton = false
+
     @Shared(.appStorage(ReviewPreferences.Keys.showCorrectnessSymbols))
     private var showFeedbackTicks = true
 
     private var keyboardActive: Bool {
-        destination == nil && !confirmDeleteNote && !showRenderMode && !showReviewSettings
+        destination == nil && !confirmDeleteNote && !showRenderMode && !showReviewSettings && !hiddenMenuPresented
     }
 
     var body: some View { reviewPresentations }
 
     private var reviewerSurface: some View {
         VStack(spacing: 0) {
-            if !topBarHidden {
-                reviewerBar
-            }
+            // Reserve the same space above the prompt across bar configurations.
+            reviewerBar
+                .frame(height: 44)
 
             if let startError = session.startError {
                 ReviewStartFailureView(message: startError) { session.start() }
@@ -81,12 +98,10 @@ struct ReviewContent: View {
                 ReviewCardArea(
                     session: session,
                     openLinksExternally: openLinksExternally,
-                    cardContentAlignment: topBarHidden && bottomBarHidden
-                        ? CardWebViewContentAlignment.top.rawValue
-                        : cardContentAlignment,
                     tapLookup: tapLookup,
                     showNextReviewTime: showNextReviewTime,
                     showRemainingCounts: showRemainingDays,
+                    showRevealButton: showRevealButton && !bottomBarHidden,
                     showRatingBar: !bottomBarHidden,
                     showGradeFeedback: showFeedbackTicks,
                     cardBackground: cardBackground,
@@ -100,21 +115,27 @@ struct ReviewContent: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(cardBackground.ignoresSafeArea(.container))
         .overlay(alignment: .topTrailing) {
-            if topBarHidden && session.currentCardId != nil {
-                hiddenMenuOverlay
+            if session.currentCardId != nil {
+                cardActionsOverlay
             }
         }
         .task(id: showHiddenMenu && !hiddenMenuPresented) {
             guard showHiddenMenu, !hiddenMenuPresented else { return }
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
-            if !hiddenMenuPresented { showHiddenMenu = false }
+            if !hiddenMenuPresented {
+                withAnimation(AmgiMotion.quick) { showHiddenMenu = false }
+            }
         }
         .onChange(of: hiddenMenuPresented) { _, presented in
-            if !presented { showHiddenMenu = false }
+            if !presented {
+                withAnimation(AmgiMotion.quick) { showHiddenMenu = false }
+            }
         }
         .onChange(of: session.currentCardId) { resetHiddenMenu() }
         .onChange(of: session.showAnswer) { resetHiddenMenu() }
         .onChange(of: topBarHidden) { resetHiddenMenu() }
+        .onChange(of: hideReviewerTopControls) { resetHiddenMenu() }
+        .onChange(of: showReviewSettings) { resetHiddenMenu() }
         .reviewHaptics(session: session)
     }
 
@@ -150,7 +171,7 @@ struct ReviewContent: View {
             .clipped()
             .background {
                 VStack(spacing: 0) {
-                    (showReviewSettings ? palette.background : topBarHidden ? cardBackground : .black)
+                    (showReviewSettings ? palette.background : topBackground)
                         .frame(height: geometry.safeAreaInsets.top)
                     Spacer(minLength: 0)
                     (showReviewSettings ? palette.background : bottomBackground)
@@ -202,6 +223,9 @@ struct ReviewContent: View {
 
     private var reviewPresentations: some View {
         routedReviewer
+        #if canImport(UIKit)
+        .statusBarHidden(hideReviewStatusBar && !showReviewSettings)
+        #endif
         .cardActionPresentations(
             model: cardActions,
             cardId: session.currentCardId,
@@ -253,9 +277,15 @@ struct ReviewContent: View {
     private var topBarHidden: Bool { hideReviewerBars || hideTopReviewerBar }
     private var bottomBarHidden: Bool { hideReviewerBars || hideBottomReviewerBar }
 
-    private var bottomBackground: Color {
-        bottomBarHidden ? cardBackground : .black
+    private var topBackground: Color {
+        topBarHidden || matchBothReviewerBars || matchTopReviewerBar ? cardBackground : .black
     }
+
+    private var bottomBackground: Color {
+        bottomBarHidden || matchBothReviewerBars || matchBottomReviewerBar ? cardBackground : .black
+    }
+
+    private var menuIsTemporary: Bool { topBarHidden || hideReviewerTopControls }
 
     private var cardBackground: Color {
         switch session.resolvedMode {
@@ -268,47 +298,36 @@ struct ReviewContent: View {
 
     private var reviewerBar: some View {
         ZStack {
-            HStack(spacing: 16) {
-                ReviewUndoButton(session: session, shortcutEnabled: keyboardActive)
-                ReviewRedoButton(session: session, shortcutEnabled: keyboardActive)
-            }
-
-            HStack {
-                Button(action: onDismiss) {
-                    Image(systemName: "chevron.backward")
-                        .frame(width: 44, height: 44)
+            if !topBarHidden && !hideReviewerTopControls {
+                HStack(spacing: 16) {
+                    ReviewUndoButton(session: session, shortcutEnabled: keyboardActive)
+                    ReviewRedoButton(session: session, shortcutEnabled: keyboardActive)
                 }
-                .accessibilityLabel("Back")
-                .disabled(session.isAdvancing)
-                Spacer()
-                reviewerMenu
+
+                HStack {
+                    Button(action: onDismiss) {
+                        Image(systemName: "chevron.backward")
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Back")
+                    .disabled(session.isAdvancing)
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
             }
         }
-        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .buttonStyle(.plain)
-        .background(Color.black, ignoresSafeAreaEdges: .top)
-        .foregroundStyle(Color.white)
+        .background(topBackground, ignoresSafeAreaEdges: .top)
+        .foregroundStyle(topBackground == .black || session.cardChromeIsDark ? .white : palette.textPrimary)
     }
 
-    private var reviewerMenu: some View { cardActionsMenu() }
-
-    private func cardActionsMenu(popover: Binding<Bool>? = nil) -> some View {
-        CardActionsMenu(
-            session: session,
-            cardActions: cardActions,
-            destination: $destination,
-            confirmDeleteNote: $confirmDeleteNote,
-            onShowRenderMode: { showRenderMode = true },
-            popoverPresented: popover
-        )
-    }
-
-    private var hiddenMenuOverlay: some View {
+    private var cardActionsOverlay: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topTrailing) {
-                if keyboardActive {
+                if menuIsTemporary && keyboardActive {
                     Button {
-                        showHiddenMenu.toggle()
+                        withAnimation(AmgiMotion.quick) { showHiddenMenu.toggle() }
                     } label: {
                         Color.clear
                             .frame(width: geometry.size.width / 3, height: min(120, geometry.size.height))
@@ -318,12 +337,19 @@ struct ReviewContent: View {
                     .accessibilityLabel(showHiddenMenu ? "Hide reviewer menu" : "Show reviewer menu")
                 }
 
-                // The reveal region still intercepts card taps while the dots are visible.
-                // The dots themselves open the menu above that region.
-                if showHiddenMenu {
-                    cardActionsMenu(popover: $hiddenMenuPresented)
-                        .background(palette.surfaceElevated, in: Circle())
-                        .padding(8)
+                if !menuIsTemporary || showHiddenMenu {
+                    CardActionsMenu(
+                        session: session,
+                        cardActions: cardActions,
+                        destination: $destination,
+                        confirmDeleteNote: $confirmDeleteNote,
+                        onShowRenderMode: { showRenderMode = true },
+                        popoverPresented: $hiddenMenuPresented
+                    )
+                    .background(topBarHidden ? palette.surfaceElevated : .clear, in: Circle())
+                    .padding(.top, topBarHidden ? 8 : 0)
+                    .padding(.trailing, topBarHidden ? 8 : 12)
+                    .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -467,48 +493,35 @@ private struct CardActionsMenu: View {
     @Binding var destination: ReviewDestination?
     @Binding var confirmDeleteNote: Bool
     let onShowRenderMode: () -> Void
-    var popoverPresented: Binding<Bool>? = nil
+    @Binding var popoverPresented: Bool
     @State private var deferredAction: (() -> Void)?
     @State private var popoverDeleteConfirmation = false
-
-    @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerBars))
-    private var hideAllBars = false
-    @Shared(.appStorage(ReviewPreferences.Keys.hideTopReviewerBar))
-    private var hideTopBar = false
-    @Shared(.appStorage(ReviewPreferences.Keys.hideBottomReviewerBar))
-    private var hideBottomBar = false
-    @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
-    private var showCounts = true
 
     @Environment(\.palette) private var palette
     @Dependency(\.rwkvClient) private var rwkv
 
     var body: some View {
-        if let popoverPresented {
-            Button {
-                popoverPresented.wrappedValue = true
-            } label: {
-                menuLabel
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Card actions")
-            .popover(isPresented: popoverPresented, arrowEdge: .top) {
-                List { items }
-                    .listStyle(.plain)
-                    .frame(idealWidth: 285, idealHeight: 440)
-                    .presentationCompactAdaptation(.popover)
-                    .onChange(of: popoverDeleteConfirmation) { _, confirm in
-                        if confirm { presentAfterMenuCloses { confirmDeleteNote = true } }
-                    }
-                    .onDisappear {
-                        let action = deferredAction
-                        deferredAction = nil
-                        action?()
-                    }
-            }
-        } else {
-            Menu { items } label: { menuLabel }
-                .accessibilityLabel("Card actions")
+        Button {
+            popoverPresented = true
+        } label: {
+            menuLabel
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Card actions")
+        .popover(isPresented: $popoverPresented, arrowEdge: .top) {
+            List { items }
+                .listStyle(.plain)
+                .frame(idealWidth: 285, idealHeight: 440)
+                .presentationCompactAdaptation(.popover)
+                .onChange(of: popoverDeleteConfirmation) { _, confirm in
+                    if confirm { presentAfterMenuCloses { confirmDeleteNote = true } }
+                }
+                .onDisappear {
+                    let action = deferredAction
+                    deferredAction = nil
+                    popoverDeleteConfirmation = false
+                    action?()
+                }
         }
     }
 
@@ -523,27 +536,6 @@ private struct CardActionsMenu: View {
                     arrangement: .reviewerPrimary,
                     onAction: refreshUndo
                 )
-            }
-
-            Section {
-                Toggle(isOn: Binding($hideBottomBar)) {
-                    Label("Hide bottom bar", systemImage: "rectangle.bottomthird.inset.filled")
-                }
-                .disabled(hideAllBars)
-                Toggle(isOn: Binding($hideTopBar)) {
-                    Label("Hide top bar", systemImage: "rectangle.topthird.inset")
-                }
-                .disabled(hideAllBars)
-                Toggle(isOn: Binding($hideAllBars)) {
-                    Label("Hide all reviewer bars", systemImage: "rectangle.expand.vertical")
-                }
-                Toggle(isOn: Binding(get: { !showCounts }, set: { showCounts = !$0 })) {
-                    Label("Hide counts", systemImage: "number")
-                }
-            }
-
-            if let cardId = session.currentCardId {
-                CardFlagPicker(model: cardActions, cardId: cardId, useSubmenu: true, onAction: refreshUndo)
             }
 
             Section {
@@ -570,6 +562,7 @@ private struct CardActionsMenu: View {
                 }
 
                 Button {
+                    popoverPresented = false
                     if session.isAudioPlaying {
                         session.bumpStopAudioRequest()
                     } else {
@@ -597,8 +590,9 @@ private struct CardActionsMenu: View {
                     model: cardActions,
                     cardId: cardId,
                     noteId: session.currentNote?.id,
-                    confirmDeleteNote: popoverPresented == nil ? $confirmDeleteNote : $popoverDeleteConfirmation,
+                    confirmDeleteNote: $popoverDeleteConfirmation,
                     arrangement: .reviewerSecondary,
+                    onSetDueDate: { presentAfterMenuCloses { cardActions.showSetDueDate = true } },
                     onAction: refreshUndo
                 )
             }
@@ -611,18 +605,14 @@ private struct CardActionsMenu: View {
     }
 
     private func presentAfterMenuCloses(_ action: @escaping () -> Void) {
-        if let popoverPresented {
-            deferredAction = action
-            popoverPresented.wrappedValue = false
-        } else {
-            action()
-        }
+        deferredAction = action
+        popoverPresented = false
     }
 
     /// A card action is now the step Undo reverts.
     private func refreshUndo(_ shouldAdvance: Bool) {
+        popoverPresented = false
         if shouldAdvance {
-            popoverPresented?.wrappedValue = false
             session.start()
         } else {
             Task { await session.refreshUndoStatus() }
@@ -690,7 +680,6 @@ private struct ReviewFinishedView: View {
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,
-        cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
@@ -706,7 +695,6 @@ private struct ReviewFinishedView: View {
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,
-        cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
@@ -722,7 +710,6 @@ private struct ReviewFinishedView: View {
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,
-        cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
         tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),

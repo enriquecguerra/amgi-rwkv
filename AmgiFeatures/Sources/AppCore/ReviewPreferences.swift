@@ -34,6 +34,12 @@ public enum ReviewPreferences {
         public static let hideReviewerBars = "review_pref_hide_reviewer_bars"
         public static let hideTopReviewerBar = "review_pref_hide_top_reviewer_bar"
         public static let hideBottomReviewerBar = "review_pref_hide_bottom_reviewer_bar"
+        public static let matchBothReviewerBars = "review_pref_match_both_reviewer_bars"
+        public static let matchTopReviewerBar = "review_pref_match_top_reviewer_bar"
+        public static let matchBottomReviewerBar = "review_pref_match_bottom_reviewer_bar"
+        public static let hideReviewerTopControls = "review_pref_hide_reviewer_top_controls"
+        public static let hideReviewStatusBar = "review_pref_hide_review_status_bar"
+        public static let showRevealButton = "review_pref_show_reveal_button"
     }
 }
 

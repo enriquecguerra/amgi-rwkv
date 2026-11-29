@@ -31,10 +31,10 @@ import SwiftUINavigation
 struct ReviewCardArea: View {
     let session: ReviewSession
     let openLinksExternally: Bool
-    let cardContentAlignment: String
     let tapLookup: Bool
     let showNextReviewTime: Bool
     let showRemainingCounts: Bool
+    let showRevealButton: Bool
     let showRatingBar: Bool
     let showGradeFeedback: Bool
     let cardBackground: Color
@@ -91,7 +91,9 @@ struct ReviewCardArea: View {
                             Button("Again") { session.answer(rating: .again) }
                             Button("Good") { session.answer(rating: .good) }
                         } else if !session.showAnswer {
-                            Button("Show Answer") { session.revealAnswer() }
+                            if !showRevealButton {
+                                Button("Show Answer") { session.revealAnswer() }
+                            }
                             if session.canUndo {
                                 Button(session.undoStatus.undoTitle) { session.undo() }
                             }
@@ -147,17 +149,14 @@ struct ReviewCardArea: View {
             if session.showAnswer {
                 if showRatingBar { answerButtons }
             } else if showRatingBar || showRemainingCounts {
-                ZStack {
-                    Color.clear.frame(height: 32)
-                    if showRemainingCounts { remainingCounts }
-                }
+                questionControls
             }
         }
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .background(bottomBackground, ignoresSafeAreaEdges: .bottom)
         .background {
-            if !session.showAnswer && keyboardActive {
+            if !session.showAnswer && !showRevealButton && keyboardActive {
                 Button("Show Answer") { session.revealAnswer() }
                     .keyboardShortcut(.space, modifiers: [])
                     .disabled(session.isAdvancing)
@@ -165,6 +164,31 @@ struct ReviewCardArea: View {
                     .opacity(0)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var questionControls: some View {
+        VStack(spacing: 0) {
+            if showRemainingCounts {
+                remainingCounts.frame(minHeight: 32)
+            } else if !showRevealButton {
+                Color.clear.frame(height: 32)
+            }
+
+            if showRevealButton {
+                Button {
+                    session.revealAnswer()
+                } label: {
+                    Text("Show Answer")
+                        .amgiFont(.bodyEmphasis)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
+                .disabled(session.isAdvancing)
             }
         }
     }
@@ -223,7 +247,7 @@ struct ReviewCardArea: View {
                     lookupPopupEnabled: tapLookup && !session.requiresTypedAnswerInput,
                     dictionaryScanLength: dictionaryScanLength,
                     lookupHighlight: lookupHighlight,
-                    contentAlignment: CardWebViewContentAlignment(rawValue: cardContentAlignment) ?? .center,
+                    contentAlignment: .top,
                     onAudioStateChange: { playing in session.updateAudioPlaying(playing) },
                     onCardBackgroundColorChange: { color, isDark in
                         session.updateCardChrome(color: color, isDark: isDark)

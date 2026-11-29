@@ -23,9 +23,6 @@ package struct ReviewSettingsView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.openLinksExternally))
     private var openLinksExternally: Bool = true
 
-    @Shared(.appStorage(ReviewPreferences.Keys.cardContentAlignment))
-    private var cardContentAlignment: String = CardWebViewContentAlignment.center.rawValue
-
     @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerBars))
     private var hideReviewerBars: Bool = false
 
@@ -35,6 +32,24 @@ package struct ReviewSettingsView: View {
 
     @Shared(.appStorage(ReviewPreferences.Keys.hideBottomReviewerBar))
     private var hideBottomReviewerBar: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchBothReviewerBars))
+    private var matchBothReviewerBars = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchTopReviewerBar))
+    private var matchTopReviewerBar = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.matchBottomReviewerBar))
+    private var matchBottomReviewerBar = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerTopControls))
+    private var hideReviewerTopControls = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.hideReviewStatusBar))
+    private var hideReviewStatusBar = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.showRevealButton))
+    private var showRevealButton = false
 
     @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
     private var showRemainingDays: Bool = true
@@ -63,6 +78,7 @@ package struct ReviewSettingsView: View {
     package var body: some View {
         SettingsPage {
             cardDisplaySection
+            matchBarsSection
             answerButtonsSection
             audioSection
             if rwkv.isAvailable() {
@@ -111,15 +127,56 @@ package struct ReviewSettingsView: View {
                     isOn: Binding($openLinksExternally)
                 )
                 SettingsSeparator()
-                SettingsPickerRow(
-                    title: "Content alignment",
-                    systemImage: "arrow.up.and.down.text.horizontal",
-                    tone: .link,
-                    selection: Binding($cardContentAlignment)
-                ) {
-                    Text("Center").tag(CardWebViewContentAlignment.center.rawValue)
-                    Text("Top").tag(CardWebViewContentAlignment.top.rawValue)
-                }
+                SettingsToggleRow(
+                    title: "Hide top controls",
+                    systemImage: "ellipsis.circle",
+                    tone: .accent,
+                    isOn: Binding($hideReviewerTopControls)
+                )
+                .disabled(hideReviewerBars || hideTopReviewerBar)
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Hide status bar during review",
+                    systemImage: "iphone",
+                    tone: .info,
+                    isOn: Binding($hideReviewStatusBar)
+                )
+            }
+        }
+    }
+
+    private var matchBarsSection: some View {
+        Group {
+            SettingsSectionHeader(title: "Reviewer Bar Colors")
+            SettingsGroup {
+                SettingsToggleRow(
+                    title: "Match both bars to card",
+                    systemImage: "paintbrush.fill",
+                    tone: .mature,
+                    isOn: Binding($matchBothReviewerBars)
+                )
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Match top bar to card",
+                    systemImage: "rectangle.topthird.inset.filled",
+                    tone: .mature,
+                    isOn: Binding(
+                        get: { matchBothReviewerBars || matchTopReviewerBar },
+                        set: { matchTopReviewerBar = $0 }
+                    )
+                )
+                .disabled(matchBothReviewerBars)
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Match bottom bar to card",
+                    systemImage: "rectangle.bottomthird.inset.filled",
+                    tone: .mature,
+                    isOn: Binding(
+                        get: { matchBothReviewerBars || matchBottomReviewerBar },
+                        set: { matchBottomReviewerBar = $0 }
+                    )
+                )
+                .disabled(matchBothReviewerBars)
             }
         }
     }
@@ -128,6 +185,13 @@ package struct ReviewSettingsView: View {
         Group {
             SettingsSectionHeader(title: "Answer Buttons")
             SettingsGroup {
+                SettingsToggleRow(
+                    title: "Show Answer button",
+                    systemImage: "rectangle.bottomthird.inset.filled",
+                    tone: .accent,
+                    isOn: Binding($showRevealButton)
+                )
+                SettingsSeparator()
                 SettingsToggleRow(
                     title: "Feedback ticks",
                     systemImage: "checkmark.circle",
@@ -196,7 +260,11 @@ package struct ReviewSettingsView: View {
             Text("The Windows default stores cards as int4 and notes as int8. Storage precision controls how card and note state is kept in memory and on disk. Lower precision saves memory and can change predictions. Changing it rebuilds model state from review history.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal)
+                .multilineTextAlignment(.leading)
+                .lineSpacing(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, AmgiSpacing.md)
+                .padding(.horizontal, AmgiSpacing.lg * 2)
         }
         .alert("Reschedule all decks with RWKV-Curve?", isPresented: $confirmRescheduleAll) {
             Button("Reschedule") {
