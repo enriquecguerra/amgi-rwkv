@@ -88,7 +88,7 @@ struct ReviewContent: View {
         VStack(spacing: 0) {
             // Keep a small inset below the safe area when the entire bar is hidden.
             reviewerBar
-                .frame(height: topBarHidden ? 24 : 44)
+                .frame(height: topBarHidden ? 24 : visibleTopBarHeight)
 
             if let startError = session.startError {
                 ReviewStartFailureView(message: startError) { session.start() }
@@ -274,6 +274,8 @@ struct ReviewContent: View {
         }
     }
 
+    private let visibleTopBarHeight: CGFloat = 36
+
     private var topBarHidden: Bool { hideReviewerBars || hideTopReviewerBar }
     private var bottomBarHidden: Bool { hideReviewerBars || hideBottomReviewerBar }
 
@@ -308,6 +310,7 @@ struct ReviewContent: View {
                     Button(action: onDismiss) {
                         Image(systemName: "chevron.backward")
                             .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Back")
                     .disabled(session.isAdvancing)
@@ -347,7 +350,7 @@ struct ReviewContent: View {
                         popoverPresented: $hiddenMenuPresented
                     )
                     .background(topBarHidden ? palette.surfaceElevated : .clear, in: Circle())
-                    .padding(.top, topBarHidden ? 8 : 0)
+                    .offset(y: topBarHidden ? 8 : (visibleTopBarHeight - 44) / 2)
                     .padding(.trailing, topBarHidden ? 8 : 12)
                     .transition(.opacity)
                 }
@@ -460,6 +463,7 @@ private struct ReviewUndoButton: View {
         } label: {
             Image(systemName: "arrow.uturn.backward")
                 .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .disabled(!session.canUndo || session.isAdvancing)
         .keyboardShortcut(shortcutEnabled ? KeyboardShortcut("z", modifiers: .command) : nil)
@@ -478,6 +482,7 @@ private struct ReviewRedoButton: View {
         } label: {
             Image(systemName: "arrow.uturn.forward")
                 .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .disabled(!session.canRedo || session.isAdvancing)
         .keyboardShortcut(shortcutEnabled ? KeyboardShortcut("z", modifiers: [.command, .shift]) : nil)
