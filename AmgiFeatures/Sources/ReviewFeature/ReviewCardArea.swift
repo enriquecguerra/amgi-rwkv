@@ -267,6 +267,7 @@ struct ReviewCardArea: View {
                         handleCardTap(fraction, cardID: cardID, isBack: isBack)
                     }
                 )
+                .padding(.horizontal, 8)
             }
         }
     }
