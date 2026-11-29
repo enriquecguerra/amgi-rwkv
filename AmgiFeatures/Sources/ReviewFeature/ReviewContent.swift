@@ -46,6 +46,7 @@ struct ReviewContent: View {
     var onExitPan: (CGFloat, Bool) -> Void = { _, _ in }
 
     @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.reviewerSettingsContent) private var reviewerSettingsContent
     /// Supplied by the app root — see `EnvironmentValues.lookupPopup`. Keeping
     /// the popup itself out of this target is what keeps it off the Cxx chain.
@@ -164,7 +165,7 @@ struct ReviewContent: View {
     }
 
     private func settleSettingsPage(at progress: CGFloat) {
-        withAnimation(.easeOut(duration: 0.23)) {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.14) : .spring(duration: 0.32, bounce: 0.02)) {
             settingsProgress = progress
             showReviewSettings = progress == 1
         }

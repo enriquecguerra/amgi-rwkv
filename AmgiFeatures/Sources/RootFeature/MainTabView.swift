@@ -36,6 +36,7 @@ struct MainTabView: View {
     @State private var activeReviewDeckId: DeckID?
     @State private var reviewExitProgress: CGFloat = 0
     @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -65,14 +66,7 @@ struct MainTabView: View {
             .accessibilityHidden(activeReviewDeckId != nil)
 
             if let deckId = activeReviewDeckId {
-                GeometryReader { geometry in
-                    ReviewView(deckId: deckId, onExitPan: updateReviewerExit, onDismiss: closeReviewer)
-                        .id(deckId)
-                        .background(palette.background.ignoresSafeArea(.container))
-                        .offset(x: reviewExitProgress * geometry.size.width)
-                }
-                .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .identity))
-                .zIndex(1)
+                reviewerOverlay(deckId: deckId)
             }
         }
         .environment(\.reviewerSettingsContent, { AnyView(ReviewSettingsView()) })
@@ -93,17 +87,43 @@ struct MainTabView: View {
         }
     }
 
+    private func reviewerOverlay(deckId: DeckID) -> some View {
+        GeometryReader { geometry in
+            let progress = min(1, max(0, reviewExitProgress))
+            Color.black
+                .opacity(reduceMotion ? 0 : Double(1 - progress) * 0.14)
+                .ignoresSafeArea(.container)
+                .allowsHitTesting(false)
+            ReviewView(deckId: deckId, onExitPan: updateReviewerExit, onDismiss: closeReviewer)
+                .id(deckId)
+                .background(palette.background.ignoresSafeArea(.container))
+                .mask {
+                    RoundedRectangle(cornerRadius: reduceMotion ? 0 : min(28, progress * 110))
+                        .ignoresSafeArea(.container)
+                }
+                .scaleEffect(reduceMotion ? 1 : 1 - progress * 0.025, anchor: .leading)
+                .shadow(color: .black.opacity(reduceMotion ? 0 : Double(progress) * 0.36), radius: 18, x: -5)
+                .offset(x: reviewExitProgress * geometry.size.width)
+        }
+        .transition(.asymmetric(insertion: reduceMotion ? .opacity : .move(edge: .trailing), removal: .identity))
+        .zIndex(1)
+    }
+
+    private var reviewerSpring: Animation {
+        reduceMotion ? .easeOut(duration: 0.14) : .spring(duration: 0.32, bounce: 0.02)
+    }
+
     private func openReviewer(_ deckId: DeckID) {
         guard activeReviewDeckId == nil else { return }
         reviewExitProgress = 0
-        withAnimation(.easeOut(duration: 0.25)) { activeReviewDeckId = deckId }
+        withAnimation(reviewerSpring) { activeReviewDeckId = deckId }
     }
 
     private func updateReviewerExit(progress: CGFloat, settled: Bool) {
         guard activeReviewDeckId != nil else { return }
         if settled {
             if progress == 1 { closeReviewer() }
-            else { withAnimation(.easeOut(duration: 0.2)) { reviewExitProgress = 0 } }
+            else { withAnimation(reviewerSpring) { reviewExitProgress = 0 } }
         } else {
             reviewExitProgress = progress
         }
@@ -111,7 +131,7 @@ struct MainTabView: View {
 
     private func closeReviewer() {
         guard let deckId = activeReviewDeckId else { return }
-        withAnimation(.easeOut(duration: 0.2)) {
+        withAnimation(reviewerSpring) {
             reviewExitProgress = 1
         } completion: {
             guard activeReviewDeckId == deckId else { return }

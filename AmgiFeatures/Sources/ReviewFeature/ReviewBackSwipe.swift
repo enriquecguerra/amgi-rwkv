@@ -10,23 +10,24 @@ struct ReviewEdgePan: UIGestureRecognizerRepresentable {
     let onProgress: (CGFloat, Bool) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
-        Coordinator()
+        Coordinator(edge: edge)
     }
 
-    func makeUIGestureRecognizer(context: Context) -> UIScreenEdgePanGestureRecognizer {
-        let gesture = UIScreenEdgePanGestureRecognizer()
-        gesture.edges = edge
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let gesture = UIPanGestureRecognizer()
+        gesture.minimumNumberOfTouches = 1
+        gesture.cancelsTouchesInView = true
         gesture.maximumNumberOfTouches = 1
         gesture.delegate = context.coordinator
         gesture.isEnabled = isEnabled
         return gesture
     }
 
-    func updateUIGestureRecognizer(_ gesture: UIScreenEdgePanGestureRecognizer, context: Context) {
+    func updateUIGestureRecognizer(_ gesture: UIPanGestureRecognizer, context: Context) {
         gesture.isEnabled = isEnabled
     }
 
-    func handleUIGestureRecognizerAction(_ gesture: UIScreenEdgePanGestureRecognizer, context: Context) {
+    func handleUIGestureRecognizerAction(_ gesture: UIPanGestureRecognizer, context: Context) {
         guard let view = gesture.view else { return }
         let direction: CGFloat = edge == .right ? -1 : 1
         let width = max(view.bounds.width, 1)
@@ -47,10 +48,24 @@ struct ReviewEdgePan: UIGestureRecognizerRepresentable {
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        private let edge: UIRectEdge
+        private let edgeBand: CGFloat = 32
+
+        init(edge: UIRectEdge) {
+            self.edge = edge
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let view = gesture.view else { return false }
+            let point = touch.location(in: view)
+            let distance = edge == .right ? view.bounds.maxX - point.x : point.x - view.bounds.minX
+            return distance >= 0 && distance <= edgeBand
+        }
+
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-            guard let edgePan = gesture as? UIScreenEdgePanGestureRecognizer else { return false }
-            let speed = edgePan.velocity(in: edgePan.view)
-            return (edgePan.edges == .right ? -speed.x : speed.x) > abs(speed.y)
+            guard let pan = gesture as? UIPanGestureRecognizer else { return false }
+            let speed = pan.velocity(in: pan.view)
+            return (edge == .right ? -speed.x : speed.x) > 1.35 * abs(speed.y)
         }
     }
 }
