@@ -86,9 +86,9 @@ struct ReviewContent: View {
 
     private var reviewerSurface: some View {
         VStack(spacing: 0) {
-            // Reserve the same space above the prompt across bar configurations.
+            // Keep a small inset below the safe area when the entire bar is hidden.
             reviewerBar
-                .frame(height: 44)
+                .frame(height: topBarHidden ? 24 : 44)
 
             if let startError = session.startError {
                 ReviewStartFailureView(message: startError) { session.start() }
