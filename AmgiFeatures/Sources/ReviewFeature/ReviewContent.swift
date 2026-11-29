@@ -54,6 +54,7 @@ struct ReviewContent: View {
     @State private var confirmDeleteNote = false
     @State private var showRenderMode = false
     @State private var showReviewSettings = false
+    @State private var settingsProgress: CGFloat = 0
     @State private var showHiddenMenu = false
     @State private var hiddenMenuPresented = false
     @State private var lookupHighlight = LookupHighlight()
@@ -118,11 +119,62 @@ struct ReviewContent: View {
         .reviewHaptics(session: session)
     }
 
+    private var reviewerPages: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            ZStack(alignment: .leading) {
+                reviewerSurface
+                    .offset(x: -settingsProgress * width)
+                    .allowsHitTesting(settingsProgress == 0 && !showReviewSettings)
+                    .accessibilityHidden(showReviewSettings)
+                if let reviewerSettingsContent {
+                    NavigationStack {
+                        reviewerSettingsContent()
+                            #if canImport(UIKit)
+                            .toolbar(.visible, for: .navigationBar)
+                            #endif
+                            .toolbar {
+                                ToolbarItem(placement: .topBarLeading) {
+                                    Button("Back", systemImage: "chevron.backward") {
+                                        settleSettingsPage(at: 0)
+                                    }
+                                    .labelStyle(.iconOnly)
+                                }
+                            }
+                    }
+                    .background(palette.background)
+                    .offset(x: (1 - settingsProgress) * width)
+                    .allowsHitTesting(showReviewSettings)
+                    .accessibilityHidden(!showReviewSettings)
+                }
+            }
+            .clipped()
+            .background {
+                VStack(spacing: 0) {
+                    (showReviewSettings ? palette.background : topBarHidden ? cardBackground : .black)
+                        .frame(height: geometry.safeAreaInsets.top)
+                    Spacer(minLength: 0)
+                    (showReviewSettings ? palette.background : bottomBackground)
+                        .frame(height: geometry.safeAreaInsets.bottom)
+                }
+                .ignoresSafeArea(.container, edges: [.top, .bottom])
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func settleSettingsPage(at progress: CGFloat) {
+        withAnimation(.easeOut(duration: 0.23)) {
+            settingsProgress = progress
+            showReviewSettings = progress == 1
+        }
+    }
+
     private var routedReviewer: some View {
-        reviewerSurface
+        reviewerPages
         .accessibilityAction(named: Text("Review settings")) {
             if keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil {
-                showReviewSettings = true
+                settleSettingsPage(at: 1)
             }
         }
         .accessibilityAction(.escape) {
@@ -134,22 +186,19 @@ struct ReviewContent: View {
             ReviewBackSwipe(
                 isEnabled: keyboardActive && !session.isAdvancing,
                 onExit: onExit,
-                onOpenSettings: reviewerSettingsContent == nil ? nil : { showReviewSettings = true }
+                isShowingSettings: showReviewSettings,
+                onSettingsPan: reviewerSettingsContent == nil ? nil : { progress, settled in
+                    if settled {
+                        settleSettingsPage(at: progress)
+                    } else {
+                        settingsProgress = progress
+                    }
+                }
             )
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
         }
         #endif
-        .navigationDestination(isPresented: $showReviewSettings) {
-            if let reviewerSettingsContent {
-                reviewerSettingsContent()
-                    .navigationBarBackButtonHidden(false)
-                    #if canImport(UIKit)
-                    .toolbar(.visible, for: .navigationBar)
-                    .toolbar(.hidden, for: .tabBar)
-                    #endif
-            }
-        }
     }
 
     private var reviewPresentations: some View {
@@ -429,6 +478,15 @@ private struct CardActionsMenu: View {
     @State private var deferredAction: (() -> Void)?
     @State private var popoverDeleteConfirmation = false
 
+    @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerBars))
+    private var hideAllBars = false
+    @Shared(.appStorage(ReviewPreferences.Keys.hideTopReviewerBar))
+    private var hideTopBar = false
+    @Shared(.appStorage(ReviewPreferences.Keys.hideBottomReviewerBar))
+    private var hideBottomBar = false
+    @Shared(.appStorage(ReviewPreferences.Keys.showRemainingDays))
+    private var showCounts = true
+
     @Environment(\.palette) private var palette
     @Dependency(\.rwkvClient) private var rwkv
 
@@ -464,7 +522,35 @@ private struct CardActionsMenu: View {
     @ViewBuilder
     private var items: some View {
             if let cardId = session.currentCardId {
-                CardFlagPicker(model: cardActions, cardId: cardId, onAction: refreshUndo)
+                CardActionSections(
+                    model: cardActions,
+                    cardId: cardId,
+                    noteId: session.currentNote?.id,
+                    confirmDeleteNote: $confirmDeleteNote,
+                    arrangement: .reviewerPrimary,
+                    onAction: refreshUndo
+                )
+            }
+
+            Section {
+                Toggle(isOn: Binding($hideBottomBar)) {
+                    Label("Hide bottom bar", systemImage: "rectangle.bottomthird.inset")
+                }
+                .disabled(hideAllBars)
+                Toggle(isOn: Binding($hideTopBar)) {
+                    Label("Hide top bar", systemImage: "rectangle.topthird.inset")
+                }
+                .disabled(hideAllBars)
+                Toggle(isOn: Binding($hideAllBars)) {
+                    Label("Hide all reviewer bars", systemImage: "rectangle.expand.vertical")
+                }
+                Toggle(isOn: Binding(get: { !showCounts }, set: { showCounts = !$0 })) {
+                    Label("Hide counts", systemImage: "number")
+                }
+            }
+
+            if let cardId = session.currentCardId {
+                CardFlagPicker(model: cardActions, cardId: cardId, useSubmenu: true, onAction: refreshUndo)
             }
 
             Section {
@@ -483,15 +569,6 @@ private struct CardActionsMenu: View {
                     Label("Edit Template", systemImage: "square.and.pencil")
                 }
                 .disabled(session.currentTemplateTarget == nil)
-
-                Button {
-                    // Empty initial query opens the popup focused for typing.
-                    // Future enhancement: forward CardWebView text-selection so
-                    // the query is pre-populated.
-                    presentAfterMenuCloses { destination = .lookup("") }
-                } label: {
-                    Label("Look Up", systemImage: "character.book.closed")
-                }
 
                 Button {
                     presentAfterMenuCloses(onShowRenderMode)
@@ -528,6 +605,7 @@ private struct CardActionsMenu: View {
                     cardId: cardId,
                     noteId: session.currentNote?.id,
                     confirmDeleteNote: popoverPresented == nil ? $confirmDeleteNote : $popoverDeleteConfirmation,
+                    arrangement: .reviewerSecondary,
                     onAction: refreshUndo
                 )
             }
@@ -536,9 +614,7 @@ private struct CardActionsMenu: View {
     private var menuLabel: some View {
         Image(systemName: "ellipsis.circle")
             .frame(width: 44, height: 44)
-            .foregroundStyle(
-                cardActions.currentFlag == 0 ? palette.accent : CardFlag.color(cardActions.currentFlag)
-            )
+            .foregroundStyle(palette.accent)
     }
 
     private func presentAfterMenuCloses(_ action: @escaping () -> Void) {
@@ -551,8 +627,13 @@ private struct CardActionsMenu: View {
     }
 
     /// A card action is now the step Undo reverts.
-    private func refreshUndo(_: Bool) {
-        Task { await session.refreshUndoStatus() }
+    private func refreshUndo(_ shouldAdvance: Bool) {
+        if shouldAdvance {
+            popoverPresented?.wrappedValue = false
+            session.start()
+        } else {
+            Task { await session.refreshUndoStatus() }
+        }
     }
 }
 

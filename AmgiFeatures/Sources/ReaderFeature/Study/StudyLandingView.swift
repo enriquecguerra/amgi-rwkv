@@ -34,9 +34,10 @@ package struct StudyLandingView: View {
             onBeginSession: beginSession,
             onSelectDeck: { id in onSelectDeck(DeckID(id)) },
             onSelectBook: { bookID in model.selectBook(bookID) },
-            onRefresh: { await model.load() }
+            onRefresh: { await model.load() },
+            heading: "Today"
         )
-        .navigationTitle("Today")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $model.selectedBook) { book in
             NavigationStack {
                 ChapterListView(book: book, progress: model.progressCoordinator)

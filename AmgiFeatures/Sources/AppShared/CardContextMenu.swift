@@ -20,34 +20,46 @@ public struct CardFlagPicker: View {
     let model: CardContextMenuModel
     let cardId: CardID
     var onAction: (_ shouldAdvance: Bool) -> Void
+    private let useSubmenu: Bool
 
     public init(
         model: CardContextMenuModel,
         cardId: CardID,
+        useSubmenu: Bool = false,
         onAction: @escaping (_ shouldAdvance: Bool) -> Void = { _ in }
     ) {
         self.model = model
         self.cardId = cardId
+        self.useSubmenu = useSubmenu
         self.onAction = onAction
     }
 
     public var body: some View {
         Section {
-            Picker("Flag", selection: Binding(
-                get: { model.currentFlag & 0b111 },
-                set: { value in
-                    Task {
-                        if let advance = await model.flag(cardId, value) { onAction(advance) }
-                    }
-                }
-            )) {
-                ForEach(CardFlag.all, id: \.self) { value in
-                    Label(CardFlag.name(value), systemImage: CardFlag.symbol(value))
-                        .tint(CardFlag.color(value))
-                        .tag(value)
+            if useSubmenu {
+                flagPicker.pickerStyle(.menu)
+            } else {
+                flagPicker.pickerStyle(.palette)
+            }
+        }
+    }
+
+    private var flagPicker: some View {
+        Picker(selection: Binding(
+            get: { model.currentFlag & 0b111 },
+            set: { value in
+                Task {
+                    if let advance = await model.flag(cardId, value) { onAction(advance) }
                 }
             }
-            .pickerStyle(.palette)
+        )) {
+            ForEach(CardFlag.all, id: \.self) { value in
+                Label(CardFlag.name(value), systemImage: CardFlag.symbol(value))
+                    .tint(CardFlag.color(value))
+                    .tag(value)
+            }
+        } label: {
+            Label("Flag", systemImage: "flag")
         }
     }
 }
@@ -64,6 +76,8 @@ public struct CardFlagPicker: View {
 /// a `.task` there wouldn't run until the menu is opened.
 @MainActor
 public struct CardActionSections: View {
+    public enum Arrangement: Equatable { case standard, reviewerPrimary, reviewerSecondary }
+    private let arrangement: Arrangement
     let model: CardContextMenuModel
     let cardId: CardID
     var noteId: NoteID?
@@ -75,52 +89,81 @@ public struct CardActionSections: View {
         cardId: CardID,
         noteId: NoteID? = nil,
         confirmDeleteNote: Binding<Bool>,
+        arrangement: Arrangement = .standard,
         onAction: @escaping (_ shouldAdvance: Bool) -> Void = { _ in }
     ) {
         self.model = model
         self.cardId = cardId
         self.noteId = noteId
         self._confirmDeleteNote = confirmDeleteNote
+        self.arrangement = arrangement
         self.onAction = onAction
     }
 
     public var body: some View {
-        Section {
-            Button { act { await model.suspend(cardId) } } label: {
-                Label("Suspend Card", systemImage: "pause.circle")
+        if arrangement == .reviewerPrimary {
+            Section {
+                if let noteId { markButton(noteId) }
+                buryCardButton
+                if let noteId { buryNoteButton(noteId) }
+                suspendCardButton
             }
-            Button { act { await model.bury(cardId) } } label: {
-                Label("Bury Card Until Tomorrow", systemImage: "moon.zzz")
+        } else {
+            Section {
+                if arrangement == .standard {
+                    suspendCardButton
+                    buryCardButton
+                }
+                Button { act { await model.resetToNew(cardId) } } label: {
+                    Label("Forget Card", systemImage: "arrow.counterclockwise")
+                }
+                Button { model.showSetDueDate = true } label: {
+                    Label("Set Due Date", systemImage: "calendar.badge.clock")
+                }
             }
-            Button { act { await model.resetToNew(cardId) } } label: {
-                Label("Forget Card", systemImage: "arrow.counterclockwise")
-            }
-            Button { model.showSetDueDate = true } label: {
-                Label("Set Due Date", systemImage: "calendar.badge.clock")
+
+            if let noteId {
+                Section {
+                    if arrangement == .standard { markButton(noteId) }
+                    Button { act { await model.suspendNote(noteId) } } label: {
+                        Label("Suspend Note", systemImage: "pause.circle.fill")
+                    }
+                    if arrangement == .standard { buryNoteButton(noteId) }
+                }
+
+                Section {
+                    Button(role: .destructive) { confirmDeleteNote = true } label: {
+                        Label("Delete Note", systemImage: "trash")
+                    }
+                }
             }
         }
+    }
 
-        if let noteId {
-            Section {
-                Button { act { await model.toggleMarked(noteId) } } label: {
-                    Label(
-                        model.isMarkedNote ? "Unmark Note" : "Mark Note",
-                        systemImage: model.isMarkedNote ? "star.slash" : "star"
-                    )
-                }
-                Button { act { await model.suspendNote(noteId) } } label: {
-                    Label("Suspend Note", systemImage: "pause.circle.fill")
-                }
-                Button { act { await model.buryNote(noteId) } } label: {
-                    Label("Bury Note", systemImage: "moon.zzz.fill")
-                }
-            }
+    private func markButton(_ noteId: NoteID) -> some View {
+        Button { act { await model.toggleMarked(noteId) } } label: {
+            Label(
+                model.isMarkedNote ? "Unmark Note" : "Mark Note",
+                systemImage: model.isMarkedNote ? "star.slash" : "star"
+            )
+        }
+    }
 
-            Section {
-                Button(role: .destructive) { confirmDeleteNote = true } label: {
-                    Label("Delete Note", systemImage: "trash")
-                }
-            }
+    private var buryCardButton: some View {
+        Button { act { await model.bury(cardId) } } label: {
+            Label("Bury Card Until Tomorrow", systemImage: "moon.zzz")
+        }
+    }
+
+    private func buryNoteButton(_ noteId: NoteID) -> some View {
+        Button { act { await model.buryNote(noteId) } } label: {
+            Label("Bury Note", systemImage: "moon.zzz.fill")
+        }
+    }
+
+    private var suspendCardButton: some View {
+        Button { act { await model.suspend(cardId) } } label: {
+            Label("Suspend Card", systemImage: "pause.circle")
         }
     }
 

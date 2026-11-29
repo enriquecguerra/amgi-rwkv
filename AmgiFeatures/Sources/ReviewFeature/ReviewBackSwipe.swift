@@ -7,20 +7,23 @@ import UIKit
 struct ReviewBackSwipe: UIViewControllerRepresentable {
     let isEnabled: Bool
     let onExit: () -> Void
-    let onOpenSettings: (() -> Void)?
+    let isShowingSettings: Bool
+    let onSettingsPan: ((CGFloat, Bool) -> Void)?
 
     func makeUIViewController(context: Context) -> Controller {
         let controller = Controller()
         controller.isReviewReady = isEnabled
         controller.onExit = onExit
-        controller.onOpenSettings = onOpenSettings
+        controller.isShowingSettings = isShowingSettings
+        controller.onSettingsPan = onSettingsPan
         return controller
     }
 
     func updateUIViewController(_ controller: Controller, context: Context) {
         controller.isReviewReady = isEnabled
         controller.onExit = onExit
-        controller.onOpenSettings = onOpenSettings
+        controller.isShowingSettings = isShowingSettings
+        controller.onSettingsPan = onSettingsPan
     }
 
     static func dismantleUIViewController(_ controller: Controller, coordinator: ()) {
@@ -30,8 +33,10 @@ struct ReviewBackSwipe: UIViewControllerRepresentable {
     final class Controller: UIViewController, UIGestureRecognizerDelegate {
         var isReviewReady = false
         var onExit: () -> Void = {}
-        var onOpenSettings: (() -> Void)?
+        var isShowingSettings = false
+        var onSettingsPan: ((CGFloat, Bool) -> Void)?
         private weak var settingsGesture: UIScreenEdgePanGestureRecognizer?
+        private weak var returnGesture: UIScreenEdgePanGestureRecognizer?
         private var finished = false
         private weak var reviewNavigation: UINavigationController?
         private weak var reviewHost: UIViewController?
@@ -58,12 +63,19 @@ struct ReviewBackSwipe: UIViewControllerRepresentable {
             edge.delegate = self
             edge.isEnabled = true
 
-            let settings = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(openSettings(_:)))
+            let settings = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(panSettings(_:)))
             settings.edges = .right
             settings.maximumNumberOfTouches = 1
             settings.delegate = self
             host.view.addGestureRecognizer(settings)
             settingsGesture = settings
+
+            let back = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(panSettings(_:)))
+            back.edges = .left
+            back.maximumNumberOfTouches = 1
+            back.delegate = self
+            host.view.addGestureRecognizer(back)
+            returnGesture = back
 
             if #available(iOS 26.0, *),
                let content = navigationController.interactiveContentPopGestureRecognizer,
@@ -90,22 +102,41 @@ struct ReviewBackSwipe: UIViewControllerRepresentable {
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard isReviewReady,
-                  let navigation = reviewNavigation,
+            guard let navigation = reviewNavigation,
                   let reviewHost,
                   navigation.topViewController === reviewHost,
                   navigation.transitionCoordinator == nil else { return false }
             if gestureRecognizer === settingsGesture, let settingsGesture {
                 let velocity = settingsGesture.velocity(in: reviewHost.view)
-                return onOpenSettings != nil && velocity.x < -abs(velocity.y)
+                return isReviewReady && !isShowingSettings && onSettingsPan != nil
+                    && velocity.x < -abs(velocity.y)
             }
-            return gestureRecognizer === edgeGesture && navigation.viewControllers.count > 1
+            if gestureRecognizer === returnGesture, let returnGesture {
+                let velocity = returnGesture.velocity(in: reviewHost.view)
+                return isShowingSettings && velocity.x > abs(velocity.y)
+            }
+            return isReviewReady && !isShowingSettings
+                && gestureRecognizer === edgeGesture && navigation.viewControllers.count > 1
         }
 
-        @objc private func openSettings(_ gesture: UIScreenEdgePanGestureRecognizer) {
-            guard isReviewReady, gesture.state == .ended else { return }
-            let movement = gesture.translation(in: gesture.view)
-            if movement.x < -max(55, abs(movement.y)) { onOpenSettings?() }
+        @objc private func panSettings(_ gesture: UIScreenEdgePanGestureRecognizer) {
+            guard let view = gesture.view else { return }
+            let closing = gesture === returnGesture
+            let width = max(view.bounds.width, 1)
+            let dx = gesture.translation(in: view).x
+            let progress = min(1, max(0, closing ? 1 - dx / width : -dx / width))
+            switch gesture.state {
+            case .began, .changed:
+                onSettingsPan?(progress, false)
+            case .ended:
+                let speed = gesture.velocity(in: view).x
+                let projected = progress - speed * 0.18 / width
+                onSettingsPan?(projected >= 0.5 ? 1 : 0, true)
+            case .cancelled, .failed:
+                onSettingsPan?(closing ? 1 : 0, true)
+            default:
+                break
+            }
         }
 
         func finish() {
@@ -125,6 +156,10 @@ struct ReviewBackSwipe: UIViewControllerRepresentable {
                 settingsGesture.view?.removeGestureRecognizer(settingsGesture)
             }
             settingsGesture = nil
+            if let returnGesture {
+                returnGesture.view?.removeGestureRecognizer(returnGesture)
+            }
+            returnGesture = nil
             edgeGesture = nil
             contentGesture = nil
             reviewHost = nil
