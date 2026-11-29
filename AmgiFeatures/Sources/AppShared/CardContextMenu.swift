@@ -92,7 +92,7 @@ public struct CardActionSections: View {
     let cardId: CardID
     var noteId: NoteID?
     @Binding var confirmDeleteNote: Bool
-    private let onSetDueDate: (() -> Void)?
+    private let onSetDueDate: ((@escaping () -> Void) -> Void)?
     var onAction: (_ shouldAdvance: Bool) -> Void
 
     public init(
@@ -101,7 +101,7 @@ public struct CardActionSections: View {
         noteId: NoteID? = nil,
         confirmDeleteNote: Binding<Bool>,
         arrangement: Arrangement = .standard,
-        onSetDueDate: (() -> Void)? = nil,
+        onSetDueDate: ((@escaping () -> Void) -> Void)? = nil,
         onAction: @escaping (_ shouldAdvance: Bool) -> Void = { _ in }
     ) {
         self.model = model
@@ -132,10 +132,11 @@ public struct CardActionSections: View {
                     Label("Forget Card", systemImage: "arrow.counterclockwise")
                 }
                 Button {
+                    let request = { model.showSetDueDate = true }
                     if let onSetDueDate {
-                        onSetDueDate()
+                        onSetDueDate(request)
                     } else {
-                        model.showSetDueDate = true
+                        request()
                     }
                 } label: {
                     Label("Set Due Date", systemImage: "calendar.badge.clock")

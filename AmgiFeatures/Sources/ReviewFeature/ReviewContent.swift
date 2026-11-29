@@ -592,7 +592,7 @@ private struct CardActionsMenu: View {
                     noteId: session.currentNote?.id,
                     confirmDeleteNote: $popoverDeleteConfirmation,
                     arrangement: .reviewerSecondary,
-                    onSetDueDate: { presentAfterMenuCloses { cardActions.showSetDueDate = true } },
+                    onSetDueDate: { presentAfterMenuCloses($0) },
                     onAction: refreshUndo
                 )
             }

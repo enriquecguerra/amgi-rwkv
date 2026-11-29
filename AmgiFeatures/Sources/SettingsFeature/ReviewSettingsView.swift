@@ -78,7 +78,6 @@ package struct ReviewSettingsView: View {
     package var body: some View {
         SettingsPage {
             cardDisplaySection
-            matchBarsSection
             answerButtonsSection
             audioSection
             if rwkv.isAvailable() {
@@ -141,43 +140,42 @@ package struct ReviewSettingsView: View {
                     tone: .info,
                     isOn: Binding($hideReviewStatusBar)
                 )
+                SettingsSeparator()
+                matchBarControls
             }
         }
     }
 
-    private var matchBarsSection: some View {
+    private var matchBarControls: some View {
         Group {
-            SettingsSectionHeader(title: "Reviewer Bar Colors")
-            SettingsGroup {
-                SettingsToggleRow(
-                    title: "Match both bars to card",
-                    systemImage: "paintbrush.fill",
-                    tone: .mature,
-                    isOn: Binding($matchBothReviewerBars)
+            SettingsToggleRow(
+                title: "Match both bars to card",
+                systemImage: "paintbrush.fill",
+                tone: .mature,
+                isOn: Binding($matchBothReviewerBars)
+            )
+            SettingsSeparator()
+            SettingsToggleRow(
+                title: "Match top bar to card",
+                systemImage: "rectangle.topthird.inset.filled",
+                tone: .mature,
+                isOn: Binding(
+                    get: { matchBothReviewerBars || matchTopReviewerBar },
+                    set: { matchTopReviewerBar = $0 }
                 )
-                SettingsSeparator()
-                SettingsToggleRow(
-                    title: "Match top bar to card",
-                    systemImage: "rectangle.topthird.inset.filled",
-                    tone: .mature,
-                    isOn: Binding(
-                        get: { matchBothReviewerBars || matchTopReviewerBar },
-                        set: { matchTopReviewerBar = $0 }
-                    )
+            )
+            .disabled(matchBothReviewerBars)
+            SettingsSeparator()
+            SettingsToggleRow(
+                title: "Match bottom bar to card",
+                systemImage: "rectangle.bottomthird.inset.filled",
+                tone: .mature,
+                isOn: Binding(
+                    get: { matchBothReviewerBars || matchBottomReviewerBar },
+                    set: { matchBottomReviewerBar = $0 }
                 )
-                .disabled(matchBothReviewerBars)
-                SettingsSeparator()
-                SettingsToggleRow(
-                    title: "Match bottom bar to card",
-                    systemImage: "rectangle.bottomthird.inset.filled",
-                    tone: .mature,
-                    isOn: Binding(
-                        get: { matchBothReviewerBars || matchBottomReviewerBar },
-                        set: { matchBottomReviewerBar = $0 }
-                    )
-                )
-                .disabled(matchBothReviewerBars)
-            }
+            )
+            .disabled(matchBothReviewerBars)
         }
     }
 
