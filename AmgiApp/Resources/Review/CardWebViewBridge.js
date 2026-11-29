@@ -1013,14 +1013,14 @@ amgiAddBrowserClasses();
 
 // Keep the initial centered position after rendering. Template timers and
 // other late content can grow downward without lifting the question.
-function amgiAnchorCenteredCard(qa, state) {
+function amgiAnchorCenteredCard(qa, state, previousAnchor) {
     var body = document.body;
     body.classList.remove('amgi-anchored');
     qa.style.removeProperty('--amgi-card-anchor');
     if (state && state.alignTop) return;
     var padding = parseFloat(window.getComputedStyle(body).paddingTop) || 0;
     var offset = Math.max(0, qa.getBoundingClientRect().top - body.getBoundingClientRect().top - padding);
-    qa.style.setProperty('--amgi-card-anchor', offset + 'px');
+    qa.style.setProperty('--amgi-card-anchor', previousAnchor || offset + 'px');
     body.classList.add('amgi-anchored');
 }
 
@@ -1043,6 +1043,10 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
 
     try {
         await preloadPromise;
+        // Carry the question's settled offset and scroll position through the flip.
+        var previousAnchor = state && state.isAnswerSide
+            ? qa.style.getPropertyValue('--amgi-card-anchor') : '';
+        var previousScrollY = state && state.isAnswerSide ? window.scrollY : null;
         // Keep the previous card visible while resources warm, and only
         // hide right before swapping the DOM to avoid blank-frame flashes.
         qa.style.transition = 'none';
@@ -1101,7 +1105,8 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
 
         amgiSetupImageOcclusion();
         await amgiRunHooks(window.onShownHook);
-        amgiAnchorCenteredCard(qa, state);
+        amgiAnchorCenteredCard(qa, state, previousAnchor);
+        if (previousScrollY !== null) window.scrollTo(0, previousScrollY);
         if (state && state.reviewTapToken) qa.dataset.amgiReviewTap = state.reviewTapToken;
     } finally {
         // Avoid a forced fade-in on every flip/next-card update; it reads
@@ -1182,13 +1187,7 @@ function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, bodyPaddin
                 renderedAt: Date.now(),
                 prefetchHTML: ''
             },
-            function() {
-                // scroll to answer after images load
-                amgiAllImagesLoaded().then(function() {
-                    var marker = document.getElementById('answer');
-                    if (marker) marker.scrollIntoView();
-                });
-            },
+            null,
             function() {
                 var hasTemplateManagedMedia = amgiHasTemplateManagedMedia();
                 if (amgiAutoplayEnabled() && !hasTemplateManagedMedia) amgiReplayAll(amgiReplayModeValue());

@@ -109,10 +109,10 @@ final class BrowseModel {
     /// first load — searching here too would issue the same query twice.
     func loadInitial() async {
         await loadDecks()
-        allTags = ((try? await tagClient.getAllTags()) ?? []).sorted()
+        allTags = Array(Set((try? await tagClient.getAllTags()) ?? [])).sorted()
         let notetypes = notetypesService
         if let pairs = try? await backendOffload({ try notetypes.getNotetypeNames() }) {
-            notetypeNames = Dictionary(uniqueKeysWithValues: pairs.map { ($0.id, $0.name) })
+            notetypeNames = Dictionary(pairs.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         }
     }
 
@@ -149,10 +149,15 @@ final class BrowseModel {
         loadedQuery = nil
         offset = 0
         resultIDs = []
-        notes = []
         searchFailed = false
         hasMorePages = false
         errorMessage = nil
+        guard !query.isEmpty else {
+            notes = []
+            isLoading = false
+            return
+        }
+
         isLoading = true
         defer { if searchGeneration == generation { isLoading = false } }
         do {
@@ -170,6 +175,7 @@ final class BrowseModel {
             loadedQuery = query
         } catch {
             guard !Task.isCancelled, generation == searchGeneration, query == buildQuery() else { return }
+            notes = []
             searchFailed = true
         }
     }
@@ -206,7 +212,10 @@ final class BrowseModel {
     private func fetchPage(_ ids: [NoteID]) async throws -> [NoteRecord] {
         let service = notesService
         return try await backendOffload {
-            try ids.map { try service.getNote($0) }
+            try ids.map { id in
+                try Task.checkCancellation()
+                return try autoreleasepool { try service.getNote(id) }
+            }
         }
     }
 

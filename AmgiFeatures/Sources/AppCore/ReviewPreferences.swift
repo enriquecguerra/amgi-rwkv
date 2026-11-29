@@ -21,7 +21,6 @@ public enum ReviewPreferences {
     public enum Keys {
         public static let playAudioInSilentMode = "review_pref_play_audio_in_silent_mode"
         public static let showCorrectnessSymbols = "review_pref_show_correctness_symbols"
-        public static let showAnswerButtons = "review_pref_show_answer_buttons"
         public static let cardRenderEngine = "review_pref_card_render_engine"
         public static let templateRenderOverrides = "review_pref_template_render_overrides"
         public static let showRemainingDays = "review_pref_show_remaining_days"

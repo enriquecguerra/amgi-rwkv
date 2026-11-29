@@ -34,7 +34,6 @@ struct ReviewContent: View {
     let session: ReviewSession
     let showRemainingDays: Bool
     let hideReviewerBars: Bool
-    let showAnswerButton: Bool
     let hideTopReviewerBar: Bool
     let hideBottomReviewerBar: Bool
     let openLinksExternally: Bool
@@ -87,7 +86,6 @@ struct ReviewContent: View {
                         : cardContentAlignment,
                     tapLookup: tapLookup,
                     showNextReviewTime: showNextReviewTime,
-                    showAnswerButton: showAnswerButton && !bottomBarHidden,
                     showRemainingCounts: showRemainingDays,
                     showRatingBar: !bottomBarHidden,
                     showGradeFeedback: showFeedbackTicks,
@@ -363,20 +361,14 @@ struct ReviewGradeFeedback: View {
     var body: some View {
         ZStack {
             if let rating {
-                Label(rating.reviewLabel, systemImage: rating == .again ? "xmark" : "checkmark")
-                    .amgiFont(.bodyEmphasis)
+                Image(systemName: rating == .again ? "xmark" : "checkmark")
+                    .font(.system(size: 24, weight: .heavy))
                     .foregroundStyle(rating.reviewColor(in: palette))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(rating.reviewColor(in: palette).opacity(0.65), lineWidth: 1)
-                    }
-                .transition(.opacity)
+                    .transition(.opacity)
             }
         }
-        .padding(.bottom, 12)
+        .padding(.top, 10)
+        .padding(.trailing, 12)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: session.answerTapCount) {
@@ -535,7 +527,7 @@ private struct CardActionsMenu: View {
 
             Section {
                 Toggle(isOn: Binding($hideBottomBar)) {
-                    Label("Hide bottom bar", systemImage: "rectangle.bottomthird.inset")
+                    Label("Hide bottom bar", systemImage: "rectangle.bottomthird.inset.filled")
                 }
                 .disabled(hideAllBars)
                 Toggle(isOn: Binding($hideTopBar)) {
@@ -695,7 +687,6 @@ private struct ReviewFinishedView: View {
         session: .preview(showAnswer: false),
         showRemainingDays: true,
         hideReviewerBars: false,
-        showAnswerButton: true,
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,
@@ -712,7 +703,6 @@ private struct ReviewFinishedView: View {
         session: .preview(showAnswer: true),
         showRemainingDays: true,
         hideReviewerBars: false,
-        showAnswerButton: true,
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,
@@ -729,7 +719,6 @@ private struct ReviewFinishedView: View {
         session: .preview(isFinished: true),
         showRemainingDays: true,
         hideReviewerBars: false,
-        showAnswerButton: true,
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,

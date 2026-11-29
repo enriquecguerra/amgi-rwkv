@@ -29,8 +29,6 @@ package struct ReviewSettingsView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerBars))
     private var hideReviewerBars: Bool = false
 
-    @Shared(.appStorage(ReviewPreferences.Keys.showAnswerButtons))
-    private var showAnswerButton: Bool = true
 
     @Shared(.appStorage(ReviewPreferences.Keys.hideTopReviewerBar))
     private var hideTopReviewerBar: Bool = false
@@ -130,13 +128,6 @@ package struct ReviewSettingsView: View {
         Group {
             SettingsSectionHeader(title: "Answer Buttons")
             SettingsGroup {
-                SettingsToggleRow(
-                    title: "Show Answer button",
-                    systemImage: "rectangle.bottomthird.inset.filled",
-                    tone: .accent,
-                    isOn: Binding($showAnswerButton)
-                )
-                SettingsSeparator()
                 SettingsToggleRow(
                     title: "Feedback ticks",
                     systemImage: "checkmark.circle",

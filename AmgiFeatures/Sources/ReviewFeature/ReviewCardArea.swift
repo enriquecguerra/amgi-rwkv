@@ -34,7 +34,6 @@ struct ReviewCardArea: View {
     let cardContentAlignment: String
     let tapLookup: Bool
     let showNextReviewTime: Bool
-    let showAnswerButton: Bool
     let showRemainingCounts: Bool
     let showRatingBar: Bool
     let showGradeFeedback: Bool
@@ -83,7 +82,7 @@ struct ReviewCardArea: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(cardBackground)
                 .clipped()
-                .overlay(alignment: .bottom) {
+                .overlay(alignment: .topTrailing) {
                     if showGradeFeedback { ReviewGradeFeedback(session: session) }
                 }
                 .accessibilityActions {
@@ -92,9 +91,7 @@ struct ReviewCardArea: View {
                             Button("Again") { session.answer(rating: .again) }
                             Button("Good") { session.answer(rating: .good) }
                         } else if !session.showAnswer {
-                            if !showAnswerButton {
-                                Button("Show Answer") { session.revealAnswer() }
-                            }
+                            Button("Show Answer") { session.revealAnswer() }
                             if session.canUndo {
                                 Button(session.undoStatus.undoTitle) { session.undo() }
                             }
@@ -120,7 +117,6 @@ struct ReviewCardArea: View {
 
             bottomControls
         }
-        .animation(AmgiMotion.quick, value: session.showAnswer)
     }
 
     private var isNativeMode: Bool {
@@ -147,39 +143,30 @@ struct ReviewCardArea: View {
     }
 
     private var bottomControls: some View {
-        VStack(spacing: 6) {
-            if showRemainingCounts || showRatingBar {
-                remainingCounts
-                    .opacity(showRemainingCounts ? 1 : 0)
-                    .accessibilityHidden(!showRemainingCounts)
-                    .padding(.vertical, 5)
-            }
-
-            if session.showAnswer, showRatingBar {
-                answerButtons
-            } else if !session.showAnswer {
-                if showAnswerButton {
-                    revealButton(shortcutEnabled: showRemainingCounts)
-                        .padding(.bottom, 5)
-                        .opacity(showRemainingCounts ? 1 : 0)
-                        .allowsHitTesting(showRemainingCounts)
-                        .accessibilityHidden(!showRemainingCounts)
-                } else if keyboardActive {
-                    showAnswerControl(shortcutEnabled: true)
-                        .frame(width: 0, height: 0)
-                        .opacity(0)
-                        .accessibilityHidden(true)
+        Group {
+            if session.showAnswer {
+                if showRatingBar { answerButtons }
+            } else if showRatingBar || showRemainingCounts {
+                ZStack {
+                    Color.clear.frame(height: 32)
+                    if showRemainingCounts { remainingCounts }
                 }
             }
         }
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
-        .overlay {
-            if !showRemainingCounts && showAnswerButton && !session.showAnswer {
-                revealButton(shortcutEnabled: true)
+        .background(bottomBackground, ignoresSafeAreaEdges: .bottom)
+        .background {
+            if !session.showAnswer && keyboardActive {
+                Button("Show Answer") { session.revealAnswer() }
+                    .keyboardShortcut(.space, modifiers: [])
+                    .disabled(session.isAdvancing)
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
-        .background(bottomBackground, ignoresSafeAreaEdges: .bottom)
     }
 
     private var remainingCounts: some View {
@@ -201,25 +188,6 @@ struct ReviewCardArea: View {
     private func paddedCount(_ count: Int) -> String {
         let digits = String(count)
         return String(repeating: "0", count: max(0, 4 - digits.count)) + digits
-    }
-
-    private func revealButton(shortcutEnabled: Bool) -> some View {
-        showAnswerControl(shortcutEnabled: shortcutEnabled)
-            .buttonStyle(.borderedProminent)
-            .padding(.horizontal, 16)
-    }
-
-    private func showAnswerControl(shortcutEnabled: Bool) -> some View {
-        Button {
-            session.revealAnswer()
-        } label: {
-            Text("Show Answer")
-                .amgiFont(.bodyEmphasis)
-                .frame(maxWidth: .infinity)
-                .padding()
-        }
-        .keyboardShortcut(keyboardActive && shortcutEnabled ? KeyboardShortcut(.space, modifiers: []) : nil)
-        .disabled(session.isAdvancing)
     }
 
     @ViewBuilder

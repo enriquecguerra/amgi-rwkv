@@ -9,8 +9,7 @@ import SwiftUI
 import Theme
 import AnkiKit
 
-/// R11 rating row: four elevated cards — surface background, hairline ring,
-/// 3px colored top border, next-interval caption above the label.
+/// Filled grade controls with the next interval above each label.
 struct RatingBar: View {
     let intervals: [Rating: String]
     let showIntervals: Bool
@@ -18,7 +17,6 @@ struct RatingBar: View {
     let shortcutsEnabled: Bool
     let onRate: (Rating) -> Void
 
-    @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private struct Choice {
@@ -37,8 +35,8 @@ struct RatingBar: View {
 
     var body: some View {
         layout
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
     }
 
     @ViewBuilder
@@ -62,7 +60,7 @@ struct RatingBar: View {
     }
 
     private func ratingCard(_ choice: Choice) -> some View {
-        ratingCard(choice.rating, label: choice.rating.reviewLabel, color: choice.rating.reviewColor(in: palette))
+        ratingCard(choice.rating, label: choice.rating.reviewLabel, color: choice.rating.reviewButtonFill)
             .keyboardShortcut(
                 shortcutsEnabled
                     ? KeyboardShortcut(KeyEquivalent(choice.key), modifiers: [])
@@ -74,30 +72,22 @@ struct RatingBar: View {
         Button {
             onRate(rating)
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 if showIntervals {
                     Text(intervals[rating] ?? " ")
                         .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
+                        .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
                 Text(label)
                     .amgiFont(.bodyEmphasis)
-                    .foregroundStyle(palette.textPrimary)
+                    .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(palette.surface)
-            .overlay(alignment: .top) {
-                color
-                    .frame(height: 3)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
-                    .strokeBorder(palette.separator, lineWidth: 1)
-            }
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .background(color, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.pressScale)
         .disabled(isDisabled)
@@ -112,6 +102,15 @@ extension Rating {
         case .hard: "Hard"
         case .good: "Good"
         case .easy: "Easy"
+        }
+    }
+
+    fileprivate var reviewButtonFill: Color {
+        switch self {
+        case .again: Color(red: 0.64, green: 0.19, blue: 0.22)
+        case .hard: Color(red: 0.61, green: 0.34, blue: 0.02)
+        case .good: Color(red: 0.05, green: 0.46, blue: 0.22)
+        case .easy: Color(red: 0.05, green: 0.38, blue: 0.77)
         }
     }
 

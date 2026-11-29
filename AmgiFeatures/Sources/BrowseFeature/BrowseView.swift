@@ -278,7 +278,12 @@ struct BrowseContent: View {
     let onSwipeDelete: (NoteRecord) -> Void
 
     var body: some View {
-        statefulContent
+        noteList
+            .overlay {
+                if model.notes.isEmpty && !model.isLoading {
+                    emptyState
+                }
+            }
             .safeAreaInset(edge: .top) {
                 if !model.allDecks.isEmpty || !model.allTags.isEmpty {
                     filterBar
@@ -287,15 +292,8 @@ struct BrowseContent: View {
     }
 
     @ViewBuilder
-    private var statefulContent: some View {
-        if model.notes.isEmpty && !model.isLoading && model.searchText.isEmpty
-            && model.activeDeck == nil && model.activeTag == nil {
-            ContentUnavailableView(
-                "Browse Notes",
-                systemImage: "magnifyingglass",
-                description: Text("Search by content, tags, or filter by deck.")
-            )
-        } else if model.notes.isEmpty && !model.isLoading && model.searchFailed {
+    private var emptyState: some View {
+        if model.searchFailed {
             ContentUnavailableView {
                 Label("Search Failed", systemImage: "exclamationmark.triangle")
             } description: {
@@ -305,10 +303,14 @@ struct BrowseContent: View {
                     Task { await model.performSearch(debounce: .zero) }
                 }
             }
-        } else if model.notes.isEmpty && !model.isLoading {
-            ContentUnavailableView.search(text: model.searchText)
+        } else if model.searchQuery.isEmpty {
+            ContentUnavailableView(
+                "Browse Notes",
+                systemImage: "magnifyingglass",
+                description: Text("Search by content, tags, or filter by deck.")
+            )
         } else {
-            noteList
+            ContentUnavailableView.search(text: model.searchText)
         }
     }
 
@@ -411,7 +413,7 @@ struct BrowseContent: View {
 
     private var tagChipRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            LazyHStack(spacing: 8) {
                 chipButton(label: "All", isSelected: model.activeTag == nil) {
                     model.activeTag = nil
                 }
@@ -549,10 +551,10 @@ struct NoteRowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(note.sfld)
+            Text(String(note.sfld.prefix(300)))
                 .amgiFont(.body)
                 .lineLimit(1)
-            if let subtitle = composeNoteSubtitle(notetypeName: notetypeName, tags: note.tags) {
+            if let subtitle = composeNoteSubtitle(notetypeName: notetypeName, tags: String(note.tags.prefix(300))) {
                 Text(subtitle)
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)

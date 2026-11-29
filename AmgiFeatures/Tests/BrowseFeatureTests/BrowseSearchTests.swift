@@ -73,7 +73,7 @@ struct BrowseSearchTests {
     func cancelledDuringDebounceNeverSearches() async {
         let log = CallLog()
         await withDependencies {
-            $0.noteClient.search = { query, _ in
+            $0.notesService.searchNoteIds = { query in
                 log.record(query)
                 return []
             }
@@ -93,10 +93,11 @@ struct BrowseSearchTests {
     func waivedDebounceSearchesImmediately() async {
         let log = CallLog()
         await withDependencies {
-            $0.noteClient.search = { query, _ in
+            $0.notesService.searchNoteIds = { query in
                 log.record(query)
-                return [Self.note(1, sfld: "hit")]
+                return [NoteID(1)]
             }
+            $0.notesService.getNote = { _ in Self.note(1, sfld: "hit") }
         } operation: {
             let model = BrowseModel()
             model.searchText = "abc"
@@ -113,13 +114,13 @@ struct BrowseSearchTests {
     @Test("a search cancelled mid-flight does not write its results")
     func cancelledMidFlightDoesNotWriteResults() async {
         await withDependencies {
-            $0.noteClient.search = { _, _ in
+            $0.notesService.searchNoteIds = { _ in
                 // Long enough that the cancellation below lands while this is
                 // still in flight. Cancellation is not observed here, so the
                 // call returns normally and only the post-await guard can stop
                 // the write.
-                try? await Task.sleep(for: .milliseconds(200))
-                return [Self.note(99, sfld: "stale")]
+                Thread.sleep(forTimeInterval: 0.2)
+                return [NoteID(99)]
             }
         } operation: {
             let model = BrowseModel()
@@ -142,9 +143,10 @@ struct BrowseSearchTests {
         struct Boom: Error {}
 
         await withDependencies {
-            $0.noteClient.search = { _, _ in throw Boom() }
+            $0.notesService.searchNoteIds = { _ in throw Boom() }
         } operation: {
             let model = BrowseModel()
+            model.searchText = "abc"
             await model.performSearch(debounce: .zero)
 
             #expect(model.notes.isEmpty)
@@ -152,9 +154,10 @@ struct BrowseSearchTests {
         }
 
         await withDependencies {
-            $0.noteClient.search = { _, _ in [] }
+            $0.notesService.searchNoteIds = { _ in [] }
         } operation: {
             let model = BrowseModel()
+            model.searchText = "abc"
             await model.performSearch(debounce: .zero)
 
             #expect(model.notes.isEmpty)
@@ -168,13 +171,15 @@ struct BrowseSearchTests {
 
         let shouldThrow = CallLog()
         await withDependencies {
-            $0.noteClient.search = { query, _ in
+            $0.notesService.searchNoteIds = { query in
                 shouldThrow.record(query)
                 if shouldThrow.all.count == 1 { throw Boom() }
-                return [Self.note(1, sfld: "ok")]
+                return [NoteID(1)]
             }
+            $0.notesService.getNote = { _ in Self.note(1, sfld: "ok") }
         } operation: {
             let model = BrowseModel()
+            model.searchText = "abc"
             await model.performSearch(debounce: .zero)
             #expect(model.searchFailed)
 
@@ -184,13 +189,39 @@ struct BrowseSearchTests {
         }
     }
 
+    @Test("A large search fetches only one page of note records at a time")
+    func largeSearchPagesNotes() async {
+        let recordsFetched = CallLog()
+        await withDependencies {
+            $0.notesService.searchNoteIds = { _ in
+                (1...100_000).map { NoteID(Int64($0)) }
+            }
+            $0.notesService.getNote = { id in
+                recordsFetched.record(String(id.rawValue))
+                return Self.note(id.rawValue, sfld: "Note")
+            }
+        } operation: {
+            let model = BrowseModel()
+            model.searchText = "deck:Medicine"
+            await model.performSearch(debounce: .zero)
+            #expect(model.notes.count == 50)
+            #expect(model.hasMorePages)
+            #expect(recordsFetched.all.count == 50)
+
+            await model.loadNextPage()
+            #expect(model.pageNumber == 2)
+            #expect(model.notes.first?.id == NoteID(51))
+            #expect(recordsFetched.all.count == 100)
+        }
+    }
+
     // MARK: Initial load
 
     @Test("loadInitial does not search — the keyed task owns that")
     func loadInitialDoesNotSearch() async {
         let log = CallLog()
         await withDependencies {
-            $0.noteClient.search = { query, _ in
+            $0.notesService.searchNoteIds = { query in
                 log.record(query)
                 return []
             }

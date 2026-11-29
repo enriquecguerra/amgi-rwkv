@@ -40,8 +40,6 @@ package struct ReviewView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerBars))
     private var hideReviewerBars: Bool = false
 
-    @Shared(.appStorage(ReviewPreferences.Keys.showAnswerButtons))
-    private var showAnswerButton: Bool = true
 
     @Shared(.appStorage(ReviewPreferences.Keys.hideTopReviewerBar))
     private var hideTopReviewerBar: Bool = false
@@ -82,7 +80,6 @@ package struct ReviewView: View {
             session: session,
             showRemainingDays: showRemainingDays,
             hideReviewerBars: hideReviewerBars,
-            showAnswerButton: showAnswerButton,
             hideTopReviewerBar: hideTopReviewerBar,
             hideBottomReviewerBar: hideBottomReviewerBar,
             openLinksExternally: openLinksExternally,
