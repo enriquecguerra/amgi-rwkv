@@ -54,6 +54,7 @@ struct ReviewContent: View {
     @State private var confirmDeleteNote = false
     @State private var showRenderMode = false
     @State private var showReviewSettings = false
+    @State private var showHiddenMenu = false
     @State private var lookupHighlight = LookupHighlight()
     @Shared(.appStorage(ReviewPreferences.Keys.showCorrectnessSymbols))
     private var showFeedbackTicks = true
@@ -99,6 +100,29 @@ struct ReviewContent: View {
                 ReviewGradeFeedback(session: session)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if topBarHidden && keyboardActive && session.currentCardId != nil {
+                if showHiddenMenu {
+                    reviewerMenu
+                        .background(palette.surfaceElevated, in: Circle())
+                        .padding(8)
+                } else {
+                    Button {
+                        showHiddenMenu = true
+                    } label: {
+                        Color.clear
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Show reviewer menu")
+                    .padding(8)
+                }
+            }
+        }
+        .onChange(of: session.currentCardId) { showHiddenMenu = false }
+        .onChange(of: session.showAnswer) { showHiddenMenu = false }
+        .onChange(of: topBarHidden) { showHiddenMenu = false }
         .reviewHaptics(session: session)
         .accessibilityAction(named: Text("Review settings")) {
             if keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil {
@@ -127,17 +151,14 @@ struct ReviewContent: View {
             confirmDeleteNote: $confirmDeleteNote,
             onAction: { _ in Task { await session.refreshUndoStatus() } }
         )
-        .sheet(isPresented: $showReviewSettings) {
+        .navigationDestination(isPresented: $showReviewSettings) {
             if let reviewerSettingsContent {
-                NavigationStack {
-                    reviewerSettingsContent()
-                        .toolbar(.visible, for: .navigationBar)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { showReviewSettings = false }
-                            }
-                        }
-                }
+                reviewerSettingsContent()
+                    .navigationBarBackButtonHidden(false)
+                    #if canImport(UIKit)
+                    .toolbar(.visible, for: .navigationBar)
+                    .toolbar(.hidden, for: .tabBar)
+                    #endif
             }
         }
         .sheet(isPresented: $showRenderMode) {
@@ -212,19 +233,23 @@ struct ReviewContent: View {
                 .accessibilityLabel("Back")
                 .disabled(session.isAdvancing)
                 Spacer()
-                CardActionsMenu(
-                    session: session,
-                    cardActions: cardActions,
-                    destination: $destination,
-                    confirmDeleteNote: $confirmDeleteNote,
-                    onShowRenderMode: { showRenderMode = true }
-                )
+                reviewerMenu
             }
         }
         .padding(.horizontal, 12)
         .buttonStyle(.plain)
         .background(Color.black, ignoresSafeAreaEdges: .top)
         .foregroundStyle(Color.white)
+    }
+
+    private var reviewerMenu: some View {
+        CardActionsMenu(
+            session: session,
+            cardActions: cardActions,
+            destination: $destination,
+            confirmDeleteNote: $confirmDeleteNote,
+            onShowRenderMode: { showRenderMode = true }
+        )
     }
 
     private var renderModeExplainer: String {
