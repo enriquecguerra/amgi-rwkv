@@ -28,6 +28,7 @@ import SwiftUINavigation
 /// `#Preview`s build with a stub session.
 package struct ReviewView: View {
     let deckId: DeckID
+    let onExitPan: (CGFloat, Bool) -> Void
     let onDismiss: () -> Void
 
     @Shared(.appStorage(ReviewPreferences.Keys.openLinksExternally))
@@ -65,8 +66,13 @@ package struct ReviewView: View {
     @State private var started = false
     @State private var ended = false
 
-    package init(deckId: DeckID, onDismiss: @escaping () -> Void) {
+    package init(
+        deckId: DeckID,
+        onExitPan: @escaping (CGFloat, Bool) -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
         self.deckId = deckId
+        self.onExitPan = onExitPan
         self.onDismiss = onDismiss
         self._session = State(initialValue: ReviewSession(deckId: deckId))
     }
@@ -85,7 +91,7 @@ package struct ReviewView: View {
             showNextReviewTime: showNextReviewTime,
             destination: $destination,
             onDismiss: onDismiss,
-            onExit: finishSession
+            onExitPan: onExitPan
         )
         .task {
             guard !started else { return }
@@ -107,9 +113,7 @@ package struct ReviewView: View {
         .onChange(of: playAudioInSilentMode) { _, newValue in
             ReviewAudioSession.apply(playInSilent: newValue)
         }
-        #if !canImport(UIKit)
         .onDisappear(perform: finishSession)
-        #endif
     }
 
     private func finishSession() {

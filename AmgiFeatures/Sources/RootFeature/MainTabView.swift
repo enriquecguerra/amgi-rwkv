@@ -14,6 +14,7 @@ import SettingsFeature
 import StatsFeature
 import SwiftUI
 import SyncFeature
+import Theme
 
 /// Root tab bar. Pure layout: each tab wraps a feature view in a
 /// `NavigationStack`. `refreshID` (bumped by the host after sync / import /
@@ -32,56 +33,91 @@ struct MainTabView: View {
     }
 
     @State private var selection: MainTab = .today
-    @State private var todayReviewDeckId: DeckID?
-    @State private var libraryReviewActive = false
+    @State private var activeReviewDeckId: DeckID?
+    @State private var reviewExitProgress: CGFloat = 0
+    @Environment(\.palette) private var palette
 
     var body: some View {
-        TabView(selection: $selection) {
-            Tab("Today", systemImage: "graduationcap", value: MainTab.today) {
-                tabPage {
-                    StudyLandingView { todayReviewDeckId = $0 }
-                        .navigationDestination(item: $todayReviewDeckId) { deckId in
-                            ReviewView(deckId: deckId) { todayReviewDeckId = nil }
-                        }
-                        .onChange(of: todayReviewDeckId) { previous, current in
-                            if previous != nil, current == nil { onReviewEnded() }
-                        }
+        ZStack {
+            TabView(selection: $selection) {
+                Tab("Today", systemImage: "graduationcap", value: MainTab.today) {
+                    tabPage {
+                        StudyLandingView(onSelectDeck: openReviewer)
+                    }
+                }
+                Tab("Library", systemImage: "rectangle.stack", value: MainTab.library) {
+                    tabPage {
+                        DeckListView(onStartReview: openReviewer)
+                    }
+                }
+                Tab("Stats", systemImage: "chart.bar", value: MainTab.stats) {
+                    tabPage {
+                        StatsDashboardView(refreshID: refreshID)
+                    }
+                }
+                Tab("Settings", systemImage: "gearshape", value: MainTab.settings) {
+                    tabPage {
+                        SettingsView(onSwitchProfile: { await switchProfile(to: $0) })
+                    }
                 }
             }
-            Tab("Library", systemImage: "rectangle.stack", value: MainTab.library) {
-                tabPage {
-                    DeckListView(
-                        onReviewActiveChanged: { libraryReviewActive = $0 },
-                        onReviewEnded: onReviewEnded
-                    )
+            .allowsHitTesting(activeReviewDeckId == nil)
+            .accessibilityHidden(activeReviewDeckId != nil)
+
+            if let deckId = activeReviewDeckId {
+                GeometryReader { geometry in
+                    ReviewView(deckId: deckId, onExitPan: updateReviewerExit, onDismiss: closeReviewer)
+                        .id(deckId)
+                        .background(palette.background.ignoresSafeArea(.container))
+                        .offset(x: reviewExitProgress * geometry.size.width)
                 }
-            }
-            Tab("Stats", systemImage: "chart.bar", value: MainTab.stats) {
-                tabPage {
-                    StatsDashboardView(refreshID: refreshID)
-                }
-            }
-            Tab("Settings", systemImage: "gearshape", value: MainTab.settings) {
-                tabPage {
-                    SettingsView(onSwitchProfile: { await switchProfile(to: $0) })
-                }
+                .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .identity))
+                .zIndex(1)
             }
         }
         .environment(\.reviewerSettingsContent, { AnyView(ReviewSettingsView()) })
         .onChange(of: requestedReviewDeckId, initial: true) { _, deckId in
             guard let deckId else { return }
             requestedReviewDeckId = nil
-            guard todayReviewDeckId == nil, !libraryReviewActive else { return }
+            guard activeReviewDeckId == nil else { return }
             selection = .today
-            todayReviewDeckId = deckId
+            openReviewer(deckId)
         }
         .background {
             Button("Settings") {
-                if todayReviewDeckId == nil && !libraryReviewActive { selection = .settings }
+                if activeReviewDeckId == nil { selection = .settings }
             }
                 .keyboardShortcut(",", modifiers: .command)
                 .opacity(0)
                 .accessibilityHidden(true)
+        }
+    }
+
+    private func openReviewer(_ deckId: DeckID) {
+        guard activeReviewDeckId == nil else { return }
+        reviewExitProgress = 0
+        withAnimation(.easeOut(duration: 0.25)) { activeReviewDeckId = deckId }
+    }
+
+    private func updateReviewerExit(progress: CGFloat, settled: Bool) {
+        guard activeReviewDeckId != nil else { return }
+        if settled {
+            if progress == 1 { closeReviewer() }
+            else { withAnimation(.easeOut(duration: 0.2)) { reviewExitProgress = 0 } }
+        } else {
+            reviewExitProgress = progress
+        }
+    }
+
+    private func closeReviewer() {
+        guard let deckId = activeReviewDeckId else { return }
+        withAnimation(.easeOut(duration: 0.2)) {
+            reviewExitProgress = 1
+        } completion: {
+            guard activeReviewDeckId == deckId else { return }
+            activeReviewDeckId = nil
+            reviewExitProgress = 0
+            onReviewEnded()
         }
     }
 
@@ -91,8 +127,7 @@ struct MainTabView: View {
                 .modifier(CollectionToolbar(
                     onSwitchProfile: { await switchProfile(to: $0) },
                     onSync: { startSync() },
-                    onImport: onImport,
-                    suppressActions: todayReviewDeckId != nil || libraryReviewActive
+                    onImport: onImport
                 ))
                 .navigationBarTitleDisplayMode(.large)
         }

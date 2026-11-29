@@ -43,7 +43,7 @@ struct ReviewContent: View {
     let showNextReviewTime: Bool
     @Binding var destination: ReviewDestination?
     let onDismiss: () -> Void
-    var onExit: () -> Void = {}
+    var onExitPan: (CGFloat, Bool) -> Void = { _, _ in }
 
     @Environment(\.palette) private var palette
     @Environment(\.reviewerSettingsContent) private var reviewerSettingsContent
@@ -170,6 +170,11 @@ struct ReviewContent: View {
         }
     }
 
+    private func applySettingsPan(_ progress: CGFloat, settled: Bool) {
+        if settled { settleSettingsPage(at: progress) }
+        else { settingsProgress = progress }
+    }
+
     private var routedReviewer: some View {
         reviewerPages
         .accessibilityAction(named: Text("Review settings")) {
@@ -178,26 +183,21 @@ struct ReviewContent: View {
             }
         }
         .accessibilityAction(.escape) {
-            if keyboardActive && !session.isAdvancing { onDismiss() }
+            if showReviewSettings { settleSettingsPage(at: 0) }
+            else if keyboardActive && !session.isAdvancing { onDismiss() }
         }
         #if canImport(UIKit)
-        .toolbar(.hidden, for: .navigationBar, .tabBar)
-        .background {
-            ReviewBackSwipe(
-                isEnabled: keyboardActive && !session.isAdvancing,
-                onExit: onExit,
-                isShowingSettings: showReviewSettings,
-                onSettingsPan: reviewerSettingsContent == nil ? nil : { progress, settled in
-                    if settled {
-                        settleSettingsPage(at: progress)
-                    } else {
-                        settingsProgress = progress
-                    }
-                }
-            )
-                .frame(width: 0, height: 0)
-                .accessibilityHidden(true)
-        }
+        .gesture(ReviewEdgePan(edge: .right, isEnabled: keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil) {
+            progress, settled in applySettingsPan(progress, settled: settled)
+        })
+        .simultaneousGesture(ReviewEdgePan(edge: .left, isEnabled: showReviewSettings || (keyboardActive && !session.isAdvancing)) {
+            progress, settled in
+            if showReviewSettings {
+                applySettingsPan(1 - progress, settled: settled)
+            } else {
+                onExitPan(progress, settled)
+            }
+        })
         #endif
     }
 

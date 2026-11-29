@@ -17,22 +17,16 @@ package struct DeckListView: View {
     @State private var showCreateSheet = false
     @State private var renameTarget: DeckRowViewData?
     @State private var pendingDeck: DeckInfo?
-    private let onReviewActiveChanged: (Bool) -> Void
-    private let onReviewEnded: () -> Void
+    private let onStartReview: (DeckID) -> Void
 
-    package init(
-        onReviewActiveChanged: @escaping (Bool) -> Void = { _ in },
-        onReviewEnded: @escaping () -> Void = {}
-    ) {
-        self.onReviewActiveChanged = onReviewActiveChanged
-        self.onReviewEnded = onReviewEnded
+    package init(onStartReview: @escaping (DeckID) -> Void = { _ in }) {
+        self.onStartReview = onStartReview
         _model = State(initialValue: DeckListModel())
     }
 
-    /// Preview / test seam — internal so the model stays module-private.
+    /// Preview/test seam.
     init(model: DeckListModel) {
-        onReviewActiveChanged = { _ in }
-        onReviewEnded = {}
+        onStartReview = { _ in }
         _model = State(initialValue: model)
     }
 
@@ -50,11 +44,7 @@ package struct DeckListView: View {
         .equatable()
         .navigationTitle("Library")
         .navigationDestination(item: $pendingDeck) { deck in
-            DeckDetailView(
-                deck: deck,
-                onReviewActiveChanged: onReviewActiveChanged,
-                onReviewEnded: onReviewEnded
-            )
+            DeckDetailView(deck: deck, onStartReview: onStartReview)
         }
         .sheet(isPresented: $showCreateSheet) {
             CreateDeckSheet {

@@ -7,7 +7,6 @@ package struct CollectionToolbar: ViewModifier {
     private let onSwitchProfile: (AmgiAccount) async -> Void
     private let onSync: () -> Void
     private let onImport: () -> Void
-    private let suppressActions: Bool
 
     @State private var showCreateSheet = false
     @State private var showBrowse = false
@@ -18,20 +17,17 @@ package struct CollectionToolbar: ViewModifier {
     package init(
         onSwitchProfile: @escaping (AmgiAccount) async -> Void,
         onSync: @escaping () -> Void,
-        onImport: @escaping () -> Void,
-        suppressActions: Bool = false
+        onImport: @escaping () -> Void
     ) {
         self.onSwitchProfile = onSwitchProfile
         self.onSync = onSync
         self.onImport = onImport
-        self.suppressActions = suppressActions
     }
 
     package func body(content: Content) -> some View {
         content
-            .toolbar { if !suppressActions { toolbarContent } }
+            .toolbar { toolbarContent }
             #if canImport(UIKit)
-            .toolbar(suppressActions ? .hidden : .automatic, for: .navigationBar, .tabBar)
             .navigationDestination(isPresented: $showBrowse) {
                 BrowseView()
             }

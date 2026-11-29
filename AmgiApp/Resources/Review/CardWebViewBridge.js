@@ -30,6 +30,8 @@ __AMGI_BASE_TAG__
         background-attachment: fixed;
     }
     body.amgi-centered { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 40px); }
+    body.amgi-centered.amgi-anchored { display: flow-root; }
+    body.amgi-centered.amgi-anchored #qa { margin-block-start: var(--amgi-card-anchor, 0px); }
     .card-frame {
         width: 100%; box-sizing: border-box;
         padding-bottom: var(--amgi-card-padding-bottom, 0px);
@@ -1009,6 +1011,19 @@ anki.imageOcclusion.Polygon = anki.imageOcclusion.Polygon || function Polygon() 
 anki.setupImageCloze = function() { amgiSetupImageOcclusion(); };
 amgiAddBrowserClasses();
 
+// Keep the initial centered position after rendering. Template timers and
+// other late content can grow downward without lifting the question.
+function amgiAnchorCenteredCard(qa, state) {
+    var body = document.body;
+    body.classList.remove('amgi-anchored');
+    qa.style.removeProperty('--amgi-card-anchor');
+    if (state && state.alignTop) return;
+    var padding = parseFloat(window.getComputedStyle(body).paddingTop) || 0;
+    var offset = Math.max(0, qa.getBoundingClientRect().top - body.getBoundingClientRect().top - padding);
+    qa.style.setProperty('--amgi-card-anchor', offset + 'px');
+    body.classList.add('amgi-anchored');
+}
+
 // ── Core QA update (mirrors upstream _updateQA) ──────────────────────
 async function amgiUpdateQA(html, state, onupdate, onshown) {
     window.onUpdateHook = [];
@@ -1086,6 +1101,7 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
 
         amgiSetupImageOcclusion();
         await amgiRunHooks(window.onShownHook);
+        amgiAnchorCenteredCard(qa, state);
         if (state && state.reviewTapToken) qa.dataset.amgiReviewTap = state.reviewTapToken;
     } finally {
         // Avoid a forced fade-in on every flip/next-card update; it reads

@@ -14,30 +14,25 @@ import AnkiClients
 import Dependencies
 import BrowseFeature
 import Foundation
-import ReviewFeature
 
 struct DeckDetailView: View {
     let deck: DeckInfo
-    let onReviewActiveChanged: (Bool) -> Void
-    let onReviewEnded: () -> Void
+    let onStartReview: (DeckID) -> Void
 
     @Environment(\.palette) private var palette
     @Dependency(\.collectionStore) private var store
     @State private var model: DeckDetailModel
     @State private var destination: DeckDetailDestination?
-    @State private var isReviewPresented = false
     @State private var newSubdeckName = ""
     @State private var limitDelta = ""
     @State private var pendingSubdeck: DeckInfo?
 
     init(
         deck: DeckInfo,
-        onReviewActiveChanged: @escaping (Bool) -> Void = { _ in },
-        onReviewEnded: @escaping () -> Void = {}
+        onStartReview: @escaping (DeckID) -> Void = { _ in }
     ) {
         self.deck = deck
-        self.onReviewActiveChanged = onReviewActiveChanged
-        self.onReviewEnded = onReviewEnded
+        self.onStartReview = onStartReview
         _model = State(initialValue: DeckDetailModel(deck: deck))
     }
 
@@ -97,13 +92,6 @@ struct DeckDetailView: View {
                 destination: $destination,
                 sheetContent: { sheet in AnyView(sheetContent(for: sheet)) }
             ))
-            .navigationDestination(isPresented: $isReviewPresented) {
-                ReviewView(deckId: deck.id) { isReviewPresented = false }
-            }
-            .onChange(of: isReviewPresented) { _, active in
-                onReviewActiveChanged(active)
-                if !active { onReviewEnded() }
-            }
             .modifier(AlertModifier(
                 destination: $destination,
                 currentAlert: currentAlert,
@@ -130,16 +118,9 @@ struct DeckDetailView: View {
         )
         .navigationTitle(shortTitle)
         .navigationBarTitleDisplayMode(.inline)
-        #if canImport(UIKit)
-        .toolbar(isReviewPresented ? .hidden : .automatic, for: .navigationBar, .tabBar)
-        #endif
         .toolbar { toolbarContent }
         .navigationDestination(item: $pendingSubdeck) { sub in
-            DeckDetailView(
-                deck: sub,
-                onReviewActiveChanged: onReviewActiveChanged,
-                onReviewEnded: onReviewEnded
-            )
+            DeckDetailView(deck: sub, onStartReview: onStartReview)
         }
     }
 
@@ -212,7 +193,7 @@ private extension DeckDetailView {
     func handle(_ action: DeckDetailScreen<EmptyView>.Action) {
         switch action {
         case .studyNow:
-            isReviewPresented = true
+            onStartReview(deck.id)
         case .rebuild:
             Task { await runRebuild() }
         case .emptyDeck:
