@@ -30,7 +30,7 @@ struct ReviewEdgePan: UIGestureRecognizerRepresentable {
         guard let view = gesture.view else { return }
         let direction: CGFloat = edge == .right ? -1 : 1
         let width = max(view.bounds.width, 1)
-        let coordinateView = view.window ?? view
+        let coordinateView: UIView = view.window ?? view
         let x = gesture.translation(in: coordinateView).x
         let progress = min(1, max(0, direction * x / width))
         switch gesture.state {

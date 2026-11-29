@@ -190,7 +190,7 @@ struct ReviewContent: View {
         .gesture(ReviewEdgePan(edge: .right, isEnabled: keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil) {
             progress, settled in applySettingsPan(progress, settled: settled)
         })
-        .simultaneousGesture(ReviewEdgePan(edge: .left, isEnabled: showReviewSettings || (keyboardActive && !session.isAdvancing)) {
+        .gesture(ReviewEdgePan(edge: .left, isEnabled: showReviewSettings || (keyboardActive && !session.isAdvancing)) {
             progress, settled in
             if showReviewSettings {
                 applySettingsPan(1 - progress, settled: settled)
