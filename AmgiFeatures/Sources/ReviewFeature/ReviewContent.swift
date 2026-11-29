@@ -55,6 +55,7 @@ struct ReviewContent: View {
     @State private var showRenderMode = false
     @State private var showReviewSettings = false
     @State private var showHiddenMenu = false
+    @State private var hiddenMenuPresented = false
     @State private var lookupHighlight = LookupHighlight()
     @Shared(.appStorage(ReviewPreferences.Keys.showCorrectnessSymbols))
     private var showFeedbackTicks = true
@@ -87,6 +88,7 @@ struct ReviewContent: View {
                     showAnswerButton: showAnswerButton && !bottomBarHidden,
                     showRemainingCounts: showRemainingDays,
                     showRatingBar: !bottomBarHidden,
+                    showGradeFeedback: showFeedbackTicks,
                     cardBackground: cardBackground,
                     bottomBackground: bottomBackground,
                     lookupHighlight: lookupHighlight,
@@ -98,33 +100,21 @@ struct ReviewContent: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(cardBackground.ignoresSafeArea(.container))
         .overlay(alignment: .topTrailing) {
-            if showFeedbackTicks {
-                ReviewGradeFeedback(session: session)
+            if topBarHidden && session.currentCardId != nil {
+                hiddenMenuOverlay
             }
         }
-        .overlay(alignment: .topTrailing) {
-            if topBarHidden && keyboardActive && session.currentCardId != nil {
-                if showHiddenMenu {
-                    reviewerMenu
-                        .background(palette.surfaceElevated, in: Circle())
-                        .padding(8)
-                } else {
-                    Button {
-                        showHiddenMenu = true
-                    } label: {
-                        Color.clear
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Show reviewer menu")
-                    .padding(8)
-                }
-            }
+        .task(id: showHiddenMenu && !hiddenMenuPresented) {
+            guard showHiddenMenu, !hiddenMenuPresented else { return }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            if !hiddenMenuPresented { showHiddenMenu = false }
         }
-        .onChange(of: session.currentCardId) { showHiddenMenu = false }
-        .onChange(of: session.showAnswer) { showHiddenMenu = false }
-        .onChange(of: topBarHidden) { showHiddenMenu = false }
+        .onChange(of: hiddenMenuPresented) { _, presented in
+            if !presented { showHiddenMenu = false }
+        }
+        .onChange(of: session.currentCardId) { resetHiddenMenu() }
+        .onChange(of: session.showAnswer) { resetHiddenMenu() }
+        .onChange(of: topBarHidden) { resetHiddenMenu() }
         .reviewHaptics(session: session)
     }
 
@@ -252,14 +242,45 @@ struct ReviewContent: View {
         .foregroundStyle(Color.white)
     }
 
-    private var reviewerMenu: some View {
+    private var reviewerMenu: some View { cardActionsMenu() }
+
+    private func cardActionsMenu(popover: Binding<Bool>? = nil) -> some View {
         CardActionsMenu(
             session: session,
             cardActions: cardActions,
             destination: $destination,
             confirmDeleteNote: $confirmDeleteNote,
-            onShowRenderMode: { showRenderMode = true }
+            onShowRenderMode: { showRenderMode = true },
+            popoverPresented: popover
         )
+    }
+
+    private var hiddenMenuOverlay: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .topTrailing) {
+                if showHiddenMenu {
+                    cardActionsMenu(popover: $hiddenMenuPresented)
+                        .background(palette.surfaceElevated, in: Circle())
+                        .padding(8)
+                } else if keyboardActive {
+                    Button {
+                        showHiddenMenu = true
+                    } label: {
+                        Color.clear
+                            .frame(width: geometry.size.width / 3, height: min(120, geometry.size.height))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Show reviewer menu")
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
+    }
+
+    private func resetHiddenMenu() {
+        hiddenMenuPresented = false
+        showHiddenMenu = false
     }
 
     private var renderModeExplainer: String {
@@ -279,37 +300,29 @@ struct ReviewContent: View {
     }
 }
 
-private struct ReviewGradeFeedback: View {
+struct ReviewGradeFeedback: View {
     let session: ReviewSession
 
     @Environment(\.palette) private var palette
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @State private var rating: Rating?
 
     var body: some View {
         ZStack {
             if let rating {
-                HStack(spacing: AmgiSpacing.xs) {
-                    Image(systemName: rating == .again ? "xmark" : "checkmark")
-                        .amgiFont(.bodyEmphasis)
-                        .foregroundStyle(rating.reviewColor(in: palette))
-
-                    if differentiateWithoutColor {
-                        Text(rating.reviewLabel)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textPrimary)
+                Label(rating.reviewLabel, systemImage: rating == .again ? "xmark" : "checkmark")
+                    .amgiFont(.bodyEmphasis)
+                    .foregroundStyle(rating.reviewColor(in: palette))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(rating.reviewColor(in: palette).opacity(0.65), lineWidth: 1)
                     }
-                }
-                .padding(AmgiSpacing.sm)
-                .background(palette.surfaceElevated, in: Capsule())
-                .overlay {
-                    Capsule().strokeBorder(palette.separator, lineWidth: 1)
-                }
                 .transition(.opacity)
             }
         }
-        .padding(.top, AmgiSpacing.sm)
-        .padding(.trailing, AmgiSpacing.md)
+        .padding(.bottom, 12)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: session.answerTapCount) {
@@ -408,26 +421,60 @@ private struct CardActionsMenu: View {
     @Binding var destination: ReviewDestination?
     @Binding var confirmDeleteNote: Bool
     let onShowRenderMode: () -> Void
+    var popoverPresented: Binding<Bool>? = nil
+    @State private var deferredAction: (() -> Void)?
+    @State private var popoverDeleteConfirmation = false
 
     @Environment(\.palette) private var palette
     @Dependency(\.rwkvClient) private var rwkv
 
     var body: some View {
-        Menu {
+        if let popoverPresented {
+            Button {
+                popoverPresented.wrappedValue = true
+            } label: {
+                menuLabel
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Card actions")
+            .popover(isPresented: popoverPresented, arrowEdge: .top) {
+                List { items }
+                    .listStyle(.plain)
+                    .frame(idealWidth: 285, idealHeight: 440)
+                    .presentationCompactAdaptation(.popover)
+                    .onChange(of: popoverDeleteConfirmation) { _, confirm in
+                        if confirm { presentAfterMenuCloses { confirmDeleteNote = true } }
+                    }
+                    .onDisappear {
+                        let action = deferredAction
+                        deferredAction = nil
+                        action?()
+                    }
+            }
+        } else {
+            Menu { items } label: { menuLabel }
+                .accessibilityLabel("Card actions")
+        }
+    }
+
+    @ViewBuilder
+    private var items: some View {
             if let cardId = session.currentCardId {
                 CardFlagPicker(model: cardActions, cardId: cardId, onAction: refreshUndo)
             }
 
             Section {
                 Button {
-                    destination = session.currentNote.map(ReviewDestination.editNote)
+                    let note = session.currentNote
+                    presentAfterMenuCloses { destination = note.map(ReviewDestination.editNote) }
                 } label: {
                     Label("Edit Note", systemImage: "pencil")
                 }
                 .disabled(session.currentNote == nil)
 
                 Button {
-                    destination = session.currentTemplateTarget.map(ReviewDestination.editTemplate)
+                    let target = session.currentTemplateTarget
+                    presentAfterMenuCloses { destination = target.map(ReviewDestination.editTemplate) }
                 } label: {
                     Label("Edit Template", systemImage: "square.and.pencil")
                 }
@@ -437,12 +484,14 @@ private struct CardActionsMenu: View {
                     // Empty initial query opens the popup focused for typing.
                     // Future enhancement: forward CardWebView text-selection so
                     // the query is pre-populated.
-                    destination = .lookup("")
+                    presentAfterMenuCloses { destination = .lookup("") }
                 } label: {
                     Label("Look Up", systemImage: "character.book.closed")
                 }
 
-                Button(action: onShowRenderMode) {
+                Button {
+                    presentAfterMenuCloses(onShowRenderMode)
+                } label: {
                     Label("Card Rendering", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
 
@@ -462,7 +511,7 @@ private struct CardActionsMenu: View {
 
                 if rwkv.isAvailable(), let cardId = session.currentCardId {
                     Button {
-                        destination = .rwkvCardInfo(cardId)
+                        presentAfterMenuCloses { destination = .rwkvCardInfo(cardId) }
                     } label: {
                         Label("RWKV Card Info", systemImage: "brain")
                     }
@@ -474,20 +523,27 @@ private struct CardActionsMenu: View {
                     model: cardActions,
                     cardId: cardId,
                     noteId: session.currentNote?.id,
-                    confirmDeleteNote: $confirmDeleteNote,
+                    confirmDeleteNote: popoverPresented == nil ? $confirmDeleteNote : $popoverDeleteConfirmation,
                     onAction: refreshUndo
                 )
             }
-        } label: {
-            Image(systemName: "ellipsis.circle")
-                .frame(width: 44, height: 44)
-                .foregroundStyle(
-                    cardActions.currentFlag == 0
-                        ? palette.accent
-                        : CardFlag.color(cardActions.currentFlag)
-                )
+    }
+
+    private var menuLabel: some View {
+        Image(systemName: "ellipsis.circle")
+            .frame(width: 44, height: 44)
+            .foregroundStyle(
+                cardActions.currentFlag == 0 ? palette.accent : CardFlag.color(cardActions.currentFlag)
+            )
+    }
+
+    private func presentAfterMenuCloses(_ action: @escaping () -> Void) {
+        if let popoverPresented {
+            deferredAction = action
+            popoverPresented.wrappedValue = false
+        } else {
+            action()
         }
-        .accessibilityLabel("Card actions")
     }
 
     /// A card action is now the step Undo reverts.
