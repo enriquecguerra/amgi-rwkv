@@ -1,6 +1,6 @@
 //
 //  StudyLandingModel.swift
-//  ReaderFeature
+//  DecksFeature
 //
 //  Created by Vladimir Gusev on 15.05.2026.
 //
@@ -8,26 +8,17 @@
 import OSLog
 import AppCore
 import AppShared
-import Reader
 import UI
 import AnkiClients
 import AnkiKit
 import Dependencies
 import Foundation
+import Observation
 
-/// Data loading for the study landing screen. Owns the deck + reader-book
-/// clients, the progress coordinator, the mapped `StudyLandingContent.State`,
-/// and the book-sheet selection so the Container carries no `@Dependency`;
-/// the Container keeps only its navigation callback and load-task lifecycle.
 @Observable
 @MainActor
 final class StudyLandingModel {
     var contentState: StudyLandingContent.State = .loading
-    var selectedBook: ReaderBook?
-
-    let progressCoordinator = ReaderProgressCoordinator()
-
-    @ObservationIgnored @Dependency(\.readerBookClient) private var readerBookClient
     @ObservationIgnored @Dependency(\.collectionStore) private var store
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
 
@@ -60,9 +51,7 @@ final class StudyLandingModel {
                 subtitleLabel = "\(weekday) · \(deckCount) deck\(deckCount == 1 ? "" : "s") due"
             }
 
-            async let readingRecs = loadReadingRecs()
             let today = try? await statsClient.fetchGraphs("", 1).today
-            let recommendations = await readingRecs
             guard !Task.isCancelled else { return }
 
             let summary = StudySummaryData(
@@ -75,9 +64,9 @@ final class StudyLandingModel {
                 reviewedToday: today?.answerCount
             )
 
-            contentState = .loaded(summary: summary, decks: deckRows, readingRecs: recommendations)
+            contentState = .loaded(summary: summary, decks: deckRows)
         } catch {
-            Log.reader.error("Error loading: \(error)")
+            Log.decks.error("Error loading: \(error)")
             contentState = .empty
         }
     }
@@ -98,40 +87,5 @@ final class StudyLandingModel {
             )
         }
         .sorted { $0.totalDue > $1.totalDue }
-    }
-
-    func selectBook(_ bookID: String) {
-        guard let configuration = ReaderConfigurationLoader.loadConfiguration() else { return }
-        Task {
-            if let book = try? await readerBookClient.loadBook(bookID, configuration) {
-                selectedBook = book
-            }
-        }
-    }
-
-    private func loadReadingRecs() async -> [StudyReadingRecData] {
-        guard let configuration = ReaderConfigurationLoader.loadConfiguration(),
-              let books = try? await readerBookClient.loadBooks(configuration) else {
-            return []
-        }
-
-        var lastRead = [String: Date](minimumCapacity: books.count)
-        for book in books {
-            lastRead[book.id] = await progressCoordinator.resolved(bookID: book.id)?.updatedAt
-        }
-
-        return books
-            .sorted { lhs, rhs in
-                (lastRead[lhs.id] ?? .distantPast) > (lastRead[rhs.id] ?? .distantPast)
-            }
-            .prefix(8)
-            .map { book in
-                StudyReadingRecData(
-                    id: book.id,
-                    title: book.title,
-                    coverImagePath: book.coverImagePath,
-                    authorLabel: ""
-                )
-            }
     }
 }

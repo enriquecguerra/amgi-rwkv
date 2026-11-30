@@ -34,18 +34,6 @@ struct DesignConformanceTests {
             "Same — template CSS parsing.",
         "ReviewFeature/CardHTMLBuilder.swift":
             "Same — template CSS parsing. Split out of CardWebView.swift.",
-        "AppShared/ReaderThemeColor.swift":
-            "Reader's own sepia/dark/light reading themes, deliberately independent of the app palette.",
-        "ReaderFeature/Reader/ReaderTypographyPreferences.swift":
-            "Reader content typography — user-controlled, not app chrome.",
-        "AppCore/ReaderFontOption.swift":
-            "Reader content font list.",
-        "ReaderFeature/Reader/EPUBChapterPageController.swift":
-            "UIColor.color(fromHex:) parses the reading theme's hex background for the WKWebView " +
-            "hosting the book page — reading surface, not chrome, per the same boundary as " +
-            "ReaderThemeColor.swift. No SwiftUI/palette-facing chrome lives in this file.",
-        "ReaderFeature/Reader/ChapterReaderView.swift":
-            "Radius literals with no AmgiRadius equivalent; changing them would be a layout change (R29 is no-layout).",
         "StatsCharts/HeatmapChartOptimized.swift":
             "Radius literals with no AmgiRadius equivalent; changing them would be a layout change " +
             "(R29 is no-layout). The heatmap cell's cornerRadius: 2 (grid squares + legend swatches) " +

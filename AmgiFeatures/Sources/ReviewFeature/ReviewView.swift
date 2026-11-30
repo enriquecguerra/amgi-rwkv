@@ -50,9 +50,6 @@ package struct ReviewView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.showNextReviewTime))
     private var showNextReviewTime: Bool = true
 
-    @Shared(.appStorage(ReaderPreferences.Keys.tapLookup))
-    private var tapLookup: Bool = true
-
     @Shared(.appStorage(ReviewPreferences.Keys.playAudioInSilentMode))
     private var playAudioInSilentMode: Bool = false
 
@@ -80,7 +77,6 @@ package struct ReviewView: View {
             hideTopReviewerBar: hideTopReviewerBar,
             hideBottomReviewerBar: hideBottomReviewerBar,
             openLinksExternally: openLinksExternally,
-            tapLookup: tapLookup,
             showNextReviewTime: showNextReviewTime,
             destination: $destination,
             onDismiss: onDismiss,

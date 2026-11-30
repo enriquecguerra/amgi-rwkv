@@ -16,7 +16,6 @@ import AnkiKit
 import Dependencies
 import BrowseFeature
 import TemplatesFeature
-import Sharing
 import ReviewCore
 import SwiftUINavigation
 
@@ -31,7 +30,6 @@ import SwiftUINavigation
 struct ReviewCardArea: View {
     let session: ReviewSession
     let openLinksExternally: Bool
-    let tapLookup: Bool
     let showNextReviewTime: Bool
     let showRemainingCounts: Bool
     let showRevealButton: Bool
@@ -40,13 +38,9 @@ struct ReviewCardArea: View {
     let compactTopInset: Bool
     let cardBackground: Color
     let bottomBackground: Color
-    let lookupHighlight: LookupHighlight
     let shortcutsEnabled: Bool
-    @Binding var lookupQuery: String?
 
     @Environment(\.palette) private var palette
-    @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
-    private var dictionaryScanLength: Int = 16
     @State private var nativeAudioPlayer = NativeCardAudioPlayer()
 
     private var mediaFolder: URL? { session.mediaFolder }
@@ -246,19 +240,11 @@ struct ReviewCardArea: View {
                     replayRequestID: session.replayRequestID,
                     stopAudioRequestID: session.stopAudioRequestID,
                     openLinksExternally: openLinksExternally,
-                    lookupPopupEnabled: tapLookup && !session.requiresTypedAnswerInput,
-                    dictionaryScanLength: dictionaryScanLength,
-                    lookupHighlight: lookupHighlight,
                     contentAlignment: .top,
                     onAudioStateChange: { playing in session.updateAudioPlaying(playing) },
                     onCardBackgroundColorChange: { color, isDark in
                         session.updateCardChrome(color: color, isDark: isDark)
                     },
-                    // No tap-lookup while the typed-answer input is up — the
-                    // dictionary would hand over the answer to be typed.
-                    onLookupRequested: tapLookup && !session.requiresTypedAnswerInput ? { text, _, _ in
-                        if let text, !text.isEmpty { lookupQuery = text }
-                    } : nil,
                     onShowAnswerRequested: { session.revealAnswer() },
                     reviewCardID: cardID?.rawValue,
                     onReviewTap: { fraction in

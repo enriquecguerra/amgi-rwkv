@@ -26,33 +26,9 @@ screen layer visually distinct from the sinks.
 
 Route shared code down into a sink rather than adding a feature→feature edge.
 
-## Feature→feature edges
+## Feature dependencies
 
-Four exist, each a sheet over another feature's editor: `Review → Browse`,
-`Review → Templates`, `Reader → Browse`, `Decks → Browse`. `RootFeature`
-composes the six screens it hosts, which is a composition root doing its job
-rather than a sideways reach.
-
-Two edges were deliberately inverted onto an environment key in `AppShared`,
-and both stay that way: `Review → Reader` (`EnvironmentValues.lookupPopup`) and
-`Settings → Reader` (`EnvironmentValues.dictionarySettings`). The reason is the
-Cxx chain below.
-
-## The Cxx chain
-
-`ReaderFeature` declares `.interoperabilityMode(.Cxx)` because it touches
-`ReaderDictionary` → `hoshidicts`. Interop is transitive through the module
-graph: a target importing a Cxx-mode module gets the `CHoshiDicts` modulemap in
-its own Clang dependency scan and fails with "module 'CHoshiDicts' requires
-feature 'cplusplus'" without the setting. Every target in the chain drops out of
-explicit modules and compilation caching.
-
-The chain is `ReaderFeature → RootFeature → AmgiApp`, and it stays that size.
-Breaking the `Review → Reader` edge measured a cached clean build 110.0s →
-80.5s (−26.9%, 3/3 paired runs, non-overlapping ranges). Single-file incremental
-did not move — caching pays on full-module rebuilds, not the edit loop.
-
-Reach for an injection point in a sink before importing a Cxx-mode module.
+Decks owns the Today and Library screens and opens the note browser. The reviewer uses Browse and Templates for editing. RootFeature composes the tabs and the reviewer.
 
 ## Visibility
 
@@ -64,12 +40,8 @@ watch), plus the sinks those extensions link. Every other `*Feature` is
 
 ## Module notes
 
-- `ReaderFeature` — both readers live here (EPUB via `reader_typo_*`, Anki-note
-  via `reader_pref_*`, branched at `ReaderBookDetailView.swift`), plus the Study
-  landing screen and the lookup UI. The only target in the Cxx chain.
 - `BrowseFeature` — browse, note authoring, batch tagging, tag management, the
-  image-occlusion editor. No app-folder dependencies, which is why four features
-  can reach into it.
+  image-occlusion editor. The decks and review features can open its screens.
 - `SettingsFeature` — the app's fan-in point; depending on six sibling products
   is inherent to a settings screen.
 - `WidgetFeature` — deps are `AppCore` + `Theme`. The widget is a separate

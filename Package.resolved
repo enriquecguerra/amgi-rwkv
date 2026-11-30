@@ -2,29 +2,12 @@
   "originHash" : "ff8d5b589c53b672c77b2a5a98e8d118d9aeb994e4b37c03b8ab37b20a27c782",
   "pins" : [
     {
-      "identity" : "aexml",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/tadija/AEXML",
-      "state" : {
-        "revision" : "db806756c989760b35108146381535aec231092b",
-        "version" : "4.7.0"
-      }
-    },
-    {
       "identity" : "combine-schedulers",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/combine-schedulers",
       "state" : {
         "revision" : "c96fdbf1223e22fa4566ac5f40513506dcf5dd41",
         "version" : "1.2.1"
-      }
-    },
-    {
-      "identity" : "hoshidicts",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Manhhao/hoshidicts.git",
-      "state" : {
-        "revision" : "e70589d33b6b346663278383b422e41f1ed05f3c"
       }
     },
     {
@@ -88,24 +71,6 @@
       "state" : {
         "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
         "version" : "603.0.2"
-      }
-    },
-    {
-      "identity" : "ziparchive",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/ZipArchive/ZipArchive",
-      "state" : {
-        "revision" : "df35718ea19a94e015b91dc4881dee028ce4cdba",
-        "version" : "2.6.0"
-      }
-    },
-    {
-      "identity" : "zstd",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/facebook/zstd.git",
-      "state" : {
-        "revision" : "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
-        "version" : "1.5.7"
       }
     }
   ],

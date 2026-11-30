@@ -35,7 +35,6 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     var lastContentSignature: String?
     var lastReplayRequestID: Int = 0
     var lastStopAudioRequestID: Int = 0
-    var lastLookupHighlightGeneration: Int = 0
     var isPageLoaded = false
     var pendingUpdateScript: String?
     var reviewTapToken = ""
@@ -47,7 +46,6 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
 
     private let onAudioStateChange: ((Bool) -> Void)?
     private let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
-    private let onLookupRequested: ((String?, String?, CGPoint) -> Void)?
     private let onShowAnswerRequested: (() -> Void)?
 
     // MARK: Private state
@@ -60,12 +58,10 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     init(
         onAudioStateChange: ((Bool) -> Void)? = nil,
         onCardBackgroundColorChange: ((Color, Bool) -> Void)? = nil,
-        onLookupRequested: ((String?, String?, CGPoint) -> Void)? = nil,
         onShowAnswerRequested: (() -> Void)? = nil
     ) {
         self.onAudioStateChange = onAudioStateChange
         self.onCardBackgroundColorChange = onCardBackgroundColorChange
-        self.onLookupRequested = onLookupRequested
         self.onShowAnswerRequested = onShowAnswerRequested
         super.init()
         speechSynthesizer.delegate = self
@@ -118,17 +114,6 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
             lastThemePayload = payload
             guard let color = Self.parseCSSColor(colorString) else { return }
             onCardBackgroundColorChange?(color, isDark)
-            return
-        }
-
-        if message.name == "amgiLookupText" {
-            // Silently drop when no lookup callback is wired (inert behavior per Q1 resolution).
-            guard let body = message.body as? [String: Any] else { return }
-            let text = body["text"] as? String
-            let sentence = body["sentence"] as? String
-            let x = (body["x"] as? NSNumber).map { CGFloat(truncating: $0) } ?? 0
-            let y = (body["y"] as? NSNumber).map { CGFloat(truncating: $0) } ?? 0
-            onLookupRequested?(text, sentence, CGPoint(x: x, y: y))
             return
         }
 

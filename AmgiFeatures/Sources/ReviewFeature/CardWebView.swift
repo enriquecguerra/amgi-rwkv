@@ -8,7 +8,6 @@
 import AppCore
 import AppShared
 import OSLog
-import Reader
 import SwiftUI
 import WebKit
 import UIKit
@@ -30,15 +29,11 @@ struct CardWebView {
     let replayMode: CardWebViewReplayMode
     let showInlineAudioReplayButtons: Bool
     let openLinksExternally: Bool
-    let lookupPopupEnabled: Bool
-    let dictionaryScanLength: Int
-    let lookupHighlight: LookupHighlight
     let prefetchHTML: String?
     let contentAlignment: CardWebViewContentAlignment
     let bottomContentInset: CGFloat
     let onAudioStateChange: ((Bool) -> Void)?
     let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
-    let onLookupRequested: ((String?, String?, CGPoint) -> Void)?
     let onShowAnswerRequested: (() -> Void)?
     let reviewCardID: Int64?
     let onReviewTap: ((CGFloat) -> Void)?
@@ -54,15 +49,11 @@ struct CardWebView {
         replayMode: CardWebViewReplayMode = .question,
         showInlineAudioReplayButtons: Bool = true,
         openLinksExternally: Bool = true,
-        lookupPopupEnabled: Bool = false,
-        dictionaryScanLength: Int = 16,
-        lookupHighlight: LookupHighlight = LookupHighlight(),
         prefetchHTML: String? = nil,
         contentAlignment: CardWebViewContentAlignment = .center,
         bottomContentInset: CGFloat = 0,
         onAudioStateChange: ((Bool) -> Void)? = nil,
         onCardBackgroundColorChange: ((Color, Bool) -> Void)? = nil,
-        onLookupRequested: ((String?, String?, CGPoint) -> Void)? = nil,
         onShowAnswerRequested: (() -> Void)? = nil,
         reviewCardID: Int64? = nil,
         onReviewTap: ((CGFloat) -> Void)? = nil
@@ -77,15 +68,11 @@ struct CardWebView {
         self.replayMode = replayMode
         self.showInlineAudioReplayButtons = showInlineAudioReplayButtons
         self.openLinksExternally = openLinksExternally
-        self.lookupPopupEnabled = lookupPopupEnabled
-        self.dictionaryScanLength = dictionaryScanLength
-        self.lookupHighlight = lookupHighlight
         self.prefetchHTML = prefetchHTML
         self.contentAlignment = contentAlignment
         self.bottomContentInset = bottomContentInset
         self.onAudioStateChange = onAudioStateChange
         self.onCardBackgroundColorChange = onCardBackgroundColorChange
-        self.onLookupRequested = onLookupRequested
         self.onShowAnswerRequested = onShowAnswerRequested
         self.reviewCardID = reviewCardID
         self.onReviewTap = onReviewTap
@@ -95,7 +82,6 @@ struct CardWebView {
         CardWebViewCoordinator(
             onAudioStateChange: onAudioStateChange,
             onCardBackgroundColorChange: onCardBackgroundColorChange,
-            onLookupRequested: onLookupRequested,
             onShowAnswerRequested: onShowAnswerRequested
         )
     }
@@ -109,7 +95,6 @@ struct CardWebView {
         config.userContentController.add(coordinator, name: "amgiSpeakTts")
         config.userContentController.add(coordinator, name: "amgiStopTts")
         config.userContentController.add(coordinator, name: "amgiCardTheme")
-        config.userContentController.add(coordinator, name: "amgiLookupText")
         config.userContentController.add(coordinator, name: "amgiShowAnswer")
         config.userContentController.add(coordinator, contentWorld: Self.reviewTapWorld, name: "amgiReviewTap")
         config.userContentController.addUserScript(WKUserScript(
@@ -117,12 +102,6 @@ struct CardWebView {
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true,
             in: Self.reviewTapWorld
-        ))
-
-        config.userContentController.addUserScript(WKUserScript(
-            source: LookupExtractionScript.source,
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
         ))
 
         // Enable media playback without user interaction
@@ -145,7 +124,6 @@ struct CardWebView {
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiSpeakTts")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiStopTts")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiCardTheme")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiLookupText")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "amgiShowAnswer")
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: "amgiReviewTap", contentWorld: Self.reviewTapWorld
@@ -168,7 +146,7 @@ struct CardWebView {
         let pageSignature = "\(isDarkMode)"
         // `bottomContentInset` joins the signature because it is now carried as
         // body padding in the show-card script rather than as a scroll inset.
-        let contentSignature = "\(reviewCardID ?? 0)|\(onReviewTap != nil)|\(autoplayEnabled)|\(isAnswerSide)|\(lookupPopupEnabled)|\(dictionaryScanLength)|\(replayMode.rawValue)|\(cardOrdinal)|\(alignTop)|\(showInlineAudioReplayButtons)|\(Int(bottomContentInset))|\(cardCSS.hashValue)|\(html.hashValue)|\(prefetchHTML?.hashValue ?? 0)"
+        let contentSignature = "\(reviewCardID ?? 0)|\(onReviewTap != nil)|\(autoplayEnabled)|\(isAnswerSide)|\(replayMode.rawValue)|\(cardOrdinal)|\(alignTop)|\(showInlineAudioReplayButtons)|\(Int(bottomContentInset))|\(cardCSS.hashValue)|\(html.hashValue)|\(prefetchHTML?.hashValue ?? 0)"
 
         // Bookkeeping that has to track every render, expensive or not.
         coordinator.openLinksExternally = openLinksExternally
@@ -207,8 +185,6 @@ struct CardWebView {
                 prefetchHTML: prefetchHTML,
                 cardCSS: cardCSS,
                 isAnswerSide: isAnswerSide,
-                lookupPopupEnabled: lookupPopupEnabled,
-                dictionaryScanLength: dictionaryScanLength,
                 bodyClass: bodyClass,
                 autoplayEnabled: autoplayEnabled,
                 replayMode: replayMode.rawValue,
@@ -269,14 +245,6 @@ struct CardWebView {
             coordinator.lastStopAudioRequestID = stopAudioRequestID
             webView.evaluateJavaScript("window.amgiStopAllAudio && window.amgiStopAllAudio();") { _, error in
                 if let error { Log.review.error("stopAllAudio script failed: \(error)") }
-            }
-        }
-
-        if lookupHighlight.generation != coordinator.lastLookupHighlightGeneration {
-            coordinator.lastLookupHighlightGeneration = lookupHighlight.generation
-            let call = lookupHighlight.utf16Length > 0 ? "highlightMatched(\(lookupHighlight.utf16Length))" : "clearHighlight()"
-            webView.evaluateJavaScript("window.amgiLookup && window.amgiLookup.\(call);") { _, error in
-                if let error { Log.review.error("lookup highlight script failed: \(error)") }
             }
         }
 

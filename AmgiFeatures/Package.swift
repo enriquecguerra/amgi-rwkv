@@ -43,7 +43,6 @@ let package = Package(
         .library(name: "StatsFeature", targets: ["StatsFeature"]),
         .library(name: "BrowseFeature", targets: ["BrowseFeature"]),
         .library(name: "SyncFeature", targets: ["SyncFeature"]),
-        .library(name: "ReaderFeature", targets: ["ReaderFeature"]),
         .library(name: "ReviewCore", targets: ["ReviewCore"]),
         .library(name: "ReviewFeature", targets: ["ReviewFeature"]),
         .library(name: "DecksFeature", targets: ["DecksFeature"]),
@@ -56,7 +55,6 @@ let package = Package(
     dependencies: [
         .package(path: ".."),
         .package(path: "../AmgiUI"),
-        .package(path: "../AmgiReader"),
         .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.0.0"),
         .package(url: "https://github.com/pointfreeco/swift-sharing", from: "2.0.0"),
         .package(url: "https://github.com/pointfreeco/swift-navigation", from: "2.0.0"),
@@ -202,14 +200,6 @@ let package = Package(
         // profile picker. Depends on ReviewFeature only to present ReviewView
         // off a deck row.
         //
-        // No .interoperabilityMode(.Cxx). This target used to need it purely
-        // transitively — DecksFeature -> ReviewFeature -> ReaderFeature ->
-        // ReaderDictionary put the CHoshiDicts modulemap in its Clang
-        // scan. That edge was inverted on 2026-08-15 (the app injects the
-        // lookup popup via EnvironmentValues.lookupPopup), so the Cxx chain is
-        // ReaderFeature and the app target only. Importing any Cxx-mode module
-        // under this target brings the setting — and the loss of compilation
-        // caching — straight back.
         .target(
             name: "DecksFeature",
             dependencies: [
@@ -235,17 +225,6 @@ let package = Package(
         // Depends on BrowseFeature/TemplatesFeature for note editing and
         // template editing off the card.
         //
-        // It deliberately does NOT depend on ReaderFeature. It used to, for
-        // LookupPopupView (the dictionary popup is shared with the reader),
-        // and that single edge forced .interoperabilityMode(.Cxx) here and on
-        // DecksFeature behind it — Cxx interop is transitive, so importing a
-        // Cxx-mode module drags the CHoshiDicts modulemap into the Clang
-        // dependency scan, and any target in that chain drops out of explicit
-        // modules and compilation caching (rdar://122829880).
-        //
-        // Inverted on 2026-08-15: the app root supplies the popup through
-        // EnvironmentValues.lookupPopup (AppShared), so ReviewView renders
-        // it without knowing what it is. Do not re-add the import.
         .target(
             name: "ReviewFeature",
             dependencies: [
@@ -254,10 +233,6 @@ let package = Package(
                 "ReviewCore",
                 "BrowseFeature",
                 "TemplatesFeature",
-                // Reader (not ReaderDictionary) is pure Swift — no Cxx mode —
-                // and carries LookupExtraction.js, the tap-to-lookup extractor
-                // the card web view injects.
-                .product(name: "Reader", package: "AmgiReader"),
                 .product(name: "AnkiKit", package: "amgi"),
                 .product(name: "AnkiClients", package: "amgi"),
                 .product(name: "AmgiCardWeb", package: "amgi"),
@@ -269,33 +244,6 @@ let package = Package(
                 .product(name: "CasePaths", package: "swift-case-paths"),
             ],
             swiftSettings: sharedSwiftSettings
-        ),
-        // The EPUB reader, its dictionary lookup UI, and the study landing
-        // screen. The only target that touches ReaderDictionary, which is
-        // built in Cxx-interop mode for the hoshidicts bridge — hence the
-        // .interoperabilityMode below. SPM passes that to the dependency
-        // scanner natively, so unlike the Xcode app target this needs no
-        // OTHER_SWIFT_FLAGS duplication (see AmgiApp/project.yml).
-        //
-        // Keeping the Cxx chain contained here is the point: any target in it
-        // loses explicit modules and therefore compilation caching
-        // (rdar://122829880), so it must not spread back into the app.
-        .target(
-            name: "ReaderFeature",
-            dependencies: [
-                "AppCore",
-                "AppShared",
-                "BrowseFeature",
-                .product(name: "Reader", package: "AmgiReader"),
-                .product(name: "ReaderDictionary", package: "AmgiReader"),
-                .product(name: "AnkiKit", package: "amgi"),
-                .product(name: "AnkiClients", package: "amgi"),
-                .product(name: "Theme", package: "AmgiUI"),
-                .product(name: "UI", package: "AmgiUI"),
-                .product(name: "Dependencies", package: "swift-dependencies"),
-                .product(name: "Sharing", package: "swift-sharing"),
-            ],
-            swiftSettings: sharedSwiftSettings + [.interoperabilityMode(.Cxx)]
         ),
         .target(
             name: "SyncFeature",
@@ -344,22 +292,12 @@ let package = Package(
         ),
         // The settings aggregator: the Settings root plus every screen it
         // pushes to (appearance, accounts, sync, review, card rendering,
-        // reader, code editor, template overrides, maintenance, empty cards,
+        // code editor, template overrides, maintenance, empty cards,
         // media check, backups, about) and the shared row/control chrome.
         //
         // It is the app's fan-in point, so it depends on nearly every other
         // feature — that is inherent to what a settings screen is, not a
         // layering smell. Public surface is SettingsView alone.
-        //
-        // It is NOT in the Cxx chain, and must not re-enter it. It used to be:
-        // it imported ReaderFeature for three things — ReaderFontOption and
-        // ReaderThemeColor (plain data, now in AppCore/AppShared) and
-        // ReaderDictionarySettingsView (one screen, now injected through
-        // EnvironmentValues.dictionarySettings by the app root, exactly like
-        // LookupPopupView was for ReviewFeature). Importing any Cxx-mode
-        // module here brings back .interoperabilityMode(.Cxx) and the loss of
-        // explicit modules and compilation caching (rdar://122829880) on the
-        // app's largest fan-in target.
         //
         // One consequence of the fan-in is deliberate:
         //   - It imports AnkiBackend directly, for MaintenanceModel's
@@ -436,18 +374,12 @@ let package = Package(
         // same split as WidgetFeature/WatchFeature, and what lets every other
         // feature module drop from public to package.
         //
-        // In the Cxx chain, via ReaderFeature: without
-        // .interoperabilityMode(.Cxx) the build fails with "module
-        // 'CHoshiDicts' requires feature 'cplusplus'". AmgiReader is here for
-        // the \.dictionaryConfigStore dependency key and AnkiClients for
-        // AnkiBackedDictionaryConfigStore, both used by the bootstrap.
         .target(
             name: "RootFeature",
             dependencies: [
                 "AppCore",
                 "AppShared",
                 "DecksFeature",
-                "ReaderFeature",
                 "ReviewFeature",
                 "SettingsFeature",
                 "StatsFeature",
@@ -457,13 +389,12 @@ let package = Package(
                 .product(name: "AnkiClients", package: "amgi"),
                 .product(name: "AnkiServices", package: "amgi"),
                 .product(name: "AnkiSync", package: "amgi"),
-                .product(name: "Reader", package: "AmgiReader"),
                 .product(name: "Theme", package: "AmgiUI"),
                 .product(name: "UI", package: "AmgiUI"),
                 .product(name: "Dependencies", package: "swift-dependencies"),
                 .product(name: "Sharing", package: "swift-sharing"),
             ],
-            swiftSettings: sharedSwiftSettings + [.interoperabilityMode(.Cxx)]
+            swiftSettings: sharedSwiftSettings
         ),
     ],
     swiftLanguageModes: [.v6]

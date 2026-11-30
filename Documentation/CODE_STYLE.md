@@ -35,14 +35,6 @@ with the rules that package enforces. The ones that bite most often:
 - **`StatsCharts`, `ReviewCore` and `WatchFeature` must stay watchOS-clean.** No
   `AppShared` (it imports UIKit and WidgetKit unguarded), and no iOS-only API
   without a `#if canImport(UIKit)` guard.
-- **Reach for an injection point before importing `ReaderFeature`.** It is the
-  only module that touches C++ interop, and every target that imports it
-  inherits `.interoperabilityMode(.Cxx)` and drops out of explicit modules and
-  compilation caching. Two features take what they need from the environment
-  instead — `ReviewFeature` gets the dictionary popup from
-  `EnvironmentValues.lookupPopup`, `SettingsFeature` gets the dictionary screen
-  from `EnvironmentValues.dictionarySettings` — and breaking the first of those
-  edges cut a cached clean build by 27%.
 - Prefer routing shared code **down into a sink** (`AppCore`, `AppShared`,
   `ReviewCore`, `StatsCharts`) over adding a feature→feature edge.
 - `project.yml` must contain no per-file `path:` entries under `Sources/`.

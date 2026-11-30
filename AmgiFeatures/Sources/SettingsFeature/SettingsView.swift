@@ -202,10 +202,6 @@ package struct SettingsView: View {
 
     // MARK: - Trailing values
 
-    /// Only values the screen can state with certainty are shown. The mock
-    /// also puts a value on Reader Display, Sync Server and Dictionaries;
-    /// those need state this screen doesn't own, so they stay blank rather
-    /// than guess.
     private var themeName: String {
         let id = ThemeManager.shared.themeID.rawValue
         return ThemeRegistry.shared.allThemes()

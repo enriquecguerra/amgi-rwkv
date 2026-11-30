@@ -1,14 +1,12 @@
-# Amgi
+# Amgi RWKV
 
-Offline-first, Anki-compatible iOS flashcard client with sync-server support,
-plus an EPUB reader with offline dictionary lookup. The Anki engine is the
-upstream Rust crate (`anki-upstream/`, AGPL-3.0) compiled into an XCFramework
+Offline-first, Anki-compatible iOS flashcard client with sync-server support.
+The app embeds JSchoreels’ Anki Rust fork (`anki-upstream/`, AGPL-3.0) compiled into an XCFramework
 and called from Swift over C FFI + protobuf.
 
-**Rust owns**: the SQLite collection, sync, FSRS scheduling, card template
+**Rust owns**: the SQLite collection, sync, FSRS and RWKV scheduling, card template
 rendering, search, import/export.
-**Swift owns**: SwiftUI, navigation, charts, keychain, the EPUB reader,
-dictionary UI, widgets.
+**Swift owns**: SwiftUI, navigation, charts, keychain, and widgets.
 
 ## Where things live
 
@@ -20,7 +18,6 @@ that path — it holds the rules that path enforces.
 | `Sources/` | `AnkiBridge` package: the engine surface, down to the Rust FFI | `Sources/AGENTS.md` |
 | `AmgiFeatures/` | Every screen, plus the sinks they share | `AmgiFeatures/AGENTS.md` |
 | `AmgiUI/` | `Theme` (palettes, tokens) and `UI` (shared components) | `AmgiUI/AGENTS.md` |
-| `AmgiReader/` | Reader domain types, EPUB parsing, the C++ dictionary | `AmgiReader/AGENTS.md` |
 | `AmgiApp/` | xcodegen project: app, widget and watch targets | `AmgiApp/AGENTS.md` |
 | `anki-bridge-rs/` | The Rust crate exposing the C ABI | `Sources/AGENTS.md` |
 
@@ -73,8 +70,8 @@ a file moving into a package spells out imports it used to inherit.
 
 ## When it looks like the toolchain, not the code
 
-`agents/known-issues.md` — SourceKit phantom errors, the `libcxxshim` warning,
-the empty-collection sync path, deck-tree counts on a fresh sync.
+`agents/known-issues.md` — SourceKit phantom errors, the empty-collection sync path,
+and deck-tree counts on a fresh sync.
 
 ## Moving or extracting a module
 

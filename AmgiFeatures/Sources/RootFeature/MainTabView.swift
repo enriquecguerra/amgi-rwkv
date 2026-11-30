@@ -8,7 +8,6 @@
 import AppCore
 import AnkiKit
 import DecksFeature
-import ReaderFeature
 import ReviewFeature
 import SettingsFeature
 import StatsFeature

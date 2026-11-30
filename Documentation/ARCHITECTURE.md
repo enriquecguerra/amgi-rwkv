@@ -28,14 +28,13 @@ How Amgi is structured. Two companion documents go deeper:
 │      anki_free_response / anki_close_backend    │
 ├─────────────────────────────────────────────────┤
 │       Rust dynamic framework (AnkiRustLib)      │
-│           ankitects/anki rslib crate            │
-│  SQLite · Sync protocol · FSRS · Templates      │
+│           JSchoreels/anki rslib crate            │
+│  SQLite · Sync · FSRS/RWKV · Templates      │
 └─────────────────────────────────────────────────┘
 ```
 
-**Swift owns**: UI, navigation, dependency wiring, charts, keychain, the EPUB
-reader and dictionary lookup.
-**Rust owns**: the SQLite database, sync protocol, FSRS scheduling, card
+**Swift owns**: UI, navigation, dependency wiring, charts, keychain, and widgets.
+**Rust owns**: the SQLite database, sync protocol, FSRS and RWKV scheduling, card
 template rendering, search, import/export, statistics.
 
 The layers are strictly ordered. Feature code reaches for an `AnkiClients`
@@ -45,7 +44,7 @@ directly. Direct `AnkiBackend` use is reserved for the composition roots and for
 
 ## Package layout
 
-Four SPM packages plus one xcodegen-generated Xcode project.
+Three SPM packages plus one xcodegen-generated Xcode project.
 
 ### `AnkiBridge` (root `Package.swift`) — the engine surface
 
@@ -75,8 +74,7 @@ with no prefix (`AppCore`, `AppShared`, `ReviewCore`, `StatsCharts`).
 | **BrowseFeature** | Note browsing, search, authoring, batch tagging, tag management, and the image-occlusion editor. |
 | **TemplatesFeature** | Card-template editor, template source editing, preview, and notetype field management. |
 | **ReviewFeature** | The review screen: WebKit card host, native renderer, flip chrome, rating bar, render-mode UI. |
-| **DecksFeature** | Deck list, deck detail, deck config with the FSRS simulator, profile picker. |
-| **ReaderFeature** | The EPUB and Anki-note readers, the offline dictionary lookup UI, and the Study landing screen. The only module that touches `ReaderDictionary`. |
+| **DecksFeature** | Today, deck list, deck detail, deck options, the FSRS simulator, and the profile picker. |
 | **StatsFeature** | The statistics dashboard. |
 | **SyncFeature** | Sync coordinator, sync sheet, login, onboarding, sync toast. |
 | **SettingsFeature** | The Settings root and every screen it pushes to. The app's fan-in point. |
@@ -90,15 +88,12 @@ target, and the sinks never depend on a `*Feature`. Shared code is routed down
 into a sink rather than across a feature→feature edge. The rules that enforce
 this are in [CODE_STYLE.md](CODE_STYLE.md) and in each package's `AGENTS.md`.
 
-### `AmgiUI` (`./AmgiUI`) and `AmgiReader` (`./AmgiReader`)
+### `AmgiUI` (`./AmgiUI`)
 
 | Module | Purpose |
 |---|---|
 | **Theme** | Palette data, theme tokens, resources. Themes are data (a string id plus `PaletteData`), not enum-bound code. |
 | **UI** | Shared SwiftUI components built on `Theme`. |
-| **Reader** | Pure-Swift reader domain types. No EPUB or C++ dependencies. |
-| **ReaderEPUB** | EPUB parsing on top of the vendored `EPUBKit`. |
-| **ReaderDictionary** | C++-interop wrapper around `hoshidicts` (Yomitan-compatible offline dictionaries). Isolated so that importing `Reader` stays C++-free. |
 
 ### App project (`AmgiApp/`)
 

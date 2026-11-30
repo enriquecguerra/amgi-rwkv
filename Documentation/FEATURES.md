@@ -31,14 +31,6 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 > **Deferred fix for AMGI Browse on large collections.** Browse could crash on iPhone when selecting the Medicine deck. Build 22 kept note pagination and made tag chips load as they come into view. That change still needs on-device verification.
 > The iPhone follow-up showed note rows pushed below the visible area by the tag filter. The Browse layout now uses a compact deck filter and omits the tag filter row. Verify that notes are visible after selecting Medicine and that search and pagination work on an iPhone with a large collection. Capture a crash report or memory trace if it still fails.
 
-## Reader
-
-- **EPUB reader** — read books chapter by chapter with native paging, vertical writing mode, and Latin/CJK auto-detection.
-- **Offline dictionary lookup** — tap any word for a Yomitan-compatible lookup, with chained popups, search history, and per-dictionary collapsed memory.
-- **Text-to-speech** — a speak button with language-aware voice selection.
-- **Bundled Korean fonts** — Sarasa Mono K, Nanum Myeongjo, Nanum Gothic.
-- **Progress sync** — reading position travels with the collection across devices.
-
 ## Sync and accounts
 
 - **Any compatible sync server** — AnkiWeb or self-hosted: login, incremental sync, full upload/download, media sync, and bidirectional review sync.

@@ -22,7 +22,6 @@ public enum Log {
     public static let review = Logger(subsystem: subsystem, category: "review")
     public static let browse = Logger(subsystem: subsystem, category: "browse")
     public static let decks = Logger(subsystem: subsystem, category: "decks")
-    public static let reader = Logger(subsystem: subsystem, category: "reader")
     public static let sync = Logger(subsystem: subsystem, category: "sync")
     public static let widget = Logger(subsystem: subsystem, category: "widget")
     public static let charts = Logger(subsystem: subsystem, category: "charts")

@@ -20,11 +20,9 @@ package struct AddNoteView: View {
 
     package init(
         preselectedDeckId: DeckID? = nil,
-        initialDraft: AddNoteDraft? = nil,
         onSave: @escaping () -> Void
     ) {
-        let resolved = preselectedDeckId ?? initialDraft?.deckID.map { DeckID($0) }
-        _model = State(initialValue: AddNoteModel(preselectedDeckId: resolved, initialDraft: initialDraft))
+        _model = State(initialValue: AddNoteModel(preselectedDeckId: preselectedDeckId))
         self.onSave = onSave
     }
 

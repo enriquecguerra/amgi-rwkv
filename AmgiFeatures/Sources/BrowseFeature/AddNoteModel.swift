@@ -38,18 +38,15 @@ final class AddNoteModel {
     @ObservationIgnored @Dependency(\.collectionStore) private var store
 
     @ObservationIgnored private let preselectedDeckId: DeckID?
-    @ObservationIgnored private let initialDraft: AddNoteDraft?
 
     @ObservationIgnored private var baselineFieldValues: [String] = []
-    @ObservationIgnored private var baselineTags: String = ""
 
     var hasUnsavedChanges: Bool {
-        fieldValues != baselineFieldValues || tags != baselineTags
+        fieldValues != baselineFieldValues || !tags.isEmpty
     }
 
-    init(preselectedDeckId: DeckID? = nil, initialDraft: AddNoteDraft? = nil) {
+    init(preselectedDeckId: DeckID? = nil) {
         self.preselectedDeckId = preselectedDeckId
-        self.initialDraft = initialDraft
     }
 
     /// Positional projection into `fieldValues`, read through `@Bindable` as
@@ -72,23 +69,13 @@ final class AddNoteModel {
         do {
             let service = notetypesService
             notetypeNames = try await backendOffload { try service.getNotetypeNames() }
-            // Honour an incoming draft's preferred notetype when it matches
-            // one the user actually has; otherwise fall back to the first.
-            let chosen = initialDraft?.notetypeID
-                .flatMap { id in notetypeNames.first(where: { $0.id.rawValue == id }) }
-                ?? notetypeNames.first
-            if let chosen {
+            if let chosen = notetypeNames.first {
                 selectedNotetypeId = chosen.id
                 await loadFields()
             }
         } catch {
             Log.browse.error("Error loading notetypes: \(error)")
         }
-
-        if let initialDraft, !initialDraft.tags.isEmpty {
-            tags = initialDraft.tags.joined(separator: " ")
-        }
-        baselineTags = tags
     }
 
     func loadFields() async {
@@ -98,13 +85,7 @@ final class AddNoteModel {
             let id = selectedNotetypeId
             let notetype = try await backendOffload { try service.getNotetype(id) }
             fieldNames = notetype.fieldNames
-            // Pre-fill from the incoming draft by mapping
-            // `fieldValues[name] → fieldValues[positionalIndex]` against the
-            // notetype's actual field-name list. Names not present on this
-            // notetype are silently dropped.
-            fieldValues = fieldNames.map { name in
-                initialDraft?.fieldValues[name] ?? ""
-            }
+            fieldValues = Array(repeating: "", count: fieldNames.count)
             baselineFieldValues = fieldValues
         } catch {
             Log.browse.error("Error loading fields: \(error)")

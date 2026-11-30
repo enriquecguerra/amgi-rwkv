@@ -13,7 +13,6 @@ import AnkiKit
 import AnkiServices
 import Dependencies
 import Foundation
-import ReaderFeature
 import Sharing
 import SyncFeature
 
@@ -113,7 +112,5 @@ public struct RootView: View {
             store.invalidateAll()
             refreshID = UUID()
         }
-        .environment(\.lookupPopup, ReaderLookupPopup())
-        .environment(\.dictionarySettings, ReaderDictionarySettings())
     }
 }

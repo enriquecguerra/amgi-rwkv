@@ -27,7 +27,7 @@ package extension EnvironmentValues {
 // MARK: - Content
 
 /// Pure render surface for a review session: the card/finished views,
-/// toolbar, and edit/lookup sheets. Takes the session read-only plus pref
+/// toolbar, and editing sheets. Takes the session read-only plus pref
 /// values and sheet bindings — no lifecycle, so a `#Preview` renders it
 /// with a stub session and no backend.
 struct ReviewContent: View {
@@ -37,7 +37,6 @@ struct ReviewContent: View {
     let hideTopReviewerBar: Bool
     let hideBottomReviewerBar: Bool
     let openLinksExternally: Bool
-    let tapLookup: Bool
     let showNextReviewTime: Bool
     @Binding var destination: ReviewDestination?
     let onDismiss: () -> Void
@@ -46,9 +45,6 @@ struct ReviewContent: View {
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.reviewerSettingsContent) private var reviewerSettingsContent
-    /// Supplied by the app root — see `EnvironmentValues.lookupPopup`. Keeping
-    /// the popup itself out of this target is what keeps it off the Cxx chain.
-    @Environment(\.lookupPopup) private var lookupPopup
     @State private var cardActions = CardContextMenuModel()
     @State private var confirmDeleteNote = false
     @State private var showRenderMode = false
@@ -56,7 +52,6 @@ struct ReviewContent: View {
     @State private var settingsProgress: CGFloat = 0
     @State private var showHiddenMenu = false
     @State private var hiddenMenuPresented = false
-    @State private var lookupHighlight = LookupHighlight()
     @Shared(.appStorage(ReviewPreferences.Keys.matchBothReviewerBars))
     private var matchBothReviewerBars = false
 
@@ -99,7 +94,6 @@ struct ReviewContent: View {
                 ReviewCardArea(
                     session: session,
                     openLinksExternally: openLinksExternally,
-                    tapLookup: tapLookup,
                     showNextReviewTime: showNextReviewTime,
                     showRemainingCounts: showRemainingDays,
                     showRevealButton: showRevealButton && !bottomBarHidden,
@@ -108,9 +102,7 @@ struct ReviewContent: View {
                     compactTopInset: topBarHidden,
                     cardBackground: cardBackground,
                     bottomBackground: bottomBackground,
-                    lookupHighlight: lookupHighlight,
-                    shortcutsEnabled: keyboardActive,
-                    lookupQuery: $destination.lookupText
+                    shortcutsEnabled: keyboardActive
                 )
             }
         }
@@ -263,15 +255,6 @@ struct ReviewContent: View {
         .sheet(isPresented: Binding($destination.rwkvCardInfo)) {
             if case .rwkvCardInfo(let cardId) = destination {
                 RwkvCardInfoView(cardId: cardId)
-            }
-        }
-        .sheet(isPresented: Binding($destination.lookup), onDismiss: { lookupHighlight.clear() }) {
-            if let lookupPopup {
-                lookupPopup.popup(
-                    query: destination.lookupText ?? "",
-                    onMatched: { lookupHighlight.show(matched: $0) },
-                    onDismiss: { destination = nil }
-                )
             }
         }
     }
@@ -687,7 +670,6 @@ private struct ReviewFinishedView: View {
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,
-        tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
         onDismiss: {}
@@ -702,7 +684,6 @@ private struct ReviewFinishedView: View {
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,
-        tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
         onDismiss: {}
@@ -717,7 +698,6 @@ private struct ReviewFinishedView: View {
         hideTopReviewerBar: false,
         hideBottomReviewerBar: false,
         openLinksExternally: true,
-        tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
         onDismiss: {}

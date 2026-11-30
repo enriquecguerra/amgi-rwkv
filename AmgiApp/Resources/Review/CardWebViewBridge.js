@@ -147,7 +147,6 @@ window.__amgiCardState = {};
 function amgiCardState() { return window.__amgiCardState || {}; }
 function amgiAutoplayEnabled() { return !!(amgiCardState().autoplayEnabled); }
 function amgiIsAnswerSide() { return !!(amgiCardState().isAnswerSide); }
-function amgiLookupPopupEnabled() { return !!(amgiCardState().lookupPopupEnabled); }
 function amgiReplayModeValue() { return amgiCardState().replayMode || 'question'; }
 function amgiPrefetchHTMLValue() { return amgiCardState().prefetchHTML || ''; }
 
@@ -160,33 +159,6 @@ function amgiApplyCardState(state) {
     document.body.classList.toggle('amgi-centered', !s.alignTop);
     if (qa) qa.style.setProperty('--amgi-card-padding-bottom', (s.cardPaddingBottom || 0) + 'px');
 }
-
-// ===== Lookup (tap → amgiLookupText) =====
-// Extraction itself is window.amgiLookup from LookupExtraction.js (shared
-// with the EPUB reader, injected by CardWebView). This only decides whether
-// a tap on a card should look anything up at all.
-function amgiCardLookupPayloadAt(x, y, scanLength) {
-    if (!amgiLookupPopupEnabled() || !window.amgiLookup) return null;
-    var selection = window.getSelection();
-    if (selection && selection.toString().length > 0) return null;
-    var target = document.elementFromPoint(x, y);
-    if (!target) return null;
-    if (target.closest('a, button, input, textarea, select, option, [contenteditable], .replay-button, .replay-btn, .sound-btn, #image-occlusion-canvas')) {
-        return null;
-    }
-    return window.amgiLookup.payloadAt(x, y, scanLength);
-}
-
-document.addEventListener('click', function(event) {
-    var state = amgiCardState();
-    // On the review surface a single tap reveals or grades. The reviewer
-    // toolbar still offers manual lookup.
-    if (state.reviewTapToken) return;
-    if (state.renderedAt && Date.now() - state.renderedAt < 300) return;
-    var payload = amgiCardLookupPayloadAt(event.clientX, event.clientY, state.dictionaryScanLength);
-    if (!payload) return;
-    try { window.webkit.messageHandlers.amgiLookupText.postMessage(payload); } catch(e) {}
-}, false);
 
 function amgiSetCardCSS(cssText) {
     var style = document.getElementById('amgi-card-css');
@@ -1123,22 +1095,19 @@ function amgiQueueAction(action) {
 }
 
 // ── Public API called from Swift via evaluateJavaScript ───────────────
-function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alignTop, bodyPaddingBottom, cardPaddingBottom, lookupPopupEnabled, dictionaryScanLength, reviewTapToken) {
+function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alignTop, bodyPaddingBottom, cardPaddingBottom, reviewTapToken) {
     amgiQueueAction(function() {
         return amgiUpdateQA(
             html,
             {
                 isAnswerSide: false,
                 reviewTapToken: reviewTapToken,
-                lookupPopupEnabled: !!lookupPopupEnabled,
-                dictionaryScanLength: dictionaryScanLength ?? 16,
                 bodyClass: bodyclass,
                 autoplayEnabled: !!autoplay,
                 replayMode: replayMode || 'question',
                 alignTop: !!alignTop,
                 bodyPaddingBottom: bodyPaddingBottom || 16,
                 cardPaddingBottom: cardPaddingBottom || 0,
-                renderedAt: Date.now(),
                 prefetchHTML: prefetchHTML || ''
             },
             function() {
@@ -1169,22 +1138,19 @@ function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alig
     });
 }
 
-function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, bodyPaddingBottom, cardPaddingBottom, lookupPopupEnabled, dictionaryScanLength, reviewTapToken) {
+function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, bodyPaddingBottom, cardPaddingBottom, reviewTapToken) {
     amgiQueueAction(function() {
         return amgiUpdateQA(
             html,
             {
                 isAnswerSide: true,
                 reviewTapToken: reviewTapToken,
-                lookupPopupEnabled: !!lookupPopupEnabled,
-                dictionaryScanLength: dictionaryScanLength ?? 16,
                 bodyClass: bodyclass,
                 autoplayEnabled: !!autoplay,
                 replayMode: replayMode || 'answerOnly',
                 alignTop: !!alignTop,
                 bodyPaddingBottom: bodyPaddingBottom || 16,
                 cardPaddingBottom: cardPaddingBottom || 0,
-                renderedAt: Date.now(),
                 prefetchHTML: ''
             },
             null,
