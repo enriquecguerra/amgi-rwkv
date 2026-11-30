@@ -1,7 +1,6 @@
 # Building and testing
 
-The one place setup lives. [README](../README.md) and
-[CONTRIBUTING](../CONTRIBUTING.md) link here rather than repeating it.
+See [README](../README.md) for an overview of the app.
 
 ## Requirements
 

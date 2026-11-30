@@ -19,7 +19,7 @@ Build 26 uses [JSchoreels’ Anki Rust backend, Build 118 (`26.11b1+fsrs7`)](htt
 | RWKV-Curve | SM118 |
 | Default state precision | Compact low-rank, using 6-bit factors for Small |
 
-**Deck Options** lets you choose the scheduler and fallback, adjust desired retention and review limits, and tune RWKV queue refresh and same-day repeats. The app reads the synced **Precompute next card** setting from the preset.
+**Deck Options** lets you choose the scheduler and fallback, adjust desired retention and review limits, and tune RWKV queue refresh and same-day repeats. The app can read synced preset settings (for example if **Precompute next card** is toggled, etc.).
 
 **Settings → Review Behavior → RWKV State** offers Compact low-rank, Compact int4 cards, int8, and f32. Storage precision is local to each device. Build 26 rebuilds the local RWKV state from review history on first use.
 
@@ -31,7 +31,7 @@ Swipe right from the left edge to leave a review, or left from the right edge to
 
 ## Build and install
 
-The Build Unsigned IPA workflow creates an iPhone IPA for installation with SideStore. Use the local build guide to build from source. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) · [Local build guide](Documentation/BUILDING.md)
+The Build Unsigned IPA workflow packages a personal build for SideStore and encrypts the downloadable artifact to your age public key. Use the local build guide to build from source. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) · [Local build guide](Documentation/BUILDING.md)
 
 ## Credits and license
 

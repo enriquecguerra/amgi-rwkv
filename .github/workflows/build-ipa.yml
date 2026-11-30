@@ -3,6 +3,10 @@ name: Build Unsigned IPA
 on:
   workflow_dispatch:
     inputs:
+      ipa_recipient:
+        description: age public recipient key for the personal IPA
+        type: string
+        required: true
       runner:
         description: macOS runner with Xcode 26.3
         type: choice
@@ -93,7 +97,7 @@ jobs:
       # ── 6. Install Homebrew dependencies ──────────────────────────
       - name: Install Homebrew dependencies
         run: |
-          brew install protobuf swift-protobuf xcodegen
+          brew install age protobuf swift-protobuf xcodegen
 
       # ── 7. Build Rust XCFramework ─────────────────────────────────
       - name: Build Rust XCFramework
@@ -217,12 +221,20 @@ jobs:
           echo "=== IPA created ==="
           ls -lh /tmp/AmgiApp-unsigned.ipa
 
-      # ── 12. Upload unsigned IPA as workflow artifact ───────────────
-      - name: Upload unsigned IPA
+      # ── 12. Encrypt the personal IPA before uploading it ───────────
+      - name: Encrypt unsigned IPA
+        env:
+          IPA_RECIPIENT: ${{ inputs.ipa_recipient }}
+        run: |
+          age --encrypt --recipient "$IPA_RECIPIENT" \
+            --output /tmp/AmgiApp-unsigned.ipa.age /tmp/AmgiApp-unsigned.ipa
+
+      - name: Upload encrypted IPA
         uses: actions/upload-artifact@v4
         with:
-          name: AmgiApp-unsigned-ipa
-          path: /tmp/AmgiApp-unsigned.ipa
+          name: AmgiApp-unsigned-ipa-encrypted
+          path: /tmp/AmgiApp-unsigned.ipa.age
+          if-no-files-found: error
           retention-days: 7
 
       # ── 13. Generate build summary ────────────────────────────────
