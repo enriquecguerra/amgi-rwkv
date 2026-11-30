@@ -8,8 +8,8 @@ See [README](../README.md) for an overview of the app.
 |------|---------|
 | iOS | 18.0+ |
 | watchOS | 11.0+ |
-| Xcode | 26.0+ (Swift 6.2) |
-| Rust | 1.92+ (via rustup), plus nightly with `rust-src` |
+| Xcode | 26.3 (the version pinned in GitHub Actions) |
+| Rust | 1.99.0 (via rustup), plus nightly with `rust-src` for watchOS |
 | protoc | 3.0+ |
 | protoc-gen-swift | latest |
 | xcodegen | latest |
@@ -17,16 +17,17 @@ See [README](../README.md) for an overview of the app.
 ## Setup
 
 ```bash
-git clone --recursive https://github.com/antigluten/amgi.git
+git clone --recurse-submodules --branch amgi-ios-personal https://github.com/enriquecguerra/amgi-rwkv.git amgi
 cd amgi
 ```
 
-The `--recursive` matters: `anki-upstream/` is a submodule pinned to the `26.05`
-tag, and the Rust build needs it.
+The recursive checkout includes JSchoreels' Anki Build 118 and its bundled Small model files. See the README for the separate model downloads and terms.
 
 ```bash
 # Rust toolchain
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+rustup toolchain install 1.99.0 --profile minimal
+rustup override set 1.99.0
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 
 # watchOS is a tier-3 Rust target: std is not distributed for it, so the watch
@@ -42,6 +43,8 @@ brew install protobuf swift-protobuf xcodegen
 
 ```bash
 ./scripts/build-xcframework.sh          # 1. Rust engine → AnkiRustLib.xcframework
+BACKEND_RS=$(ls -t anki-bridge-rs/target/aarch64-apple-ios/release/build/anki-*/out/backend.rs | head -1)
+python3 scripts/sync-dispatch-constants.py "$BACKEND_RS"
 ./scripts/generate-protos.sh            # 2. Swift protobuf types → Sources/AnkiProto/
 cd AmgiApp && xcodegen generate && cd .. # 3. AmgiApp.xcodeproj
 open AmgiApp/AmgiApp.xcodeproj           # 4. build and run (⌘R)

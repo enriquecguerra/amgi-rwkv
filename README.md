@@ -31,7 +31,27 @@ Swipe right from the left edge to leave a review, or left from the right edge to
 
 ## Build and install
 
-The Build Unsigned IPA workflow packages a personal build for SideStore and encrypts the downloadable artifact to your age public key. Use the local build guide to build from source. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) · [Local build guide](Documentation/BUILDING.md)
+For a personal build, clone this repository with its submodules:
+
+```bash
+git clone --recurse-submodules --branch amgi-ios-personal https://github.com/enriquecguerra/amgi-rwkv.git amgi
+cd amgi
+```
+
+The pinned [JSchoreels/anki Build 118 backend](https://github.com/JSchoreels/anki/releases/tag/26.11b1%2Bfsrs7.build.118) supplies the two model folders under `anki-upstream/qt/aqt/rwkv_inference/`. If you need to fetch the model files separately, use the [November 28 model release](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28):
+
+| Release archive | Destination under `anki-upstream/qt/aqt/rwkv_inference/` |
+| --- | --- |
+| [Small two-head (SM118)](https://github.com/JSchoreels/anki-rwkv/releases/download/rwkv-family-2026-11-28/rwkv-small-two-head.zip) | `sm118/` |
+| [Small Instant-Only (SM113)](https://github.com/JSchoreels/anki-rwkv/releases/download/rwkv-family-2026-11-28/rwkv-small-instant-only.zip) | `sm113/` |
+
+Check the archives against the release’s [SHA256SUMS](https://github.com/JSchoreels/anki-rwkv/releases/download/rwkv-family-2026-11-28/SHA256SUMS). Copy the weights, answer-time files, `architecture.json`, and `manifest.json` into their respective folders.
+
+Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xcode. To create an unsigned IPA for SideStore with GitHub Actions, run **Build Unsigned IPA** and supply your age public key as `ipa_recipient`. Download the encrypted artifact and decrypt it locally with your matching private key. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml)
+
+## Contributing
+
+Send code and documentation changes through pull requests. Keep the model files and IPA artifacts that contain them out of PRs and public releases. Anki’s permission is required before redistributing the weights, including in free apps. The upstream release describes the terms and how to request permission. [Model weight notice](https://github.com/JSchoreels/anki-rwkv/releases/download/rwkv-family-2026-11-28/WEIGHTS-NOTICE.md) · [Anki Support](https://anki.tenderapp.com)
 
 ## Credits and license
 
