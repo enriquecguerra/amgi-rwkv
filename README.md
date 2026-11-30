@@ -1,6 +1,8 @@
-# Amgi RWKV
+<p align="center">
+  <img src="AmgiApp/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" width="112" height="112" alt="Amgi RWKV app icon">
+</p>
 
-> **Fork notice (November 30, 2026).** Amgi RWKV is a modified version of Amgi. The application code is available under AGPL-3.0-or-later. [License](LICENSE)
+<h1 align="center">Amgi RWKV</h1>
 
 Amgi RWKV is an unofficial iOS fork of Amgi, developed for personal research and experimentation with on-device RWKV scheduling. It provides a compact review interface, supports offline study, and can synchronize with compatible self-hosted Anki sync servers.
 
@@ -8,7 +10,18 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
-**Build 26 · 0.1 · iOS 18 or later**
+<p align="center">
+  Amgi RWKV is a modified version of Amgi. The application code is available under AGPL-3.0-or-later. <a href="https://github.com/enriquecguerra/amgi-rwkv/blob/amgi-ios-personal/LICENSE">License</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&amp;logoColor=white" alt="Swift 6.2">
+  <img src="https://img.shields.io/badge/iOS-18%2B-000000?logo=apple&amp;logoColor=white" alt="iOS 18+">
+  <img src="https://img.shields.io/badge/Rust-FFI-DEA584?logo=rust&amp;logoColor=white" alt="Rust FFI">
+  <img src="https://img.shields.io/badge/License-AGPL--3.0--or--later-blue" alt="AGPL-3.0-or-later">
+</p>
+
+**Build 26 · 0.1**
 
 ## Purpose of this fork
 
@@ -63,8 +76,6 @@ Check the archives against the release’s [SHA256SUMS](https://github.com/JScho
 
 Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xcode. To create an unsigned IPA with GitHub Actions, run **Build Unsigned IPA** and supply your age public key as `ipa_recipient`. Download the encrypted artifact and decrypt it locally with your matching private key. Sign and provision the resulting unsigned IPA before installing it on an iOS device. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) · [Apple’s signing and installation guide](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
 
-The workflow archives the iOS app. The build guide covers the separate watchOS target. [watchOS build instructions](Documentation/BUILDING.md#the-watch-app-builds-separately)
-
 ## Contributing
 
 Send code and documentation changes through pull requests. Keep the model files and IPA artifacts that contain them out of PRs and public releases. Anki’s permission is required before redistributing the weights, including in free apps. [Anki Support](https://anki.tenderapp.com)
@@ -75,4 +86,4 @@ Amgi RWKV is based on Ivan Melck’s FSRS-7 / RWKV fork of Vladimir Gusev’s or
 
 Purchasing AnkiMobile, the official iPhone and iPad app, helps fund Anki development and keep AnkiWeb running. [AnkiMobile on the App Store](https://apps.apple.com/app/id373493387)
 
-The application code is licensed under AGPL-3.0. The RWKV model weights are subject to separate terms. [Code license](LICENSE) · [Model weight terms](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28)
+The RWKV model weights are subject to terms separate from the application code license. [Model weight terms](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28)

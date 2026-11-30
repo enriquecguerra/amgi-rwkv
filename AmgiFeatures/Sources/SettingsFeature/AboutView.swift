@@ -26,13 +26,6 @@ struct AboutView: View {
                     systemImage: "number",
                     tone: .info
                 )
-                SettingsSeparator()
-                SettingsValueRow(
-                    title: "Korean origin",
-                    value: "암기 — memorization",
-                    systemImage: "character.book.closed",
-                    tone: .mature
-                )
             }
 
             creditsSection
