@@ -196,6 +196,12 @@ struct OrderSection: View {
                 Text("Random cards").tag(NewCardGatherPriority.randomCards)
                 Text("Descending retrievability (RWKV)").tag(NewCardGatherPriority.descendingRetrievability)
                 Text("Ascending retrievability (RWKV)").tag(NewCardGatherPriority.ascendingRetrievability)
+                if newCardGatherPriority == .noteFieldAscending {
+                    Text("Note field ascending (set on desktop)").tag(NewCardGatherPriority.noteFieldAscending)
+                }
+                if newCardGatherPriority == .noteFieldDescending {
+                    Text("Note field descending (set on desktop)").tag(NewCardGatherPriority.noteFieldDescending)
+                }
             }
             Picker("New card sort order", selection: $newCardSortOrder) {
                 Text("Card template, then gather order").tag(NewCardSortOrder.template)

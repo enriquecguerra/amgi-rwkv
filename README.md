@@ -1,171 +1,42 @@
-<h1 align="center">Amgi RWKV</h1>
+# Amgi RWKV
 
-<p align="center">
-  <em>암기 (amgi) — Korean for "memorization"</em>
-</p>
+Amgi RWKV is an unofficial Amgi fork for iPhone, maintained for personal use. It is tailored to on-device RWKV review scheduling and a compact reviewer. It supports offline study and sync with AnkiWeb or a compatible self-hosted server.
 
-<p align="center">
-  An open-source, offline-first Anki-compatible iOS flashcard client with sync server support.
-</p>
+**Build 26 · 0.1 · iOS 18 or later**
 
-> [!TIP]
-> **Version 0.1 (build 25)**
->
-> This is a personal-use fork of [Ivan-Melck/amgi-fsrs7-rwkv](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv), which builds upon the original [Amgi](https://github.com/antigluten/amgi) iOS client. It retains the upstream FSRS-7 and on-device RWKV scheduling support, with changes tailored to my own study workflow:
->
-> - Redesigned Library and Today screens, with a unified navigation layout, collapsible study decks, and a review progress ring.
-> - Refined review interactions, including edge-swipe navigation, rating feedback, and card rendering adjustments.
-> - Profile renaming without changing sync identity, reorganized settings, and a customized app icon.
-> - Updated [JSchoreels/anki](https://github.com/JSchoreels/anki) backend integration with the Small RWKV model pair (SM92/SM98), corresponding state precision settings, and support for the synced RWKV next-card precomputation preference.
-> - Build 25 moves the card closer to the Dynamic Island when the top bar is hidden, removes the tag filter row from Browse, and offers **Add Note** and **New Deck** in the main **+** menu.
->
-> Select `amgi-ios-personal` when running [Build Unsigned IPA](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) in GitHub Actions. The workflow produces an unsigned IPA for sideloading with SideStore. [Verified Build 25 run](https://github.com/enriquecguerra/amgi-rwkv/actions/runs/46373003242).
+## What this fork is for
 
-> [!NOTE]
-> The `anki-upstream` submodule points to [JSchoreels’ FSRS-7 / RWKV Anki fork](https://github.com/JSchoreels/anki), which supplies the Rust scheduler, same-day learning options, and review fuzz settings.
->
-> - **RWKV runs on device.** `anki-bridge-rs/src/rwkv` ports the desktop's
->   RWKV orchestration (`qt/aqt/rwkv_scheduler.py`) to Rust on top of the
->   fork's own inference and scheduler RPCs: history replay into resident
->   model state (persisted beside the collection), RWKV-Instant queue scores,
->   RWKV-Curve answer intervals and S90s, the same-day review-kind state
->   machine, and undo. The weights are bundled from the submodule. A parity
->   test checks that live answers leave the model exactly where a fresh replay
->   of the resulting history does.
-> - Also ported: RWKV-Instant deck-list counts, RWKV retrievability in the
->   graphs and in `prop:rwkv:r` / `is:rwkv:due` searches and filtered decks,
->   RWKV Card Info (review screen menu), "Reschedule with RWKV-Curve" (deck
->   menu, and all decks in Settings → Review), and the RWKV state precision.
-> - Deck options expose the fork's settings: the Review scheduler / Fallback
->   choice (FSRS-6/7, RWKV-Curve, RWKV-Instant), the active FSRS version's
->   parameters (FSRS-7 by default) and its optimizer options, Dynamic DR,
->   minimum interval, RWKV queue and same-day-repeat options, leech "only if
->   young", same-day reviews vs the review limit, intraday learning order, and
->   the collection-wide load balancer, review fuzz and same-day step options.
-> - `scripts/sync-dispatch-constants.py` regenerates the backend RPC indices
->   after a submodule bump; CI runs it automatically.
-> - Deck option saves keep fork-only preset fields and collection-wide
->   settings (load balancer, learning-queue and fuzz options) intact.
+I use this fork to study on iPhone with the same RWKV models and storage precision as my Windows Anki setup. The usual setup is **RWKV-Instant with RWKV-Curve as the fallback**. Instant helps choose which card to review now, and Curve calculates its next interval and due date.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white" alt="Swift 6.2">
-  <img src="https://img.shields.io/badge/iOS-18%2B-000000?logo=apple&logoColor=white" alt="iOS 18+">
-  <img src="https://img.shields.io/badge/watchOS-11%2B-000000?logo=apple&logoColor=white" alt="watchOS 11+">
-  <img src="https://img.shields.io/badge/Rust-FFI-DEA584?logo=rust&logoColor=white" alt="Rust FFI">
-  <img src="https://img.shields.io/badge/License-AGPL--3.0-blue" alt="AGPL-3.0">
-</p>
+## RWKV and FSRS
 
----
+Build 26 uses [JSchoreels’ Anki Rust backend, Build 118 (`26.11b1+fsrs7`)](https://github.com/JSchoreels/anki/releases/tag/26.11b1%2Bfsrs7.build.118). The same backend includes **FSRS-6 and FSRS-7**, which are available as review schedulers or as due-date fallbacks for Instant.
 
-Amgi wraps the official [ankitects/anki](https://github.com/ankitects/anki) Rust backend via C FFI, giving you a native SwiftUI experience backed by the same battle-tested engine that powers Anki Desktop and AnkiDroid. Sync your decks with any compatible sync server (including self-hosted), study with FSRS scheduling, and keep your review history in perfect sync across all your devices.
+| Bundled configuration | Setting |
+| --- | --- |
+| Model size | Small only |
+| RWKV-Instant | SM113 |
+| RWKV-Curve | SM118 |
+| Default state precision | Compact low-rank, using 6-bit factors for Small |
 
-## Screenshots
+**Deck Options** lets you choose the scheduler and fallback, adjust desired retention and review limits, and tune RWKV queue refresh and same-day repeats. The app reads the synced **Precompute next card** setting from the preset.
 
-<p align="center">
-  <img src="assets/decks.png" width="19%" alt="Library — due-today hero card with streak, and the deck tree with per-state counts" />
-  <img src="assets/study.png" width="19%" alt="Study — today's queue across every deck, with an up-next list" />
-  <img src="assets/review.png" width="19%" alt="Review — a card showing the next interval on every rating button" />
-  <img src="assets/browse.png" width="19%" alt="Browse — Anki search with deck and tag filter chips" />
-  <img src="assets/stats.png" width="19%" alt="Statistics — streak, last-month summary, and the future-due forecast" />
-</p>
+**Settings → Review Behavior → RWKV State** offers Compact low-rank, Compact int4 cards, int8, and f32. Storage precision is local to each device. Build 26 rebuilds the local RWKV state from review history on first use.
 
-<!--
-  Gallery slots. Drop a PNG at the path and add it to the row above.
-  assets/reader.png       — EPUB reader with a dictionary lookup popup
-  assets/themes.png       — Appearance settings / theme picker
-  assets/deck-options.png — Per-deck options with the FSRS simulator
-  assets/widget.png       — Home-screen widget
-  assets/watch.png        — watchOS companion app
--->
+[RWKV model family and weight terms](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28) · [RWKV differences from desktop](Documentation/RWKV_DESKTOP_DIFFERENCES.md)
 
-## Highlights
+## Reviewer and study
 
-- **The real FSRS engine** — scheduling, templates, search and sync are the upstream Rust code, not a reimplementation.
-- **Offline-first** — everything works without a connection; sync when you have one.
-- **Any sync server** — AnkiWeb or self-hosted, with a safe merge when collections diverge.
-- **Built-in EPUB reader** — with offline Yomitan-compatible dictionary lookup, so cards come from what you are reading.
-- **Beyond the phone** — home-screen widgets, an Apple Watch app that runs the engine on-device, and Shortcuts/Siri actions.
-- **Image occlusion, card templates, FSRS simulator** — the power-user surface, not a cut-down mobile client.
+Swipe right from the left edge to leave a review, or left from the right edge to open Review settings. Show or hide the reviewer bars, match them to the card background, and choose whether to display counts, the status bar, or the Show Answer button. Browse shows notes below compact deck filters, and the main **+** menu offers **Add Note** and **New Deck**.
 
-The full list is in **[Documentation/FEATURES.md](Documentation/FEATURES.md)**.
+## Build and install
 
-## Quick start
+The Build Unsigned IPA workflow creates an iPhone IPA for installation with SideStore. Use the local build guide to build from source. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) · [Local build guide](Documentation/BUILDING.md)
 
-Install the toolchain first — Xcode 26, Rust (stable *and* nightly, for the
-watchOS slice), protoc and xcodegen.
-**[Documentation/BUILDING.md](Documentation/BUILDING.md)** has the exact
-commands, plus how to run the tests.
+## Credits and license
 
-```bash
-git clone --recursive https://github.com/enriquecguerra/amgi-rwkv.git amgi
-cd amgi
+Amgi RWKV is based on Ivan Melck’s FSRS-7 / RWKV fork of Vladimir Gusev’s original Amgi. DreamAfar contributed features including image occlusion and template editing. The Anki project developed the original Rust engine, and JSchoreels maintains the engine fork and RWKV models used here. [Ivan Melck’s fork](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv) · [Original Amgi README](https://github.com/antigluten/amgi#readme) · [Anki](https://github.com/ankitects/anki)
 
-./scripts/build-xcframework.sh            # Rust engine → xcframework
-./scripts/generate-protos.sh              # protobuf → Swift types
-cd AmgiApp && xcodegen generate && cd ..  # project is generated, not checked in
-open AmgiApp/AmgiApp.xcodeproj
-```
+Purchasing AnkiMobile, the official iPhone and iPad app, helps fund Anki development and keep AnkiWeb running. [AnkiMobile on the App Store](https://apps.apple.com/app/id373493387)
 
-## Documentation
-
-| Document | What it covers |
-|---|---|
-| [Features](Documentation/FEATURES.md) | Everything the app does today |
-| [Building](Documentation/BUILDING.md) | Requirements, setup, build, tests, the watch target |
-| [Architecture](Documentation/ARCHITECTURE.md) | Layers, package layout, design decisions |
-| [Rust bridge](Documentation/RUST_BRIDGE.md) | The C FFI seam, protobuf dispatch, the build pipeline |
-| [Data flows](Documentation/DATA_FLOWS.md) | Sync, study, browse, stats and widgets, RPC by RPC |
-| [Code style](Documentation/CODE_STYLE.md) | Swift conventions and the module boundaries that matter |
-| [Contributing](CONTRIBUTING.md) | Issues, branches, commits, pull requests |
-| [Changelog](CHANGELOG.md) | What changed in each release |
-
-`AGENTS.md` at the repo root routes a coding agent to a per-package guide
-(`AmgiFeatures/AGENTS.md`, `Sources/AGENTS.md`, …) plus the reference notes in
-`agents/`.
-
-## Architecture in one diagram
-
-```
-SwiftUI feature modules (AmgiFeatures)
-    |
-@DependencyClient structs (AnkiClients)
-    |
-Service facades (AnkiServices)
-    |
-Typed protobuf requests (AnkiProtoBridge)
-    |
-AnkiBackend (Swift wrapper)
-    |
-C FFI (4 functions)
-    |
-Rust dynamic framework (ankitects/anki rslib)
-```
-
-Swift owns the UI. Rust owns everything else — database, sync, FSRS scheduling, card templates, search, import/export, statistics.
-
-## Tech stack
-
-- **UI**: SwiftUI with strict concurrency (Swift 6.2, language mode v6)
-- **Dependency Injection**: [swift-dependencies](https://github.com/pointfreeco/swift-dependencies) (`@DependencyClient` struct-closure pattern)
-- **Backend**: [ankitects/anki](https://github.com/ankitects/anki) Rust crate via C FFI
-- **Serialization**: Protocol Buffers (25 .proto service definitions)
-- **Database**: SQLite (owned by Rust backend)
-- **EPUB**: vendored [EPUBKit](Libraries/EPUBKit) (MIT), with `hoshidicts` for Yomitan dictionaries
-- **Build**: SPM for library and feature modules, xcodegen for the app, widget, and watch targets
-
-## License
-
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** because it incorporates [ankitects/anki](https://github.com/ankitects/anki) (copyright Ankitects Pty Ltd), which is also AGPL-3.0. See [LICENSE](LICENSE) for the full license text.
-
-The AGPL requires that if you distribute this software or run it as a network service, you must make the complete source code available under the same license.
-
-## Contributing
-
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, code style, and the development setup. A list of contributors is maintained in [CONTRIBUTORS.md](CONTRIBUTORS.md).
-
-## Acknowledgments
-
-- **[Damien Elmes](https://github.com/dae)** and the [ankitects/anki](https://github.com/ankitects/anki) contributors for the Rust backend that powers this app
-- **[DreamAfar](https://github.com/DreamAfar)** for the v0.0.3 fork that contributed Image Occlusion, the multi-theme system, the Settings tab, the card template editor, retrievability stats, tag management, the rich note editor, and the GitHub Actions IPA workflow
-- **[AnkiDroid](https://github.com/ankidroid/Anki-Android)** for pioneering the Rust backend bridge pattern on mobile
-- **[Point-Free](https://www.pointfree.co/)** for [swift-dependencies](https://github.com/pointfreeco/swift-dependencies)
+The application code is licensed under AGPL-3.0. The RWKV weights are subject to separate terms. [Code license](LICENSE) · [Model weight terms](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28)

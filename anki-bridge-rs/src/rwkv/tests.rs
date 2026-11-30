@@ -39,13 +39,13 @@ fn model_path() -> Option<String> {
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../anki-upstream/qt/aqt/rwkv_inference/sm92/weights.f32.bin")
+                .join("../anki-upstream/qt/aqt/rwkv_inference/sm118/weights.f32.bin")
         });
     path.exists().then(|| path.to_string_lossy().into_owned())
 }
 
 #[test]
-fn small_pair_uses_sm98_for_instant_and_sm92_for_curve() {
+fn small_pair_uses_sm113_for_instant_and_sm118_for_curve() {
     let Some(fixture) = fixture("small-pair", 4) else {
         return;
     };
@@ -53,7 +53,7 @@ fn small_pair_uses_sm98_for_instant_and_sm92_for_curve() {
     let Some(instant_path) = instant_model_path(curve_path) else {
         return;
     };
-    let precision = StatePrecision::parse("cards_int4_notes_int8").unwrap();
+    let precision = StatePrecision::parse("compact_lowrank").unwrap();
     let mut pair = load_runtime(curve_path, precision).unwrap();
     assert!(pair.is_paired());
     let mut curve = RwkvRuntime::load_with_precision(
@@ -61,7 +61,7 @@ fn small_pair_uses_sm98_for_instant_and_sm92_for_curve() {
         TARGET_RETENTION,
         MAX_INTERVAL_DAYS,
         precision,
-        ModelKind::Sm92,
+        ModelKind::Sm118,
     )
     .unwrap();
     let mut instant = RwkvRuntime::load_with_precision(
@@ -69,10 +69,10 @@ fn small_pair_uses_sm98_for_instant_and_sm92_for_curve() {
         TARGET_RETENTION,
         MAX_INTERVAL_DAYS,
         precision,
-        ModelKind::Sm98,
+        ModelKind::Sm113,
     )
     .unwrap();
-    let params = history_params(&fixture.backend, "cards_int4_notes_int8").unwrap();
+    let params = history_params(&fixture.backend, "compact_lowrank").unwrap();
     let history = history_inputs(&fixture.backend, &params).unwrap();
     let inputs: Vec<_> = history.reviews.iter().map(history_review_input).collect();
     let mut query = inputs.last().unwrap().clone();
@@ -89,11 +89,11 @@ fn small_pair_uses_sm98_for_instant_and_sm92_for_curve() {
         runtime.review(query.clone(), review_state(&state)).unwrap()
     };
     let paired = predict(&mut pair);
-    let sm92 = predict(&mut curve);
-    let sm98 = predict(&mut instant);
-    assert_eq!(paired.retrievability, sm98.retrievability);
-    assert_eq!(paired.intervals, sm92.intervals);
-    assert_eq!(paired.curve_retrievability, sm92.curve_retrievability);
+    let sm118 = predict(&mut curve);
+    let sm113 = predict(&mut instant);
+    assert_eq!(paired.retrievability, sm113.retrievability);
+    assert_eq!(paired.intervals, sm118.intervals);
+    assert_eq!(paired.curve_retrievability, sm118.curve_retrievability);
 }
 
 struct Fixture {

@@ -238,9 +238,13 @@ package struct ReviewSettingsView: View {
                     title: "Storage precision",
                     systemImage: "cpu",
                     tone: .info,
-                    selection: Binding($rwkvStatePrecision)
+                    selection: Binding(
+                        get: { RwkvEnvironment.effectivePrecision(rwkvStatePrecision) },
+                        set: { rwkvStatePrecision = $0 }
+                    )
                 ) {
-                    Text("int4 / int8").tag(RwkvEnvironment.defaultPrecision)
+                    Text("Compact low-rank").tag(RwkvEnvironment.defaultPrecision)
+                    Text("Compact int4 cards").tag("compact_cards_int4")
                     Text("int8").tag("int8")
                     Text("f32").tag("f32")
                 }
@@ -255,7 +259,7 @@ package struct ReviewSettingsView: View {
                 }
                 .disabled(rescheduling)
             }
-            Text("The Windows default stores cards as int4 and notes as int8. Storage precision controls how card and note state is kept in memory and on disk. Lower precision saves memory and can change predictions. Changing it rebuilds model state from review history.")
+            Text("Compact low-rank matches the Windows default for the Small models. Storage precision affects memory, disk use, and predictions. Changing it rebuilds the local model state from review history.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.leading)

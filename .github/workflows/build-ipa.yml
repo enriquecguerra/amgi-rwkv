@@ -63,7 +63,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           # Matches anki-upstream's rust-toolchain.toml (JSchoreels/anki fork).
-          toolchain: "1.97.1"
+          toolchain: "1.99.0"
           targets: aarch64-apple-ios,aarch64-apple-ios-sim
 
       # ── 4.5. Install nightly + rust-src (watchOS build-std) ───────
@@ -86,9 +86,9 @@ jobs:
             amgi/anki-upstream/out
           # Toolchain version is part of the key so a Rust upgrade (1.95 → ...)
           # forces a clean rebuild rather than reusing artifacts from the prior compiler.
-          key: ${{ runner.os }}-${{ runner.arch }}-rust-1.97.1-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-rust-1.99.0-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-rust-1.97.1-
+            ${{ runner.os }}-${{ runner.arch }}-rust-1.99.0-
 
       # ── 6. Install Homebrew dependencies ──────────────────────────
       - name: Install Homebrew dependencies

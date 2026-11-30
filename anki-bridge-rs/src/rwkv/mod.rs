@@ -2671,10 +2671,10 @@ fn now_millis() -> i64 {
 
 fn instant_model_path(curve_path: &Path) -> Option<PathBuf> {
     let folder = curve_path.parent()?;
-    if folder.file_name()? != "sm92" {
+    if folder.file_name()? != "sm118" {
         return None;
     }
-    Some(folder.parent()?.join("sm98").join("weights.f32.bin"))
+    Some(folder.parent()?.join("sm113").join("weights.f32.bin"))
 }
 
 fn load_runtime(curve_path: &Path, precision: StatePrecision) -> Result<RwkvRuntime> {
@@ -2685,8 +2685,8 @@ fn load_runtime(curve_path: &Path, precision: StatePrecision) -> Result<RwkvRunt
             TARGET_RETENTION,
             MAX_INTERVAL_DAYS,
             precision,
-            ModelKind::Sm92,
-            ModelKind::Sm98,
+            ModelKind::Sm118,
+            ModelKind::Sm113,
         )?)
     } else {
         Ok(RwkvRuntime::load_with_precision(

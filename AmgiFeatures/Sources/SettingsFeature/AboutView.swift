@@ -61,6 +61,13 @@ struct AboutView: View {
                     address: "https://www.gnu.org/licenses/agpl-3.0.html",
                     icon: "doc.text"
                 )
+                SettingsSeparator()
+                creditLink(
+                    "Support Anki",
+                    value: "AnkiMobile on the App Store",
+                    address: "https://apps.apple.com/app/id373493387",
+                    icon: "heart"
+                )
             }
             SettingsFootnote("Amgi RWKV is a personal fork of Ivan Melck’s FSRS-7 / RWKV fork of Vladimir Gusev’s Amgi. DreamAfar’s Amgi fork contributed features including image occlusion and template editing.")
             SettingsFootnote("The app uses JSchoreels’ fork of the Anki Rust engine, originally developed by the Anki project.")

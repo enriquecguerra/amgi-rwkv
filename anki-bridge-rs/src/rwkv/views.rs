@@ -391,7 +391,7 @@ impl Engine {
                 self.prepare_from_cache(backend)
             };
         if !ready {
-            set_stats_scores(backend, search, vec![])?;
+            set_stats_scores(backend, search, vec![], false)?;
             // `stopped("warmup_not_ready")`: FAILED for a filtered deck with
             // a backend, otherwise UNAVAILABLE, no warm-up being pending.
             let status = if warm_up_if_needed && active && self.model.is_some() {
@@ -518,7 +518,7 @@ impl Engine {
         }
 
         let scored = entries.len() as u32;
-        set_stats_scores(backend, search, entries.into_values().collect())?;
+        set_stats_scores(backend, search, entries.into_values().collect(), needs.instant_due)?;
         Ok(SearchScoresResponse {
             status: "ready",
             scored,
@@ -898,7 +898,7 @@ pub(super) fn pending_search_scores(
     backend: &Backend,
     search: &str,
 ) -> Result<SearchScoresResponse> {
-    set_stats_scores(backend, search, vec![])?;
+    set_stats_scores(backend, search, vec![], false)?;
     Ok(SearchScoresResponse {
         status: "pending",
         scored: 0,
@@ -909,6 +909,7 @@ fn set_stats_scores(
     backend: &Backend,
     search: &str,
     scores: Vec<pb::rwkv_stats_graph_scores_request::Score>,
+    instant_due: bool,
 ) -> Result<()> {
     Ok(backend.with_col(|col| {
         SchedulerService::set_rwkv_stats_graph_scores(
@@ -916,6 +917,7 @@ fn set_stats_scores(
             pb::RwkvStatsGraphScoresRequest {
                 search: search.to_string(),
                 scores,
+                instant_due,
             },
         )
     })?)

@@ -14,7 +14,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1"
-    CURRENT_PROJECT_VERSION: 25
+    CURRENT_PROJECT_VERSION: 26
     SWIFT_STRICT_CONCURRENCY: complete
     # Must match the SPM packages: NonisolatedNonsendingByDefault changes the
     # mangling of `nonisolated async` function types, so the app target has to
@@ -168,10 +168,10 @@ targets:
         type: folder
       # The Windows fork's Small pair. Preserve the model directories so
       # the runtime can use each checkpoint's companion files.
-      - path: ../anki-upstream/qt/aqt/rwkv_inference/sm92
+      - path: ../anki-upstream/qt/aqt/rwkv_inference/sm118
         type: folder
         buildPhase: resources
-      - path: ../anki-upstream/qt/aqt/rwkv_inference/sm98
+      - path: ../anki-upstream/qt/aqt/rwkv_inference/sm113
         type: folder
         buildPhase: resources
     dependencies:

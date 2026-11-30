@@ -29,6 +29,8 @@ public enum NewCardGatherPriority: Int, Sendable, Hashable, Codable, CaseIterabl
     // RWKV retrievability orders from the JSChoreels/anki fork.
     case descendingRetrievability = 6
     case ascendingRetrievability = 7
+    case noteFieldAscending = 8
+    case noteFieldDescending = 9
 }
 
 public enum NewCardSortOrder: Int, Sendable, Hashable, Codable, CaseIterable {

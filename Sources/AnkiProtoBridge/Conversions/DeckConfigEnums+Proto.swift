@@ -35,32 +35,13 @@ package extension NewCardInsertOrder {
 
 package extension Anki_DeckConfig_DeckConfig.Config.NewCardGatherPriority {
     init(_ mirror: NewCardGatherPriority) {
-        switch mirror {
-        case .deck: self = .deck
-        case .lowestPosition: self = .lowestPosition
-        case .highestPosition: self = .highestPosition
-        case .randomNotes: self = .randomNotes
-        case .randomCards: self = .randomCards
-        case .deckThenRandomNotes: self = .deckThenRandomNotes
-        case .descendingRetrievability: self = .descendingRetrievability
-        case .ascendingRetrievability: self = .ascendingRetrievability
-        }
+        self = Self(rawValue: mirror.rawValue) ?? .UNRECOGNIZED(mirror.rawValue)
     }
 }
 
 package extension NewCardGatherPriority {
     init(_ proto: Anki_DeckConfig_DeckConfig.Config.NewCardGatherPriority) {
-        switch proto {
-        case .deck: self = .deck
-        case .lowestPosition: self = .lowestPosition
-        case .highestPosition: self = .highestPosition
-        case .randomNotes: self = .randomNotes
-        case .randomCards: self = .randomCards
-        case .deckThenRandomNotes: self = .deckThenRandomNotes
-        case .descendingRetrievability: self = .descendingRetrievability
-        case .ascendingRetrievability: self = .ascendingRetrievability
-        case .UNRECOGNIZED: self = .deck
-        }
+        self = Self(rawValue: proto.rawValue) ?? .deck
     }
 }
 

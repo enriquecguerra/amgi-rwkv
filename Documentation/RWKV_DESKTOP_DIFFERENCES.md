@@ -4,6 +4,19 @@ The RWKV code in `anki-bridge-rs/src/rwkv/` ports the desktop fork's
 `qt/aqt/rwkv_scheduler.py` and aims to match it exactly. This file records the
 places where it deliberately does not, and why, so nobody "fixes" them back.
 
+## Build 118 runtime
+
+AMGI Build 26 pins the same Anki backend as Windows Build 118. Its Small pair
+uses SM118 for RWKV-Curve and SM113 for RWKV-Instant. The default precision is
+Compact low-rank, which uses 6-bit factors for this pair. AMGI starts with that
+default in a separate iOS preference and rebuilds model state in a separate
+local cache. Deck presets and the review history remain in the collection
+and sync normally through the configured server.
+
+Verify the next card, answer intervals, and sync behavior on a copy of the
+same collection before switching daily builds. Compare predictions after a
+full state rebuild on both devices.
+
 ## Synced reviews are always replayed
 
 *Decided 2026-10-16.*

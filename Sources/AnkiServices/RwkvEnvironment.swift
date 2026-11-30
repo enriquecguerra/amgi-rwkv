@@ -10,21 +10,31 @@ package import AnkiBackend
 import Foundation
 
 public enum RwkvEnvironment {
-    /// The bundled SM92 Curve checkpoint. The bridge pairs it with SM98
+    /// The bundled SM118 Curve checkpoint. The bridge pairs it with SM113
     /// in the adjacent directory. Previews, tests, and watchOS omit both.
     package static let modelPath: String? = Bundle.main.path(
         forResource: "weights.f32",
         ofType: "bin",
-        inDirectory: "sm92"
+        inDirectory: "sm118"
     )
 
-    /// The Small pair starts with the Windows default on existing installs
-    /// and on new installs. The previous Big model used a separate key.
-    public static let precisionKey = "rwkvSmallStatePrecision"
-    public static let defaultPrecision = "cards_int4_notes_int8"
+    /// Start the Build 118 environment at the desktop's effective precision.
+    /// Build 25 can still read its original rwkvSmallStatePrecision preference.
+    public static let precisionKey = "rwkvBuild118StatePrecision"
+    public static let defaultPrecision = "compact_lowrank"
+
+    /// Match the valid precision choices accepted by the desktop profile.
+    public static func effectivePrecision(_ stored: String?) -> String {
+        switch stored {
+        case "int8": "int8"
+        case "f32": "f32"
+        case "compact_cards_int4": "compact_cards_int4"
+        default: defaultPrecision
+        }
+    }
 
     package static var precision: String {
-        UserDefaults.standard.string(forKey: precisionKey) ?? defaultPrecision
+        effectivePrecision(UserDefaults.standard.string(forKey: precisionKey))
     }
 
     /// The persisted model state lives beside the collection it describes.
@@ -32,7 +42,7 @@ public enum RwkvEnvironment {
         backend.currentCollectionPath.map {
             URL(fileURLWithPath: $0)
                 .deletingLastPathComponent()
-                .appendingPathComponent("rwkv-state-cache", isDirectory: true)
+                .appendingPathComponent("rwkv-state-cache-build118", isDirectory: true)
                 .path
         }
     }
