@@ -1,12 +1,18 @@
 # Amgi RWKV
 
-Amgi RWKV is an unofficial Amgi fork for iPhone, maintained for personal use. It is tailored to on-device RWKV review scheduling and a compact reviewer. It supports offline study and sync with a compatible self-hosted server. AnkiWeb sync may be technically possible through the integration inherited from Amgi. Whether Amgi’s arrangement with AnkiWeb extends to this fork remains unconfirmed. [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
+Amgi RWKV is an unofficial iOS fork of Amgi, developed for personal research and experimentation with on-device RWKV scheduling. It provides a compact review interface, supports offline study, and can synchronize with compatible self-hosted Anki sync servers.
+
+AnkiWeb sync is technically supported through the integration inherited from Amgi. However, it's still unclear whether the arrangement made with AnkiWeb also extends to independently maintained forks, or whether they would need separate approval. Until that's clarified, using a self-hosted sync server is the safer option.
+
+[Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
 **Build 26 · 0.1 · iOS 18 or later**
 
-## What this fork is for
+## Purpose of this fork
 
-I use this fork to study on iPhone with the same RWKV models and storage precision as my Windows Anki setup. I sync the two devices through my own self-hosted Anki sync server. My usual setup is **RWKV-Instant with RWKV-Curve as the fallback**. Instant helps choose which card to review now, and Curve calculates its next interval and due date.
+This fork makes RWKV-based scheduling available on iOS, allowing users to experiment with memory models and evaluate their behavior in everyday study. It uses the same RWKV model family as supported desktop Anki builds, with compatible state precision options and synchronization of review history and deck settings.
+
+RWKV-Instant supports review queue prioritization, while RWKV-Curve estimates forgetting curves and schedules future reviews. They can be used together or configured separately. FSRS-6 and FSRS-7 are also supported as alternative schedulers and fallbacks. The iOS and desktop implementations can produce different results, for example when replaying review history after a sync.
 
 ## RWKV and FSRS
 
@@ -19,7 +25,7 @@ Build 26 uses [JSchoreels’ Anki Rust backend, Build 118 (`26.11b1+fsrs7`)](htt
 | RWKV-Curve | SM118 |
 | Default state precision | Compact low-rank, using 6-bit factors for Small |
 
-**Deck Options** lets you choose the scheduler and fallback, adjust desired retention and review limits, and tune RWKV queue refresh and same-day repeats. The app can read synced preset settings (for example if **Precompute next card** is toggled, etc.).
+**Deck Options** lets you choose the scheduler and fallback, adjust desired retention and review limits, and tune RWKV queue refresh and same-day repeats. Compatible deck preset settings, including supported review queue preferences, are synchronized across devices. AMGI honors the preset’s **Precompute next card** setting. With it turned off, RWKV-Instant refreshes scores after grading and before choosing the next card.
 
 **Settings → Review Behavior → RWKV State** offers Compact low-rank, Compact int4 cards, int8, and f32. Storage precision is local to each device. Build 26 rebuilds the local RWKV state from review history on first use.
 
@@ -27,18 +33,24 @@ Build 26 uses [JSchoreels’ Anki Rust backend, Build 118 (`26.11b1+fsrs7`)](htt
 
 ## Reviewer and study
 
-Swipe right from the left edge to leave a review, or left from the right edge to open Review settings. Show or hide the reviewer bars, match them to the card background, and choose whether to display counts, the status bar, or the Show Answer button. Browse shows notes below compact deck filters, and the main **+** menu offers **Add Note** and **New Deck**.
+Swipe right from the left edge to leave a review. Swipe left from the right edge to open Review settings, where you can show or hide the reviewer bars, match them to the card background, and choose whether to display counts, the status bar, or the Show Answer button.
+
+Browse shows notes below compact deck filters. The main **+** menu offers **Add Note** and **New Deck**.
 
 ## Build and install
 
-For a personal build, clone this repository with its submodules:
+Given the research-use terms of the Anki Revlogs 10K dataset and the uncertainty surrounding the redistribution of models trained on it, this repository does not independently host or redistribute the RWKV model weights. Instead, they are obtained directly from the upstream project through a pinned submodule and bundled at build time for personal use. To avoid publicly distributing IPA files containing the weights, the GitHub Actions workflow encrypts each IPA to the builder’s public key before uploading it.
+
+For further information, see the [dataset license](https://huggingface.co/datasets/open-spaced-repetition/anki-revlogs-10k/resolve/main/LICENSE), the [upstream model weight notice](https://github.com/JSchoreels/anki-rwkv/releases/download/rwkv-family-2026-11-28/WEIGHTS-NOTICE.md), and the [ongoing discussion regarding model redistribution](https://github.com/open-spaced-repetition/srs-benchmark/issues/353).
+
+To build the app for personal use, clone this repository with its submodules:
 
 ```bash
 git clone --recurse-submodules --branch amgi-ios-personal https://github.com/enriquecguerra/amgi-rwkv.git amgi
 cd amgi
 ```
 
-The pinned [JSchoreels/anki Build 118 backend](https://github.com/JSchoreels/anki/releases/tag/26.11b1%2Bfsrs7.build.118) supplies the two model folders under `anki-upstream/qt/aqt/rwkv_inference/`. If you need to fetch the model files separately, use the [November 28 model release](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28):
+The pinned [JSchoreels/anki Build 118 backend](https://github.com/JSchoreels/anki/releases/tag/26.11b1%2Bfsrs7.build.118) supplies the two model folders under `anki-upstream/qt/aqt/rwkv_inference/`. If the model files are missing from the recursive checkout or need to be restored, use the [November 28 model release](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28):
 
 | Release archive | Destination under `anki-upstream/qt/aqt/rwkv_inference/` |
 | --- | --- |
@@ -47,11 +59,13 @@ The pinned [JSchoreels/anki Build 118 backend](https://github.com/JSchoreels/ank
 
 Check the archives against the release’s [SHA256SUMS](https://github.com/JSchoreels/anki-rwkv/releases/download/rwkv-family-2026-11-28/SHA256SUMS). Copy the weights, answer-time files, `architecture.json`, and `manifest.json` into their respective folders.
 
-Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xcode. To create an unsigned IPA with GitHub Actions, run **Build Unsigned IPA** and supply your age public key as `ipa_recipient`. Download the encrypted artifact and decrypt it locally with your matching private key. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml)
+Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xcode. To create an unsigned IPA with GitHub Actions, run **Build Unsigned IPA** and supply your age public key as `ipa_recipient`. Download the encrypted artifact and decrypt it locally with your matching private key. Sign and provision the resulting unsigned IPA before installing it on an iOS device. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) · [Apple’s signing and installation guide](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
+
+The workflow archives the iOS app. The build guide covers the separate watchOS target. [watchOS build instructions](Documentation/BUILDING.md#the-watch-app-builds-separately)
 
 ## Contributing
 
-Send code and documentation changes through pull requests. Keep the model files and IPA artifacts that contain them out of PRs and public releases. Anki’s permission is required before redistributing the weights, including in free apps. The upstream release describes the terms and how to request permission. [Model weight notice](https://github.com/JSchoreels/anki-rwkv/releases/download/rwkv-family-2026-11-28/WEIGHTS-NOTICE.md) · [Anki Support](https://anki.tenderapp.com)
+Send code and documentation changes through pull requests. Keep the model files and IPA artifacts that contain them out of PRs and public releases. Anki’s permission is required before redistributing the weights, including in free apps. [Anki Support](https://anki.tenderapp.com)
 
 ## Credits and license
 
@@ -59,4 +73,4 @@ Amgi RWKV is based on Ivan Melck’s FSRS-7 / RWKV fork of Vladimir Gusev’s or
 
 Purchasing AnkiMobile, the official iPhone and iPad app, helps fund Anki development and keep AnkiWeb running. [AnkiMobile on the App Store](https://apps.apple.com/app/id373493387)
 
-The application code is licensed under AGPL-3.0. The RWKV weights are subject to separate terms. [Code license](LICENSE) · [Model weight terms](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28)
+The application code is licensed under AGPL-3.0. The RWKV model weights are subject to separate terms. [Code license](LICENSE) · [Model weight terms](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28)
