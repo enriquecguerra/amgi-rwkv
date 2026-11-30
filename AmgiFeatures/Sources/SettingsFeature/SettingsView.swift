@@ -14,7 +14,7 @@ import TemplatesFeature
 
 /// Settings, following the `amgi-settings.jsx` screen in the Amgi design
 /// project: native large-title navigation bar, grouped inset panels, tinted glyph
-/// tiles, trailing values, hairline footer.
+/// tiles, and trailing values.
 ///
 /// Row inventory is the app's real screens rather than the mock's — the
 /// mock names four destinations that don't exist (Privacy & Data, a global
@@ -41,7 +41,6 @@ package struct SettingsView: View {
                 studySection
                 maintenanceSection
                 aboutSection
-                footer
             }
             .padding(.bottom, AmgiSpacing.xl)
         }
@@ -190,7 +189,7 @@ package struct SettingsView: View {
             SettingsSectionHeader(title: "About")
             SettingsGroup {
                 SettingsRowLink(
-                    title: "About Amgi",
+                    title: "About Amgi RWKV",
                     systemImage: "info.circle",
                     tone: .accent,
                     detail: appVersion
@@ -199,15 +198,6 @@ package struct SettingsView: View {
                 }
             }
         }
-    }
-
-    private var footer: some View {
-        Text("Amgi · v\(appVersion) · Built with care")
-            .amgiFont(.micro)
-            .foregroundStyle(palette.textTertiary)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.top, 20)
-            .padding(.bottom, AmgiSpacing.sm)
     }
 
     // MARK: - Trailing values

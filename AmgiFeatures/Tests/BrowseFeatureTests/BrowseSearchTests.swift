@@ -55,15 +55,15 @@ struct BrowseSearchTests {
 
     // MARK: searchQuery
 
-    @Test("searchQuery folds text, deck, and tag into one key")
-    func searchQueryFoldsAllFilters() {
+    @Test("searchQuery preserves typed Anki tag search syntax")
+    func searchQueryPreservesAnkiSyntax() {
         let model = BrowseModel()
         #expect(model.searchQuery.isEmpty)
 
         model.searchText = "kanji"
         #expect(model.searchQuery == "kanji")
 
-        model.activeTag = "verb"
+        model.searchText = "tag:\"verb\" kanji"
         #expect(model.searchQuery == "tag:\"verb\" kanji")
     }
 
@@ -226,7 +226,6 @@ struct BrowseSearchTests {
                 return []
             }
             $0.deckClient.fetchAll = { [] }
-            $0.tagClient.getAllTags = { [] }
             $0.notetypesService.getNotetypeNames = { [] }
         } operation: {
             let model = BrowseModel()

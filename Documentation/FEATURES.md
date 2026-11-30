@@ -21,12 +21,15 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 
 ## Notes
 
-- **Browser** — search the whole collection with Anki search syntax, deck filter chips (a top-level deck includes its subdecks), tag chips, sorting, and lazy-loaded results.
+- **Browser** — search the whole collection with Anki search syntax, deck filter chips (a top-level deck includes its subdecks), sorting, and lazy-loaded results.
 - **Editor** — rich field editing with accurate field names pulled from the Rust notetype RPC; multi-select for batch operations.
 - **Tags** — batch tagging from a selection, plus collection-wide tag management.
 - **Duplicates** — find notes that share a first field, which is the question Anki's `dupe:` operator does not answer.
 - **Image occlusion** — create and edit occlusion notes with rectangle, ellipse, polygon, and text masks, with reviewer parity with upstream Anki.
 - **Card templates** — a full template editor with front/back/styling source editing, live preview, validation, and notetype field management.
+
+> **Deferred fix for AMGI Browse on large collections.** Browse could crash on iPhone when selecting the Medicine deck. Build 22 kept note pagination and made tag chips load as they come into view. That change still needs on-device verification.
+> The iPhone follow-up showed note rows pushed below the visible area by the tag filter. The Browse layout now uses a compact deck filter and omits the tag filter row. Verify that notes are visible after selecting Medicine and that search and pagination work on an iPhone with a large collection. Capture a crash report or memory trace if it still fails.
 
 ## Reader
 

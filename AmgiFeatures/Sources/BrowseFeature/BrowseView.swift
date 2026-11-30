@@ -47,7 +47,7 @@ package struct BrowseView: View {
             .searchable(text: $model.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search notes...")
             .searchFocused($searchFocused)
             .task { await model.loadInitial() }
-            // Keyed on the assembled query so text, deck, and tag changes all
+            // Keyed on the assembled query so text and deck changes
             // restart one search — SwiftUI cancels the previous run, which is
             // what debounces the typing and keeps a stale result from landing.
             .task(id: model.searchQuery) { await model.performSearch() }
@@ -268,7 +268,7 @@ package struct BrowseView: View {
 // MARK: - BrowseContent
 
 /// Pure rendering for the Browse screen: the note list (with select-mode,
-/// swipe-to-delete, and paging hooks) plus the deck/tag filter bar. Reads
+/// swipe-to-delete, and paging hooks) plus the deck filter bar. Reads
 /// state from the model and drives mutations through it, but owns no I/O of
 /// its own — so it renders in a `#Preview` from a seeded model.
 struct BrowseContent: View {
@@ -278,17 +278,20 @@ struct BrowseContent: View {
     let onSwipeDelete: (NoteRecord) -> Void
 
     var body: some View {
-        noteList
-            .overlay {
-                if model.notes.isEmpty && !model.isLoading {
-                    emptyState
-                }
+        VStack(spacing: 0) {
+            if !model.allDecks.isEmpty {
+                deckFilterBar
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(.bar)
             }
-            .safeAreaInset(edge: .top) {
-                if !model.allDecks.isEmpty || !model.allTags.isEmpty {
-                    filterBar
+
+            noteList
+                .overlay {
+                    if model.notes.isEmpty && !model.isLoading {
+                        emptyState
+                    }
                 }
-            }
+        }
     }
 
     @ViewBuilder
@@ -307,7 +310,7 @@ struct BrowseContent: View {
             ContentUnavailableView(
                 "Browse Notes",
                 systemImage: "magnifyingglass",
-                description: Text("Search by content, tags, or filter by deck.")
+                description: Text("Search by content or filter by deck.")
             )
         } else {
             ContentUnavailableView.search(text: model.searchText)
@@ -398,35 +401,6 @@ struct BrowseContent: View {
     }
 
     // MARK: - Filter Bar
-
-    private var filterBar: some View {
-        VStack(spacing: 0) {
-            if !model.allDecks.isEmpty {
-                deckFilterBar
-            }
-            if !model.allTags.isEmpty {
-                tagChipRow
-            }
-        }
-        .background(.bar)
-    }
-
-    private var tagChipRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 8) {
-                chipButton(label: "All", isSelected: model.activeTag == nil) {
-                    model.activeTag = nil
-                }
-                ForEach(model.allTags, id: \.self) { tag in
-                    chipButton(label: tag, isSelected: model.activeTag == tag) {
-                        model.activeTag = (model.activeTag == tag) ? nil : tag
-                    }
-                }
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-        }
-    }
 
     private var deckFilterBar: some View {
         VStack(spacing: 0) {
@@ -583,7 +557,6 @@ struct NoteRowView: View {
     ]
     model.hasMorePages = false
     model.notetypeNames = [NotetypeID(1): "Basic", NotetypeID(2): "Cloze"]
-    model.allTags = ["vocab", "grammar", "marked"]
     return NavigationStack {
         BrowseContent(
             model: model,

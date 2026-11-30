@@ -40,8 +40,6 @@ final class BrowseModel {
     /// failed" rather than "no results".
     private(set) var searchFailed = false
     var hasMorePages = true
-    var allTags: [String] = []
-    var activeTag: String?
     var sortOrder: BrowseSortOrder = .dateDesc {
         didSet { resort() }
     }
@@ -65,7 +63,6 @@ final class BrowseModel {
     @ObservationIgnored @Dependency(\.notesService) private var notesService
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.cardClient) private var cardClient
-    @ObservationIgnored @Dependency(\.tagClient) private var tagClient
     @ObservationIgnored @Dependency(\.notetypesService) private var notetypesService
 
     // MARK: - Derived
@@ -109,7 +106,6 @@ final class BrowseModel {
     /// first load — searching here too would issue the same query twice.
     func loadInitial() async {
         await loadDecks()
-        allTags = Array(Set((try? await tagClient.getAllTags()) ?? [])).sorted()
         let notetypes = notetypesService
         if let pairs = try? await backendOffload({ try notetypes.getNotetypeNames() }) {
             notetypeNames = Dictionary(pairs.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
@@ -285,9 +281,6 @@ final class BrowseModel {
         var parts: [String] = []
         if let deck = activeDeck {
             parts.append(DeckSearch.term(deck.name))
-        }
-        if let tag = activeTag {
-            parts.append("tag:\"\(tag)\"")
         }
         let trimmed = searchText.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty {

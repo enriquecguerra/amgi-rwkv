@@ -8,7 +8,13 @@ package struct CollectionToolbar: ViewModifier {
     private let onSync: () -> Void
     private let onImport: () -> Void
 
-    @State private var showCreateSheet = false
+    private enum CreateItem: String, Identifiable {
+        case note, deck
+
+        var id: String { rawValue }
+    }
+
+    @State private var createItem: CreateItem?
     @State private var showBrowse = false
     @State private var accounts = AccountStore.shared
     @Shared(.appStorage(AppearancePreferences.Keys.showProfileInToolbar))
@@ -32,9 +38,14 @@ package struct CollectionToolbar: ViewModifier {
                 BrowseView()
             }
             #endif
-            .sheet(isPresented: $showCreateSheet) {
-                CreateDeckSheet {
-                    showCreateSheet = false
+            .sheet(item: $createItem) { item in
+                switch item {
+                case .note:
+                    AddNoteView {}
+                case .deck:
+                    CreateDeckSheet {
+                        createItem = nil
+                    }
                 }
             }
     }
@@ -51,10 +62,17 @@ package struct CollectionToolbar: ViewModifier {
                 .keyboardShortcut("r", modifiers: .command)
         }
         ToolbarItem(placement: .primaryAction) {
-            Button("New Deck", systemImage: "plus") {
-                showCreateSheet = true
+            Menu {
+                Button("Add Note", systemImage: "square.and.pencil") {
+                    createItem = .note
+                }
+                Button("New Deck", systemImage: "rectangle.stack.badge.plus") {
+                    createItem = .deck
+                }
+                .keyboardShortcut("n", modifiers: .command)
+            } label: {
+                Label("Add", systemImage: "plus")
             }
-            .keyboardShortcut("n", modifiers: .command)
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
