@@ -1,14 +1,11 @@
 <p align="center">
-  <img src="AmgiApp/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" width="112" height="112" alt="Amgi RWKV app icon">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Documentation/amgi-rwkv-logo-dark.png">
+    <img src="Documentation/amgi-rwkv-logo-light.png" width="80" alt="Amgi RWKV logo">
+  </picture>
 </p>
 
 <h1 align="center">Amgi RWKV</h1>
-
-Amgi RWKV is an unofficial iOS fork of Amgi, developed for personal research and experimentation with on-device RWKV scheduling. It provides a compact review interface, supports offline study, and can synchronize with compatible self-hosted Anki sync servers.
-
-AnkiWeb sync is technically supported through the integration inherited from Amgi. However, it's still unclear whether the arrangement made with AnkiWeb also extends to independently maintained forks, or whether they would need separate approval. Until that's clarified, using a self-hosted sync server is the safer option.
-
-[Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
 <p align="center">
   Amgi RWKV is a modified version of Amgi. The application code is available under AGPL-3.0-or-later. <a href="https://github.com/enriquecguerra/amgi-rwkv/blob/amgi-ios-personal/LICENSE">License</a>
@@ -20,6 +17,14 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
   <img src="https://img.shields.io/badge/Rust-FFI-DEA584?logo=rust&amp;logoColor=white" alt="Rust FFI">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--or--later-blue" alt="AGPL-3.0-or-later">
 </p>
+
+---
+
+Amgi RWKV is an unofficial iOS fork of Amgi, developed for personal research and experimentation with on-device RWKV scheduling. It provides a compact review interface, supports offline study, and can synchronize with compatible self-hosted Anki sync servers.
+
+AnkiWeb sync is technically supported through the integration inherited from Amgi. However, it's still unclear whether the arrangement made with AnkiWeb also extends to independently maintained forks, or whether they would need separate approval. Until that's clarified, using a self-hosted sync server is the safer option.
+
+[Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
 **Build 26 · 0.1**
 
