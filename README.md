@@ -8,7 +8,7 @@
 <h1 align="center">Amgi RWKV</h1>
 
 <p align="center">
-  Amgi RWKV is a modified version of Amgi. The application code is available under AGPL-3.0-or-later. <a href="https://github.com/enriquecguerra/amgi-rwkv/blob/amgi-ios-personal/LICENSE">License</a>
+  Amgi RWKV is a modified version of Amgi. The application code is available under AGPL-3.0-or-later. <a href="https://github.com/enriquecguerra/amgi-rwkv/blob/amgi-rwkv/LICENSE">License</a>
 </p>
 
 <p align="center">
@@ -66,7 +66,7 @@ For further information, see the [dataset license](https://huggingface.co/datase
 To build the app for personal use, clone this repository with its submodules:
 
 ```bash
-git clone --recurse-submodules --branch amgi-ios-personal https://github.com/enriquecguerra/amgi-rwkv.git amgi
+git clone --recurse-submodules --branch amgi-rwkv https://github.com/enriquecguerra/amgi-rwkv.git amgi
 cd amgi
 ```
 

@@ -17,7 +17,7 @@ See [README](../README.md) for an overview of the app.
 ## Setup
 
 ```bash
-git clone --recurse-submodules --branch amgi-ios-personal https://github.com/enriquecguerra/amgi-rwkv.git amgi
+git clone --recurse-submodules --branch amgi-rwkv https://github.com/enriquecguerra/amgi-rwkv.git amgi
 cd amgi
 ```
 
