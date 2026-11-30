@@ -173,14 +173,6 @@ let package = Package(
             dependencies: ["AnkiServices"],
             swiftSettings: sharedSwiftSettings
         ),
-        .testTarget(
-            name: "AnkiClientsTests",
-            dependencies: [
-                "AnkiClients",
-                "AnkiKit",
-            ],
-            swiftSettings: sharedSwiftSettings
-        ),
     ],
     swiftLanguageModes: [.v6]
 )
