@@ -1,12 +1,12 @@
 # Amgi RWKV
 
-Amgi RWKV is an unofficial Amgi fork for iPhone, maintained for personal use. It is tailored to on-device RWKV review scheduling and a compact reviewer. It supports offline study and sync with AnkiWeb or a compatible self-hosted server.
+Amgi RWKV is an unofficial Amgi fork for iPhone, maintained for personal use. It is tailored to on-device RWKV review scheduling and a compact reviewer. It supports offline study and sync with a compatible self-hosted server. AnkiWeb sync may be technically possible through the integration inherited from Amgi. Whether Amgi’s arrangement with AnkiWeb extends to this fork remains unconfirmed. [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
 **Build 26 · 0.1 · iOS 18 or later**
 
 ## What this fork is for
 
-I use this fork to study on iPhone with the same RWKV models and storage precision as my Windows Anki setup. The usual setup is **RWKV-Instant with RWKV-Curve as the fallback**. Instant helps choose which card to review now, and Curve calculates its next interval and due date.
+I use this fork to study on iPhone with the same RWKV models and storage precision as my Windows Anki setup. I sync the two devices through my own self-hosted Anki sync server. My usual setup is **RWKV-Instant with RWKV-Curve as the fallback**. Instant helps choose which card to review now, and Curve calculates its next interval and due date.
 
 ## RWKV and FSRS
 
