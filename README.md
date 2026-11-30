@@ -1,4 +1,4 @@
-<h1 align="center">Amgi</h1>
+<h1 align="center">Amgi RWKV</h1>
 
 <p align="center">
   <em>암기 (amgi) — Korean for "memorization"</em>
@@ -9,7 +9,7 @@
 </p>
 
 > [!TIP]
-> **Personal fork — amgi-rwkv**
+> **Version 0.1 (build 25)**
 >
 > This is a personal-use fork of [Ivan-Melck/amgi-fsrs7-rwkv](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv), which builds upon the original [Amgi](https://github.com/antigluten/amgi) iOS client. It retains the upstream FSRS-7 and on-device RWKV scheduling support, with changes tailored to my own study workflow:
 >
@@ -17,15 +17,12 @@
 > - Refined review interactions, including edge-swipe navigation, rating feedback, and card rendering adjustments.
 > - Profile renaming without changing sync identity, reorganized settings, and a customized app icon.
 > - Updated [JSchoreels/anki](https://github.com/JSchoreels/anki) backend integration with the Small RWKV model pair (SM92/SM98), corresponding state precision settings, and support for the synced RWKV next-card precomputation preference.
-> - Manual unsigned IPA builds through GitHub Actions, with support for alternative macOS runners and a device-only build path.
+> - Build 25 moves the card closer to the Dynamic Island when the top bar is hidden, removes the tag filter row from Browse, and offers **Add Note** and **New Deck** in the main **+** menu.
 >
-> The personal version lives on the `amgi-ios-personal` branch. To build this version, use that branch and its **Build Unsigned IPA** workflow via **Run workflow** in the Actions tab. The build instructions and project descriptions below are retained from upstream and may differ from this fork's current configuration.
+> Select `amgi-ios-personal` when running [Build Unsigned IPA](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) in GitHub Actions. The workflow produces an unsigned IPA for sideloading with SideStore. [Verified Build 25 run](https://github.com/enriquecguerra/amgi-rwkv/actions/runs/46373003242).
 
 > [!NOTE]
-> **This fork builds Amgi against the [FSRS7/RWKV Anki fork](https://github.com/Ivan-Melck/anki)**
-> (JSchoreels/anki) instead of official Anki. The `anki-upstream` submodule
-> points at that fork, so the app runs its Rust scheduler (FSRS-7, same-day
-> learning options, review fuzz settings).
+> The `anki-upstream` submodule points to [JSchoreels’ FSRS-7 / RWKV Anki fork](https://github.com/JSchoreels/anki), which supplies the Rust scheduler, same-day learning options, and review fuzz settings.
 >
 > - **RWKV runs on device.** `anki-bridge-rs/src/rwkv` ports the desktop's
 >   RWKV orchestration (`qt/aqt/rwkv_scheduler.py`) to Rust on top of the
@@ -49,8 +46,6 @@
 >   after a submodule bump; CI runs it automatically.
 > - Deck option saves keep fork-only preset fields and collection-wide
 >   settings (load balancer, learning-queue and fuzz options) intact.
-> - Unsigned IPAs are built by the "Build Unsigned IPA" workflow on every push
->   to `main`; download one from the run's artifacts and sideload it.
 
 <p align="center">
   <img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white" alt="Swift 6.2">
@@ -102,7 +97,7 @@ watchOS slice), protoc and xcodegen.
 commands, plus how to run the tests.
 
 ```bash
-git clone --recursive https://github.com/antigluten/amgi.git
+git clone --recursive https://github.com/enriquecguerra/amgi-rwkv.git amgi
 cd amgi
 
 ./scripts/build-xcframework.sh            # Rust engine → xcframework
