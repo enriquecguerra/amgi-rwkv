@@ -1,5 +1,7 @@
 # Amgi RWKV
 
+> **Fork notice (November 30, 2026).** Amgi RWKV is a modified version of Amgi maintained by Enrique Guerra. The application code is available under AGPL-3.0-or-later. [License](LICENSE)
+
 Amgi RWKV is an unofficial iOS fork of Amgi, developed for personal research and experimentation with on-device RWKV scheduling. It provides a compact review interface, supports offline study, and can synchronize with compatible self-hosted Anki sync servers.
 
 AnkiWeb sync is technically supported through the integration inherited from Amgi. However, it's still unclear whether the arrangement made with AnkiWeb also extends to independently maintained forks, or whether they would need separate approval. Until that's clarified, using a self-hosted sync server is the safer option.
