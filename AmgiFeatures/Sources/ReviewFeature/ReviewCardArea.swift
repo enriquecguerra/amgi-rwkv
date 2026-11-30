@@ -37,6 +37,7 @@ struct ReviewCardArea: View {
     let showRevealButton: Bool
     let showRatingBar: Bool
     let showGradeFeedback: Bool
+    let compactTopInset: Bool
     let cardBackground: Color
     let bottomBackground: Color
     let lookupHighlight: LookupHighlight
@@ -223,7 +224,8 @@ struct ReviewCardArea: View {
                 NativeCardView(
                     content: isBack ? back : front,
                     isAnswerSide: isBack,
-                    mediaFolder: mediaFolder
+                    mediaFolder: mediaFolder,
+                    compactTopInset: compactTopInset
                 )
                 .contentShape(Rectangle())
                 .simultaneousGesture(

@@ -86,9 +86,10 @@ struct ReviewContent: View {
 
     private var reviewerSurface: some View {
         VStack(spacing: 0) {
-            // Keep a small inset below the safe area when the entire bar is hidden.
-            reviewerBar
-                .frame(height: topBarHidden ? 24 : visibleTopBarHeight)
+            if !topBarHidden {
+                reviewerBar
+                    .frame(height: visibleTopBarHeight)
+            }
 
             if let startError = session.startError {
                 ReviewStartFailureView(message: startError) { session.start() }
@@ -104,6 +105,7 @@ struct ReviewContent: View {
                     showRevealButton: showRevealButton && !bottomBarHidden,
                     showRatingBar: !bottomBarHidden,
                     showGradeFeedback: showFeedbackTicks,
+                    compactTopInset: topBarHidden,
                     cardBackground: cardBackground,
                     bottomBackground: bottomBackground,
                     lookupHighlight: lookupHighlight,
@@ -300,7 +302,7 @@ struct ReviewContent: View {
 
     private var reviewerBar: some View {
         ZStack {
-            if !topBarHidden && !hideReviewerTopControls {
+            if !hideReviewerTopControls {
                 HStack(spacing: 16) {
                     ReviewUndoButton(session: session, shortcutEnabled: keyboardActive)
                     ReviewRedoButton(session: session, shortcutEnabled: keyboardActive)

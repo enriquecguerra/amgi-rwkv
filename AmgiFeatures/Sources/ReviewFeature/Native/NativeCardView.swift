@@ -19,6 +19,7 @@ struct NativeCardView: View {
     let content: NativeCardContent
     let isAnswerSide: Bool
     let mediaFolder: URL?
+    var compactTopInset = false
 
     @Environment(\.palette) private var palette
 
@@ -31,7 +32,7 @@ struct NativeCardView: View {
             AmgiCard(
                 background: .surface,
                 cornerRadius: AmgiRadius.card,
-                contentInsets: EdgeInsets(top: 40, leading: 24, bottom: 40, trailing: 24)
+                contentInsets: EdgeInsets(top: compactTopInset ? 12 : 40, leading: 24, bottom: 40, trailing: 24)
             ) {
                 VStack(spacing: AmgiSpacing.lg) {
                     ForEach(Array(content.blocks.enumerated()), id: \.offset) { index, block in
