@@ -25,7 +25,6 @@ public struct StudyLandingContent: View {
     let onBeginSession: () -> Void
     let onSelectDeck: (Int64) -> Void
     let onRefresh: () async -> Void
-    let heading: String?
 
     @Environment(\.palette) private var palette
     @SwiftUI.State private var expandedDeckIDs: Set<Int64> = []
@@ -35,14 +34,12 @@ public struct StudyLandingContent: View {
         state: State,
         onBeginSession: @escaping () -> Void,
         onSelectDeck: @escaping (Int64) -> Void,
-        onRefresh: @escaping () async -> Void,
-        heading: String? = nil
+        onRefresh: @escaping () async -> Void
     ) {
         self.state = state
         self.onBeginSession = onBeginSession
         self.onSelectDeck = onSelectDeck
         self.onRefresh = onRefresh
-        self.heading = heading
     }
 
     public var body: some View {
@@ -81,14 +78,6 @@ public struct StudyLandingContent: View {
     ) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if let heading {
-                    Text(heading)
-                        .amgiFont(size: 34, weight: .bold, relativeTo: .largeTitle)
-                        .foregroundStyle(palette.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                        .padding(.top, AmgiSpacing.sm)
-                }
-
                 Text(summary.subtitleLabel)
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)

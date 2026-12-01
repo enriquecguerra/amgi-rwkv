@@ -36,6 +36,7 @@ struct ReviewCardArea: View {
     let showRatingBar: Bool
     let showGradeFeedback: Bool
     let compactTopInset: Bool
+    let landscape: Bool
     let cardBackground: Color
     let bottomBackground: Color
     let shortcutsEnabled: Bool
@@ -209,8 +210,35 @@ struct ReviewCardArea: View {
         return String(repeating: "0", count: max(0, 4 - digits.count)) + digits
     }
 
-    @ViewBuilder
     private func cardSurface(isBack: Bool) -> some View {
+        GeometryReader { geometry in
+            let gutter = landscape ? geometry.size.width / 4 : 0
+            cardSurfaceContent(isBack: isBack)
+                .padding(.horizontal, gutter)
+                .overlay(alignment: .leading) {
+                    if landscape { tapGutter(width: gutter, fraction: 0, isBack: isBack) }
+                }
+                .overlay(alignment: .trailing) {
+                    if landscape { tapGutter(width: gutter, fraction: 0.75, isBack: isBack) }
+                }
+        }
+    }
+
+    private func tapGutter(width: CGFloat, fraction: CGFloat, isBack: Bool) -> some View {
+        let cardID = session.currentCardId
+        return Color.clear
+            .frame(width: width)
+            .contentShape(Rectangle())
+            .onTapGesture { handleCardTap(fraction, cardID: cardID, isBack: isBack) }
+            .accessibilityHidden(true)
+    }
+
+    private func tapFraction(_ fraction: CGFloat) -> CGFloat {
+        landscape ? 0.25 + 0.5 * fraction : fraction
+    }
+
+    @ViewBuilder
+    private func cardSurfaceContent(isBack: Bool) -> some View {
         let cardID = session.currentCardId
         switch session.resolvedMode {
         case .native(let front, let back):
@@ -225,7 +253,7 @@ struct ReviewCardArea: View {
                 .simultaneousGesture(
                     SpatialTapGesture().onEnded { tap in
                         guard geometry.size.width > 0 else { return }
-                        handleCardTap(tap.location.x / geometry.size.width, cardID: cardID, isBack: isBack)
+                        handleCardTap(tapFraction(tap.location.x / geometry.size.width), cardID: cardID, isBack: isBack)
                     }
                 )
             }
@@ -248,10 +276,10 @@ struct ReviewCardArea: View {
                     onShowAnswerRequested: { session.revealAnswer() },
                     reviewCardID: cardID?.rawValue,
                     onReviewTap: { fraction in
-                        handleCardTap(fraction, cardID: cardID, isBack: isBack)
+                        handleCardTap(tapFraction(fraction), cardID: cardID, isBack: isBack)
                     }
                 )
-                .padding(.horizontal, 8)
+                .padding(.horizontal, landscape ? 0 : 8)
             }
         }
     }

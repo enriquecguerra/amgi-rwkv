@@ -13,8 +13,6 @@ import Dependencies
 
 package struct StudyLandingView: View {
     /// Called when the user taps a deck row or "Begin Session".
-    /// Sets `pendingReviewDeckId` on RootView to trigger the
-    /// existing fullscreen cover.
     let onSelectDeck: (DeckID) -> Void
 
     package init(onSelectDeck: @escaping (DeckID) -> Void) {
@@ -29,10 +27,9 @@ package struct StudyLandingView: View {
             state: model.contentState,
             onBeginSession: beginSession,
             onSelectDeck: { id in onSelectDeck(DeckID(id)) },
-            onRefresh: { await model.load() },
-            heading: "Today"
+            onRefresh: { await model.load() }
         )
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Today")
         // Keyed on the store's generation: any Invalidation re-runs the
         // load; `.task` cancels itself on disappear.
         .task(id: store.generation) { await model.load() }

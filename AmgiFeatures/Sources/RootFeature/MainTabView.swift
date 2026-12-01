@@ -13,7 +13,6 @@ import SettingsFeature
 import StatsFeature
 import SwiftUI
 import SyncFeature
-import Theme
 
 /// Root tab bar. Pure layout: each tab wraps a feature view in a
 /// `NavigationStack`. `refreshID` (bumped by the host after sync / import /
@@ -34,7 +33,6 @@ struct MainTabView: View {
     @State private var selection: MainTab = .today
     @State private var activeReviewDeckId: DeckID?
     @State private var reviewExitProgress: CGFloat = 0
-    @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -68,6 +66,13 @@ struct MainTabView: View {
                 reviewerOverlay(deckId: deckId)
             }
         }
+        #if canImport(UIKit)
+        .background {
+            ReviewerOrientationBridge(isReviewing: activeReviewDeckId != nil)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        #endif
         .environment(\.reviewerSettingsContent, { AnyView(ReviewSettingsView()) })
         .onChange(of: requestedReviewDeckId, initial: true) { _, deckId in
             guard let deckId else { return }
@@ -95,14 +100,8 @@ struct MainTabView: View {
                 .allowsHitTesting(false)
             ReviewView(deckId: deckId, onExitPan: updateReviewerExit, onDismiss: closeReviewer)
                 .id(deckId)
-                .background(palette.background.ignoresSafeArea(.container))
-                .mask {
-                    RoundedRectangle(cornerRadius: reduceMotion ? 0 : min(28, progress * 110))
-                        .ignoresSafeArea(.container)
-                }
-                .scaleEffect(reduceMotion ? 1 : 1 - progress * 0.025, anchor: .leading)
                 .shadow(color: .black.opacity(reduceMotion ? 0 : Double(progress) * 0.36), radius: 18, x: -5)
-                .offset(x: reviewExitProgress * geometry.size.width)
+                .offset(x: reviewExitProgress * (geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing))
         }
         .transition(.asymmetric(insertion: reduceMotion ? .opacity : .move(edge: .trailing), removal: .identity))
         .zIndex(1)

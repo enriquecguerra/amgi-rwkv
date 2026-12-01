@@ -234,20 +234,23 @@ package struct ReviewSettingsView: View {
         Group {
             SettingsSectionHeader(title: "RWKV State")
             SettingsGroup {
-                SettingsPickerRow(
+                SettingsMenuRow(
                     title: "Storage precision",
                     systemImage: "cpu",
                     tone: .info,
                     selection: Binding(
                         get: { RwkvEnvironment.effectivePrecision(rwkvStatePrecision) },
                         set: { rwkvStatePrecision = $0 }
-                    )
-                ) {
-                    Text("Compact low-rank").tag(RwkvEnvironment.defaultPrecision)
-                    Text("Compact int4 cards").tag("compact_cards_int4")
-                    Text("int8").tag("int8")
-                    Text("f32").tag("f32")
-                }
+                    ),
+                    choices: [RwkvEnvironment.defaultPrecision, "compact_cards_int4", "int8", "f32"],
+                    optionTitle: { precision in
+                        switch precision {
+                        case RwkvEnvironment.defaultPrecision: "Compact low-rank"
+                        case "compact_cards_int4": "Compact int4 cards"
+                        default: precision
+                        }
+                    }
+                )
                 SettingsSeparator()
                 SettingsButtonRow(
                     title: "Reschedule All Decks with RWKV-Curve",

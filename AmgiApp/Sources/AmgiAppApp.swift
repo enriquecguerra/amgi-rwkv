@@ -7,6 +7,7 @@
 
 import AppIntents
 import SwiftUI
+import UIKit
 import RootFeature
 
 /// The iOS app target holds only `@main` and the `AppShortcutsProvider`
@@ -16,10 +17,21 @@ import RootFeature
 /// every other feature module drop from `public` to `package`.
 @main
 struct AnkiAppApp: App {
+    @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientationDelegate
+
     init() {
         AmgiRoot.bootstrap()
         // Refreshes the deck list Siri offers for "Study <deck> in Amgi".
         AmgiShortcuts.updateAppShortcutParameters()
     }
     var body: some Scene { WindowGroup { RootView() } }
+}
+
+private final class OrientationDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        ReviewerOrientationPolicy.supportedOrientations(in: window)
+    }
 }

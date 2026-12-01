@@ -117,6 +117,69 @@ struct SettingsPickerRow<Value: Hashable, Options: View>: View {
     }
 }
 
+/// A menu with an explicit value label, so long values can wrap without clipping.
+struct SettingsMenuRow<Value: Hashable>: View {
+    @Environment(\.palette) private var palette
+
+    let title: String
+    let systemImage: String
+    let tone: SettingsTone
+    @Binding var selection: Value
+    let choices: [Value]
+    let optionTitle: (Value) -> String
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: $selection) {
+                ForEach(choices, id: \.self) { choice in
+                    Text(optionTitle(choice)).tag(choice)
+                }
+            }
+        } label: {
+            HStack(spacing: AmgiSpacing.md) {
+                SettingsIconTile(systemImage: systemImage, tone: tone)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AmgiSpacing.sm) {
+                        titleLabel.fixedSize()
+                        Spacer(minLength: AmgiSpacing.sm)
+                        valueLabel.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+                        titleLabel
+                        valueLabel
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, AmgiSpacing.lg)
+            .padding(.vertical, AmgiSpacing.md)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(optionTitle(selection))
+    }
+
+    private var titleLabel: some View {
+        Text(title)
+            .amgiFont(.body)
+            .foregroundStyle(palette.textPrimary)
+    }
+
+    private var valueLabel: some View {
+        HStack(spacing: AmgiSpacing.xs) {
+            Text(optionTitle(selection))
+                .amgiFont(.body)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.caption)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(palette.textSecondary)
+    }
+}
+
 /// A row that performs an action rather than navigating. `tone` tints the
 /// tile; `isDestructive` also tints the title, so the warning doesn't rest
 /// on colour in the icon alone.

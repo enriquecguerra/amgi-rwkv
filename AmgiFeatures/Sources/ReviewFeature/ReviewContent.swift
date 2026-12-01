@@ -44,6 +44,8 @@ struct ReviewContent: View {
 
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.reviewerSettingsContent) private var reviewerSettingsContent
     @State private var cardActions = CardContextMenuModel()
     @State private var confirmDeleteNote = false
@@ -79,10 +81,10 @@ struct ReviewContent: View {
 
     var body: some View { reviewPresentations }
 
-    private var reviewerSurface: some View {
+    private func reviewerSurface(landscape: Bool) -> some View {
         VStack(spacing: 0) {
             if !topBarHidden {
-                reviewerBar
+                reviewerBar(landscape: landscape)
                     .frame(height: visibleTopBarHeight)
             }
 
@@ -100,6 +102,7 @@ struct ReviewContent: View {
                     showRatingBar: !bottomBarHidden,
                     showGradeFeedback: showFeedbackTicks,
                     compactTopInset: topBarHidden,
+                    landscape: landscape,
                     cardBackground: cardBackground,
                     bottomBackground: bottomBackground,
                     shortcutsEnabled: keyboardActive
@@ -107,10 +110,18 @@ struct ReviewContent: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(cardBackground.ignoresSafeArea(.container))
+        .overlay(alignment: .topLeading) {
+            if landscape && (topBarHidden || hideReviewerTopControls) {
+                landscapeNavigation
+                    .padding(6)
+                    .background(palette.surfaceElevated, in: Capsule())
+                    .padding(.leading, 8)
+                    .padding(.top, 4)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if session.currentCardId != nil {
-                cardActionsOverlay
+                cardActionsOverlay(alwaysShowMenu: landscape)
             }
         }
         .task(id: showHiddenMenu && !hiddenMenuPresented) {
@@ -133,46 +144,41 @@ struct ReviewContent: View {
         .reviewHaptics(session: session)
     }
 
-    private var reviewerPages: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            ZStack(alignment: .leading) {
-                reviewerSurface
-                    .offset(x: -settingsProgress * width)
-                    .allowsHitTesting(settingsProgress == 0 && !showReviewSettings)
-                    .accessibilityHidden(showReviewSettings)
-                if let reviewerSettingsContent {
-                    NavigationStack {
-                        reviewerSettingsContent()
-                            #if canImport(UIKit)
-                            .toolbar(.visible, for: .navigationBar)
-                            #endif
-                            .toolbar {
-                                ToolbarItem(placement: .topBarLeading) {
-                                    Button("Back", systemImage: "chevron.backward") {
-                                        settleSettingsPage(at: 0)
-                                    }
-                                    .labelStyle(.iconOnly)
-                                }
-                            }
+    private func reviewerPages(_ geometry: GeometryProxy, landscape: Bool) -> some View {
+        let width = geometry.size.width + (landscape ? geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing : 0)
+        return ZStack(alignment: .leading) {
+            reviewerSurface(landscape: landscape)
+                .background {
+                    // Keep the safe-area fills attached to the moving page.
+                    VStack(spacing: 0) {
+                        topBackground.frame(height: geometry.safeAreaInsets.top)
+                        cardBackground
+                        bottomBackground.frame(height: geometry.safeAreaInsets.bottom)
                     }
-                    .background(palette.background)
-                    .offset(x: (1 - settingsProgress) * width)
-                    .allowsHitTesting(showReviewSettings)
-                    .accessibilityHidden(!showReviewSettings)
+                    .ignoresSafeArea(.container, edges: landscape ? .all : .vertical)
                 }
-            }
-            .clipped()
-            .background {
-                VStack(spacing: 0) {
-                    (showReviewSettings ? palette.background : topBackground)
-                        .frame(height: geometry.safeAreaInsets.top)
-                    Spacer(minLength: 0)
-                    (showReviewSettings ? palette.background : bottomBackground)
-                        .frame(height: geometry.safeAreaInsets.bottom)
+                .offset(x: -settingsProgress * width)
+                .allowsHitTesting(settingsProgress == 0 && !showReviewSettings)
+                .accessibilityHidden(showReviewSettings)
+            if let reviewerSettingsContent {
+                NavigationStack {
+                    reviewerSettingsContent()
+                        #if canImport(UIKit)
+                        .toolbar(.visible, for: .navigationBar)
+                        #endif
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("Back", systemImage: "chevron.backward") {
+                                    settleSettingsPage(at: 0)
+                                }
+                                .labelStyle(.iconOnly)
+                            }
+                        }
                 }
-                .ignoresSafeArea(.container, edges: [.top, .bottom])
-                .accessibilityHidden(true)
+                .background(palette.background.ignoresSafeArea(.container, edges: landscape ? .all : .vertical))
+                .offset(x: (1 - settingsProgress) * width)
+                .allowsHitTesting(showReviewSettings)
+                .accessibilityHidden(!showReviewSettings)
             }
         }
     }
@@ -190,29 +196,33 @@ struct ReviewContent: View {
     }
 
     private var routedReviewer: some View {
-        reviewerPages
-        .accessibilityAction(named: Text("Review settings")) {
-            if keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil {
-                settleSettingsPage(at: 1)
-            }
+        GeometryReader { geometry in
+            let landscape = geometry.size.width > geometry.size.height &&
+                (verticalSizeClass == .compact || horizontalSizeClass == .regular)
+            reviewerPages(geometry, landscape: landscape)
+                .accessibilityAction(named: Text("Review settings")) {
+                    if keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil {
+                        settleSettingsPage(at: 1)
+                    }
+                }
+                .accessibilityAction(.escape) {
+                    if showReviewSettings { settleSettingsPage(at: 0) }
+                    else if keyboardActive && !session.isAdvancing { onDismiss() }
+                }
+                #if canImport(UIKit)
+                .gesture(ReviewEdgePan(edge: .right, isEnabled: !landscape && keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil) {
+                    progress, settled in applySettingsPan(progress, settled: settled)
+                })
+                .gesture(ReviewEdgePan(edge: .left, isEnabled: !landscape && (showReviewSettings || (keyboardActive && !session.isAdvancing))) {
+                    progress, settled in
+                    if showReviewSettings {
+                        applySettingsPan(1 - progress, settled: settled)
+                    } else {
+                        onExitPan(progress, settled)
+                    }
+                })
+                #endif
         }
-        .accessibilityAction(.escape) {
-            if showReviewSettings { settleSettingsPage(at: 0) }
-            else if keyboardActive && !session.isAdvancing { onDismiss() }
-        }
-        #if canImport(UIKit)
-        .gesture(ReviewEdgePan(edge: .right, isEnabled: keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil) {
-            progress, settled in applySettingsPan(progress, settled: settled)
-        })
-        .gesture(ReviewEdgePan(edge: .left, isEnabled: showReviewSettings || (keyboardActive && !session.isAdvancing)) {
-            progress, settled in
-            if showReviewSettings {
-                applySettingsPan(1 - progress, settled: settled)
-            } else {
-                onExitPan(progress, settled)
-            }
-        })
-        #endif
     }
 
     private var reviewPresentations: some View {
@@ -283,7 +293,7 @@ struct ReviewContent: View {
         }
     }
 
-    private var reviewerBar: some View {
+    private func reviewerBar(landscape: Bool) -> some View {
         ZStack {
             if !hideReviewerTopControls {
                 HStack(spacing: 16) {
@@ -292,13 +302,8 @@ struct ReviewContent: View {
                 }
 
                 HStack {
-                    Button(action: onDismiss) {
-                        Image(systemName: "chevron.backward")
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Back")
-                    .disabled(session.isAdvancing)
+                    if landscape { landscapeNavigation }
+                    else { reviewerBackButton }
                     Spacer()
                 }
                 .padding(.horizontal, 12)
@@ -310,10 +315,38 @@ struct ReviewContent: View {
         .foregroundStyle(topBackground == .black || session.cardChromeIsDark ? .white : palette.textPrimary)
     }
 
-    private var cardActionsOverlay: some View {
+    private var reviewerBackButton: some View {
+        Button(action: onDismiss) {
+            Image(systemName: "chevron.backward")
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Back")
+        .disabled(session.isAdvancing)
+    }
+
+    private var landscapeNavigation: some View {
+        HStack(spacing: 0) {
+            reviewerBackButton
+            if reviewerSettingsContent != nil {
+                Button {
+                    settleSettingsPage(at: 1)
+                } label: {
+                    Image(systemName: "gearshape")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Review settings")
+                .disabled(!keyboardActive || session.isAdvancing)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func cardActionsOverlay(alwaysShowMenu: Bool) -> some View {
         GeometryReader { geometry in
             ZStack(alignment: .topTrailing) {
-                if menuIsTemporary && keyboardActive {
+                if menuIsTemporary && !alwaysShowMenu && keyboardActive {
                     Button {
                         withAnimation(AmgiMotion.quick) { showHiddenMenu.toggle() }
                     } label: {
@@ -325,7 +358,7 @@ struct ReviewContent: View {
                     .accessibilityLabel(showHiddenMenu ? "Hide reviewer menu" : "Show reviewer menu")
                 }
 
-                if !menuIsTemporary || showHiddenMenu {
+                if alwaysShowMenu || !menuIsTemporary || showHiddenMenu {
                     CardActionsMenu(
                         session: session,
                         cardActions: cardActions,
