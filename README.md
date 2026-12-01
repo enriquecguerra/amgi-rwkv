@@ -57,6 +57,21 @@ Swipe right from the left edge to leave a review. Swipe left from the right edge
 
 Browse shows notes below compact deck filters. The main **+** menu offers **Add Note** and **New Deck**.
 
+## Screenshots
+
+Amgi RWKV 0.1 (Build 28) with sample study data.
+
+<p align="center">
+  <a href="Documentation/screenshots/today.png"><img src="Documentation/screenshots/today.png" width="30%" alt="Today screen with the due count and upcoming decks"></a>
+  <a href="Documentation/screenshots/library.png"><img src="Documentation/screenshots/library.png" width="30%" alt="Library view with a deck list and study activity"></a>
+  <a href="Documentation/screenshots/statistics.png"><img src="Documentation/screenshots/statistics.png" width="30%" alt="Review statistics, study streak, and due-card forecast"></a>
+</p>
+
+<p align="center">
+  <a href="Documentation/screenshots/settings.png"><img src="Documentation/screenshots/settings.png" width="30%" alt="Settings with appearance, profiles, and review options"></a>
+  <a href="Documentation/screenshots/about.png"><img src="Documentation/screenshots/about.png" width="30%" alt="About screen with the build number and upstream credits"></a>
+</p>
+
 ## Build and install
 
 Given the research-use terms of the Anki Revlogs 10K dataset and the uncertainty surrounding the redistribution of models trained on it, this repository does not independently host or redistribute the RWKV model weights. Instead, they are obtained directly from the upstream project through a pinned submodule and bundled at build time for personal use. To avoid publicly distributing IPA files containing the weights, the GitHub Actions workflow encrypts each IPA to the builder’s public key before uploading it.
