@@ -152,9 +152,9 @@ package final class SyncCoordinator {
                 self.activeTask = nil
                 self.isCancelling = false
             } catch {
-                self.activeTask = nil
                 // A cancelled sync shouldn't surface as a failure.
-                guard !self.finishCancellationIfNeeded() else { return }
+                guard !(await self.finishCancellationIfNeeded()) else { return }
+                self.activeTask = nil
                 self.appendLog("Sync failed: \(error.localizedDescription)", level: .error)
                 self.state = .error(error.localizedDescription)
             }
