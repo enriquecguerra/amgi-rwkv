@@ -109,7 +109,10 @@ struct SettingsPickerRow<Value: Hashable, Options: View>: View {
             Picker(title, selection: $selection) { options() }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                .lineLimit(1)
+                .truncationMode(.middle)
                 .tint(palette.textSecondary)
+                .layoutPriority(1)
         }
     }
 }
@@ -243,6 +246,7 @@ private struct SettingsRowLayout<Accessory: View>: View {
             Text(title)
                 .amgiFont(.body)
                 .foregroundStyle(palette.textPrimary)
+                .layoutPriority(2)
             Spacer(minLength: AmgiSpacing.sm)
             accessory()
         }

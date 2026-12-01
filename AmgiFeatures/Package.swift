@@ -146,6 +146,8 @@ let package = Package(
             name: "StatsFeatureTests",
             dependencies: [
                 "StatsFeature",
+                "StatsCharts",
+                .product(name: "Theme", package: "AmgiUI"),
                 .product(name: "AnkiKit", package: "amgi"),
                 .product(name: "AnkiClients", package: "amgi"),
                 .product(name: "Dependencies", package: "swift-dependencies"),
@@ -288,6 +290,11 @@ let package = Package(
                 "AppCore",
                 .product(name: "Theme", package: "AmgiUI"),
             ],
+            swiftSettings: sharedSwiftSettings
+        ),
+        .testTarget(
+            name: "WidgetFeatureTests",
+            dependencies: ["WidgetFeature", "AppCore"],
             swiftSettings: sharedSwiftSettings
         ),
         // The settings aggregator: the Settings root plus every screen it

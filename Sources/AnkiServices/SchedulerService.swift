@@ -56,7 +56,7 @@ extension SchedulerService: DependencyKey {
                 let fuzzDeltaSetting: Bool? = try? backend.getConfigJSONValue(for: fuzzDeltaConfigKey)
                 let showFuzzDelta = fuzzDeltaSetting ?? false
                 let result = try backend.invoke(.getQueuedCards(
-                    fetchLimit: UInt32(max(0, fetchLimit)),
+                    fetchLimit: UInt32(clamping: fetchLimit),
                     showFuzzDelta: showFuzzDelta
                 ))
                 guard modelPath != nil, let head = result.cards.first else { return result }

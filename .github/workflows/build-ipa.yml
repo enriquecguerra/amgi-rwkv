@@ -40,7 +40,7 @@ jobs:
     steps:
       # ── 1. Select Xcode 26.3 (release build, not RC) ─────────────
       - name: Select Xcode 26.3
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
         with:
           xcode-version: '26.3'
 
@@ -54,9 +54,10 @@ jobs:
 
       # ── 3. Checkout repository (including submodules) ────────────
       - name: Checkout repository with submodules
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: recursive
+          persist-credentials: false
           # SwiftPM names a local package after its directory, and the
           # manifests depend on it as `package: "amgi"`. Check out into a
           # directory of that name whatever the repository is called.
@@ -64,7 +65,7 @@ jobs:
 
       # ── 4. Install Rust toolchain ─────────────────────────────────
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           # Matches anki-upstream's rust-toolchain.toml (JSchoreels/anki fork).
           toolchain: "1.99.0"
@@ -81,7 +82,7 @@ jobs:
 
       # ── 5. Cache Rust build artifacts ─────────────────────────────
       - name: Cache Rust build artifacts
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cargo/registry
@@ -230,7 +231,7 @@ jobs:
             --output /tmp/AmgiApp-unsigned.ipa.age /tmp/AmgiApp-unsigned.ipa
 
       - name: Upload encrypted IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: AmgiApp-unsigned-ipa-encrypted
           path: /tmp/AmgiApp-unsigned.ipa.age
@@ -276,7 +277,7 @@ jobs:
       # ── 14. Upload build summary as workflow artifact ─────────────
       - name: Upload Build Summary
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: build-summary
           path: amgi/build-summary.md

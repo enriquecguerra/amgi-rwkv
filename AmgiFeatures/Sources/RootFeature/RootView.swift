@@ -36,6 +36,8 @@ public struct RootView: View {
     @State private var pendingReviewDeckId: DeckID?
     @State private var showImport = false
     @State private var refreshID = UUID()
+    @State private var lastLoad = Date()
+    @State private var didEnterBackground = false
 
     public var body: some View {
         routed
@@ -50,6 +52,10 @@ public struct RootView: View {
             .onChange(of: scenePhase) { _, newPhase in
                 let scheduler = scheduler
                 if newPhase == .active {
+                    if didEnterBackground {
+                        didEnterBackground = false
+                        refreshIfDayRolledOver()
+                    }
                     Task { await writeWidgetSnapshot() }
                     // Warm RWKV's model state before the user starts a review,
                     // then refresh deck counts, which include RWKV-Instant's
@@ -60,6 +66,7 @@ public struct RootView: View {
                         await MainActor.run { store.invalidateAll() }
                     }
                 } else if newPhase == .background {
+                    didEnterBackground = true
                     // So the next launch restores instead of replaying history.
                     Task.detached(priority: .utility) { try? scheduler.saveRwkvState() }
                 }
@@ -86,6 +93,17 @@ public struct RootView: View {
         } else {
             OnboardingView()
         }
+    }
+
+    private func refreshIfDayRolledOver() {
+        let now = Date()
+        guard AnkiDay.shouldRefreshOnResume(
+            lastLoad: lastLoad, now: now,
+            rolloverHour: WidgetSnapshotStore.read(deckId: 0)?.forecast?.rolloverHour
+        ) else { return }
+        lastLoad = now
+        store.invalidateAll()
+        refreshID = UUID()
     }
 
     private var main: some View {

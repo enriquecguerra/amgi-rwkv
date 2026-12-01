@@ -46,4 +46,23 @@ A merge simulation against original Amgi reported 42 conflict messages, includin
 4. **Verify before promoting.** Generate the project, build the iOS simulator and encrypted device archive, and test on a disposable collection. Exercise scheduler selection, preset round-trips, Instant queue ordering, Curve intervals, sync and state replay, undo and redo, stats, reviewer gestures, and the affected upstream features. Check the bundle identifier, entitlements, icons, and model resources in the packaged app.
 5. **Keep the merge ancestry.** Land the tested integration through a merge commit or a fast-forward to the tested merge. This records the upstream commits as integrated, so the next cycle can focus on new changes. Keep fork-specific patches small and isolated where practical.
 
-No upstream code was integrated as part of this audit.
+## Backport audit
+
+Reviewed original Amgi through `f4b145a` against Amgi RWKV `3573604`, including the v0.3.0 release, 39 first-parent changes after the shared base, and open upstream issues and pull requests. The fixes below use the fork’s existing project structure and the pinned JSchoreels/anki engine.
+
+| Upstream changes | Disposition |
+| --- | --- |
+| #42, #58, #59, #72, #99 | Ported mixed audio and speech replay, reviewer link hardening, horizontal MathJax scrolling, rich note-field scrolling, and protection for the bottom content inset. Case-insensitive sound markers were already supported. |
+| #44, #73, #93, #95 | Ported full and merge media sync, cancellation, sign-in from Sync Server settings, and the logout dialog anchor. The new RPCs were checked against the fork’s pinned protobuf and Rust implementation. |
+| #43, #45, #50, #54, #65 | Ported widget snapshots, chart axis layout, swipe-to-delete, integer bounds checking, and foreground refresh at the Anki day rollover. Integer bounds checking also covers the fork’s RWKV options and legacy FSRS request. |
+| #101, #112, #114 and `df8420f` | Ported picker layout, deck activity wording, heatmap clipping, and explicit failure when saving media without an open collection. |
+| #41, #67, #110 | Existing sub-minute learning steps and Today summary already cover the affected behavior. |
+| #53 | The fork has live dispatch coverage built against its own bridge. The new sync factories have matching live probes. Original Amgi’s numeric dispatch table targets its engine. |
+| #47, #48, #55 and the EPUB portion of #72 | The affected reader and dictionary components were intentionally removed. |
+| #51, #57, #60, #61, #63, #68, #71, #83 | Feature changes or scheduler-sensitive work for separate review. In particular, reviewer re-queueing must work with RWKV-Instant, RWKV-Curve and multi-step undo/redo. |
+| #74, #80, #82, #85, #87–89 | Pinned the Actions already in use, disabled persisted checkout credentials, and resolved updated Serde, Ammonia, Quinn and Rustls dependencies against the existing engine pin. #86 targets a Rand series that the fork does not use. |
+| #62, #66, #70, #75–79, #84, #96, #109 | Kept the fork’s app versioning, XcodeGen project, asset packaging, encrypted manual distribution and contribution policy. The fork does not use upstream’s release-publishing or attestation jobs. Action major-version updates remain separate from this backport. |
+
+The fork already pages note records and performs search off the main actor. [Upstream #107](https://github.com/antigluten/amgi/issues/107) reports a Browse hang, with no merged fix. The fork still loads matching IDs before displaying the first page, so large-collection performance should be verified with a representative collection. Other open proposals, including localization, controller support and reviewer layout changes, remain separate from this backport.
+
+Before promoting these fixes, exercise local and self-hosted sync on a disposable collection, including cancellation and a media merge. Run the iOS simulator suite and check reviewer taps, MathJax, and TTS on device. Check the chart and widget changes on their supported targets.

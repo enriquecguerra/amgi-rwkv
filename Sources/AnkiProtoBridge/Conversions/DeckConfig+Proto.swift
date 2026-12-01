@@ -98,19 +98,19 @@ package extension DeckConfig.Config {
         proto.fsrsParams5 = fsrsParams5
         proto.fsrsParams6 = fsrsParams6
         proto.fsrsParams7 = fsrsParams7
-        proto.newPerDay = UInt32(max(0, newPerDay))
-        proto.reviewsPerDay = UInt32(max(0, reviewsPerDay))
-        proto.newPerDayMinimum = UInt32(max(0, newPerDayMinimum))
+        proto.newPerDay = UInt32(clamping: newPerDay)
+        proto.reviewsPerDay = UInt32(clamping: reviewsPerDay)
+        proto.newPerDayMinimum = UInt32(clamping: newPerDayMinimum)
         proto.sameDayReviewsIgnoreReviewLimit = sameDayReviewsIgnoreReviewLimit
         proto.initialEase = initialEase
         proto.easyMultiplier = easyMultiplier
         proto.hardMultiplier = hardMultiplier
         proto.lapseMultiplier = lapseMultiplier
         proto.intervalMultiplier = intervalMultiplier
-        proto.maximumReviewInterval = UInt32(max(0, maximumReviewInterval))
-        proto.minimumLapseInterval = UInt32(max(0, minimumLapseInterval))
-        proto.graduatingIntervalGood = UInt32(max(0, graduatingIntervalGood))
-        proto.graduatingIntervalEasy = UInt32(max(0, graduatingIntervalEasy))
+        proto.maximumReviewInterval = UInt32(clamping: maximumReviewInterval)
+        proto.minimumLapseInterval = UInt32(clamping: minimumLapseInterval)
+        proto.graduatingIntervalGood = UInt32(clamping: graduatingIntervalGood)
+        proto.graduatingIntervalEasy = UInt32(clamping: graduatingIntervalEasy)
         proto.newCardInsertOrder = .init(newCardInsertOrder)
         proto.newCardGatherPriority = .init(newCardGatherPriority)
         proto.newCardSortOrder = .init(newCardSortOrder)
@@ -118,10 +118,10 @@ package extension DeckConfig.Config {
         proto.reviewOrder = .init(reviewOrder)
         proto.interdayLearningMix = .init(interdayLearningMix)
         proto.leechAction = .init(leechAction)
-        proto.leechThreshold = UInt32(max(0, leechThreshold))
+        proto.leechThreshold = UInt32(clamping: leechThreshold)
         proto.leechOnlyIfYoung = leechOnlyIfYoung
         proto.disableAutoplay = disableAutoplay
-        proto.capAnswerTimeToSecs = UInt32(max(0, capAnswerTimeToSecs))
+        proto.capAnswerTimeToSecs = UInt32(clamping: capAnswerTimeToSecs)
         proto.showTimer = showTimer
         proto.stopTimerOnAnswer = stopTimerOnAnswer
         proto.secondsToShowQuestion = secondsToShowQuestion
@@ -153,12 +153,12 @@ package extension DeckConfig.Config {
         proto.fsrsDynamicDesiredRetentionFixedTargetDrs = fsrsDynamicDesiredRetention.fixedTargetDrs
         proto.rwkvReviewEnabled = rwkvReviewEnabled
         proto.rwkvReviewInstantOrderEnabled = rwkvReviewInstantOrderEnabled
-        proto.rwkvReviewRefreshInterval = UInt32(max(0, rwkvReviewRefreshInterval))
+        proto.rwkvReviewRefreshInterval = UInt32(clamping: rwkvReviewRefreshInterval)
         proto.rwkvReviewCandidateRefreshEnabled = rwkvReviewCandidateRefreshEnabled
-        proto.rwkvReviewMinInterveningReviews = UInt32(max(0, rwkvReviewMinInterveningReviews))
-        proto.rwkvReviewMinElapsedSecs = UInt32(max(0, rwkvReviewMinElapsedSecs))
+        proto.rwkvReviewMinInterveningReviews = UInt32(clamping: rwkvReviewMinInterveningReviews)
+        proto.rwkvReviewMinElapsedSecs = UInt32(clamping: rwkvReviewMinElapsedSecs)
         proto.rwkvReviewEnforceGradeOrder = rwkvReviewEnforceGradeOrder
-        proto.rwkvReviewMinimumReviewsPerDay = UInt32(max(0, rwkvReviewMinimumReviewsPerDay))
+        proto.rwkvReviewMinimumReviewsPerDay = UInt32(clamping: rwkvReviewMinimumReviewsPerDay)
         proto.other = other
         return proto
     }
@@ -207,7 +207,7 @@ package extension DeckConfigsForUpdate.ConfigWithExtra {
     func toProto() -> Anki_DeckConfig_DeckConfigsForUpdate.ConfigWithExtra {
         var proto = Anki_DeckConfig_DeckConfigsForUpdate.ConfigWithExtra()
         proto.config = config.toProto()
-        proto.useCount = UInt32(max(0, useCount))
+        proto.useCount = UInt32(clamping: useCount)
         return proto
     }
 }
@@ -227,10 +227,10 @@ package extension DeckConfigsForUpdate.CurrentDeck.Limits {
 
     func toProto() -> Anki_DeckConfig_DeckConfigsForUpdate.CurrentDeck.Limits {
         var proto = Anki_DeckConfig_DeckConfigsForUpdate.CurrentDeck.Limits()
-        if let review { proto.review = UInt32(max(0, review)) }
-        if let new { proto.new = UInt32(max(0, new)) }
-        if let reviewToday { proto.reviewToday = UInt32(max(0, reviewToday)) }
-        if let newToday { proto.newToday = UInt32(max(0, newToday)) }
+        if let review { proto.review = UInt32(clamping: review) }
+        if let new { proto.new = UInt32(clamping: new) }
+        if let reviewToday { proto.reviewToday = UInt32(clamping: reviewToday) }
+        if let newToday { proto.newToday = UInt32(clamping: newToday) }
         proto.reviewTodayActive = reviewTodayActive
         proto.newTodayActive = newTodayActive
         if let desiredRetention { proto.desiredRetention = desiredRetention }

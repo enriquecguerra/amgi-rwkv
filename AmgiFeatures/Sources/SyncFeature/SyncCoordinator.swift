@@ -43,7 +43,7 @@ package final class SyncCoordinator {
     /// advisory — the in-flight FFI call still runs to completion, so the
     /// task handle has to stay put to keep the re-entry gate shut.
     @ObservationIgnored private var isCancelling = false
-    @ObservationIgnored private var mediaAbortTask: Task<Void, Never>?
+    @ObservationIgnored private var abortTask: Task<Void, Never>?
     #if canImport(UIKit)
     @ObservationIgnored private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     #endif
@@ -91,8 +91,11 @@ package final class SyncCoordinator {
 
     /// Consumes a pending cancellation: resets state to idle and returns
     /// true if `cancel()` was called while this operation was in flight.
-    private func finishCancellationIfNeeded() -> Bool {
+    private func finishCancellationIfNeeded() async -> Bool {
         guard isCancelling else { return false }
+        await abortTask?.value
+        abortTask = nil
+        activeTask = nil
         isCancelling = false
         appendLog("Sync cancelled", level: .warning)
         // Not over `.noServer`: `signOut()` cancels the in-flight sync and
@@ -119,6 +122,7 @@ package final class SyncCoordinator {
             guard let self else { return }
             let client = self.syncClient
             do {
+                try Task.checkCancellation()
                 let summary = try await client.sync()
                 let mediaFailure = try await self.awaitMediaCompletion(using: client)
                 self.lastSyncedAtUnix = Date().timeIntervalSince1970
@@ -130,6 +134,7 @@ package final class SyncCoordinator {
                 // or they keep showing the pre-sync collection.
                 await writeWidgetSnapshot()
             } catch let error as SyncError where error == .fullSyncRequired || error == .fullUploadRequired {
+                guard !(await self.finishCancellationIfNeeded()) else { return }
                 let needsUpload = error == .fullUploadRequired
                 self.appendLog(
                     needsUpload ? "Server requires a full upload" : "Server requires a full sync",
@@ -140,6 +145,7 @@ package final class SyncCoordinator {
                 self.activeTask = nil
                 self.isCancelling = false
             } catch let error as SyncError where error == .authFailed {
+                guard !(await self.finishCancellationIfNeeded()) else { return }
                 self.appendLog("Authentication failed", level: .error)
                 self.requiresLogin = true
                 self.state = .error("Authentication failed — please sign in again")
@@ -157,7 +163,7 @@ package final class SyncCoordinator {
     }
 
     func confirmFullSync(direction: SyncDirection) async {
-        guard case .needsFullSync = state else {
+        guard activeTask == nil, case .needsFullSync = state else {
             appendLog("Cannot confirm full sync — not in needsFullSync state", level: .warning)
             return
         }
@@ -170,6 +176,7 @@ package final class SyncCoordinator {
             guard let self else { return }
             let client = self.syncClient
             do {
+                try Task.checkCancellation()
                 try await client.fullSync(direction)
                 let mediaFailure = try await self.awaitMediaCompletion(using: client)
                 self.lastSyncedAtUnix = Date().timeIntervalSince1970
@@ -181,9 +188,46 @@ package final class SyncCoordinator {
                 // guaranteed stale without a rewrite.
                 await writeWidgetSnapshot()
             } catch {
+                guard !(await self.finishCancellationIfNeeded()) else { return }
                 self.activeTask = nil
-                guard !self.finishCancellationIfNeeded() else { return }
                 self.appendLog("Full sync failed: \(error.localizedDescription)", level: .error)
+                self.state = .error(error.localizedDescription)
+            }
+        }
+        activeTask = task
+    }
+
+    func mergeFullSync() async {
+        guard activeTask == nil, case .needsFullSync = state else {
+            appendLog("Cannot merge — not in needsFullSync state", level: .warning)
+            return
+        }
+
+        state = .syncing(message: "Preparing merge...")
+        appendLog("Merge started")
+
+        let task = Task { [weak self] in
+            guard let self else { return }
+            let client = self.syncClient
+            do {
+                try Task.checkCancellation()
+                try await client.merge { message in
+                    Task { @MainActor in
+                        guard case .syncing = self.state else { return }
+                        self.state = .syncing(message: message)
+                    }
+                }
+                let mediaFailure = try await self.awaitMediaCompletion(using: client)
+                self.lastSyncedAtUnix = Date().timeIntervalSince1970
+                self.needsFullSyncFlag = false
+                self.activeTask = nil
+                self.isCancelling = false
+                self.report(mediaFailure: mediaFailure, otherwise: SyncSummary())
+                await writeWidgetSnapshot()
+            } catch {
+                guard !(await self.finishCancellationIfNeeded()) else { return }
+                self.activeTask = nil
+                self.appendLog("Merge failed: \(error.localizedDescription)", level: .error)
                 self.state = .error(error.localizedDescription)
             }
         }
@@ -217,10 +261,10 @@ package final class SyncCoordinator {
         }
     }
 
-    /// Requests cancellation. Advisory only.
+    /// Requests cancellation.
     ///
-    /// The engine call is synchronous Rust FFI with no cancellation hook, so
-    /// the RPC runs to completion regardless. What matters is that
+    /// The engine is asked to abort its network step, but the RPC still
+    /// returns in its own time. What matters is that
     /// `activeTask` is *not* cleared here: doing so re-opened the re-entry
     /// gate in `startSync`, letting a second sync start while the first was
     /// still mutating the collection. Both then serialized behind the
@@ -231,28 +275,30 @@ package final class SyncCoordinator {
         guard activeTask != nil, !isCancelling else { return }
         isCancelling = true
         activeTask?.cancel()
+        let abort: @Sendable () async throws -> Void
         if case .syncing = state {
-            appendLog("Cancelling — finishing the current step in the background", level: .warning)
+            appendLog("Cancelling sync", level: .warning)
+            abort = syncClient.abortSync
         } else if case .syncingMedia = state {
             appendLog("Media sync cancelled", level: .warning)
-            let client = syncClient
-            mediaAbortTask = Task { [weak self] in
-                do {
-                    try await client.abortMediaSync()
-                } catch {
-                    self?.appendLog(
-                        "Failed to abort media sync: \(error.localizedDescription)",
-                        level: .error
-                    )
-                }
+            abort = syncClient.abortMediaSync
+        } else {
+            return
+        }
+        abortTask = Task { [weak self] in
+            do {
+                try await abort()
+            } catch {
+                self?.appendLog(
+                    "Failed to abort sync: \(error.localizedDescription)",
+                    level: .error
+                )
             }
         }
     }
 
     package func cancelAndWait() async {
         cancel()
-        await mediaAbortTask?.value
-        mediaAbortTask = nil
         await activeTask?.value
     }
 
@@ -277,6 +323,8 @@ private extension SyncCoordinator {
             try await waitForMediaCompletion(using: client)
             return nil
         } catch is CancellationError {
+            // Collection sync may have started media just as cancellation was requested.
+            if case .syncing = state { try? await client.abortMediaSync() }
             throw CancellationError()
         } catch {
             return error.localizedDescription
@@ -302,6 +350,7 @@ private extension SyncCoordinator {
         while true {
             try Task.checkCancellation()
             let status = try await client.mediaSyncStatus()
+            try Task.checkCancellation()
             guard status.active else { return }
 
             state = .syncingMedia(Self.mediaProgressMessage(status.progress))
