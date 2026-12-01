@@ -100,6 +100,8 @@ Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xc
 
 Send code and documentation changes through pull requests. Keep the model files and IPA artifacts that contain them out of PRs and public releases. Anki’s permission is required before redistributing the weights, including in free apps. [Anki Support](https://anki.tenderapp.com)
 
+Amgi application development tracks original Amgi. See [Upstream synchronization](Documentation/UPSTREAM_SYNC.md) for the remotes and integration workflow.
+
 ## Credits and license
 
 Amgi RWKV is based on Ivan Melck’s FSRS-7 / RWKV fork of Vladimir Gusev’s original Amgi. DreamAfar contributed features including image occlusion and template editing. The Anki project developed the original Rust engine, and JSchoreels maintains the engine fork and RWKV models used here. [Ivan Melck’s fork](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv) · [Original Amgi README](https://github.com/antigluten/amgi#readme) · [Anki](https://github.com/ankitects/anki)
