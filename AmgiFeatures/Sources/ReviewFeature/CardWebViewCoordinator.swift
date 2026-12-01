@@ -40,6 +40,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     var lastReplayRequestID: Int = 0
     var lastStopAudioRequestID: Int = 0
     var isPageLoaded = false
+    var landscapeReview = false
     var pendingUpdateScript: String?
     var reviewTapToken = ""
     var onReviewTap: ((CGFloat) -> Void)?
@@ -240,8 +241,13 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
         }
     }
 
+    func applyReviewLayout(to webView: WKWebView) {
+        webView.evaluateJavaScript("document.documentElement.classList.toggle('amgi-landscape-review', \(landscapeReview));")
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         isPageLoaded = true
+        applyReviewLayout(to: webView)
 
         guard let pendingUpdateScript else { return }
         self.pendingUpdateScript = nil

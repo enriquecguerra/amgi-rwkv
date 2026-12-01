@@ -29,6 +29,7 @@ __AMGI_BASE_TAG__
         background-position: top;
         background-attachment: fixed;
     }
+    html.amgi-landscape-review body { margin-inline: 0 !important; }
     body.amgi-centered { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 40px); }
     body.amgi-centered.amgi-anchored { display: flow-root; }
     body.amgi-centered.amgi-anchored #qa { margin-block-start: var(--amgi-card-anchor, 0px); }

@@ -39,6 +39,7 @@ struct ReviewContent: View {
     let openLinksExternally: Bool
     let showNextReviewTime: Bool
     @Binding var destination: ReviewDestination?
+    var isOpening = false
     let onDismiss: () -> Void
     var onExitPan: (CGFloat, Bool) -> Void = { _, _ in }
 
@@ -53,6 +54,7 @@ struct ReviewContent: View {
     @State private var showReviewSettings = false
     @State private var settingsProgress: CGFloat = 0
     @State private var showHiddenMenu = false
+    @State private var showLandscapeNavigation = false
     @State private var hiddenMenuPresented = false
     @Shared(.appStorage(ReviewPreferences.Keys.matchBothReviewerBars))
     private var matchBothReviewerBars = false
@@ -81,7 +83,7 @@ struct ReviewContent: View {
 
     var body: some View { reviewPresentations }
 
-    private func reviewerSurface(landscape: Bool) -> some View {
+    private func reviewerSurface(landscape: Bool, insets: EdgeInsets) -> some View {
         VStack(spacing: 0) {
             if !topBarHidden {
                 reviewerBar(landscape: landscape)
@@ -102,7 +104,7 @@ struct ReviewContent: View {
                     showRatingBar: !bottomBarHidden,
                     showGradeFeedback: showFeedbackTicks,
                     compactTopInset: topBarHidden,
-                    landscape: landscape,
+                    landscapeInsets: landscape ? insets : nil,
                     cardBackground: cardBackground,
                     bottomBackground: bottomBackground,
                     shortcutsEnabled: keyboardActive
@@ -111,17 +113,13 @@ struct ReviewContent: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topLeading) {
-            if landscape && (topBarHidden || hideReviewerTopControls) {
-                landscapeNavigation
-                    .padding(6)
-                    .background(palette.surfaceElevated, in: Capsule())
-                    .padding(.leading, 8)
-                    .padding(.top, 4)
+            if landscape {
+                landscapeNavigationOverlay
             }
         }
         .overlay(alignment: .topTrailing) {
             if session.currentCardId != nil {
-                cardActionsOverlay(alwaysShowMenu: landscape)
+                cardActionsOverlay(landscape: landscape)
             }
         }
         .task(id: showHiddenMenu && !hiddenMenuPresented) {
@@ -130,6 +128,11 @@ struct ReviewContent: View {
             if !hiddenMenuPresented {
                 withAnimation(AmgiMotion.quick) { showHiddenMenu = false }
             }
+        }
+        .task(id: showLandscapeNavigation) {
+            guard showLandscapeNavigation else { return }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            withAnimation(AmgiMotion.quick) { showLandscapeNavigation = false }
         }
         .onChange(of: hiddenMenuPresented) { _, presented in
             if !presented {
@@ -141,13 +144,14 @@ struct ReviewContent: View {
         .onChange(of: topBarHidden) { resetHiddenMenu() }
         .onChange(of: hideReviewerTopControls) { resetHiddenMenu() }
         .onChange(of: showReviewSettings) { resetHiddenMenu() }
+        .onChange(of: landscape) { resetHiddenMenu() }
         .reviewHaptics(session: session)
     }
 
     private func reviewerPages(_ geometry: GeometryProxy, landscape: Bool) -> some View {
         let width = geometry.size.width + (landscape ? geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing : 0)
         return ZStack(alignment: .leading) {
-            reviewerSurface(landscape: landscape)
+            reviewerSurface(landscape: landscape, insets: geometry.safeAreaInsets)
                 .background {
                     // Keep the safe-area fills attached to the moving page.
                     VStack(spacing: 0) {
@@ -228,7 +232,7 @@ struct ReviewContent: View {
     private var reviewPresentations: some View {
         routedReviewer
         #if canImport(UIKit)
-        .statusBarHidden(hideReviewStatusBar && !showReviewSettings)
+        .statusBarHidden(hideReviewStatusBar && !isOpening && !showReviewSettings)
         #endif
         .cardActionPresentations(
             model: cardActions,
@@ -301,12 +305,13 @@ struct ReviewContent: View {
                     ReviewRedoButton(session: session, shortcutEnabled: keyboardActive)
                 }
 
-                HStack {
-                    if landscape { landscapeNavigation }
-                    else { reviewerBackButton }
-                    Spacer()
+                if !landscape {
+                    HStack {
+                        reviewerBackButton
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12)
                 }
-                .padding(.horizontal, 12)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -343,22 +348,66 @@ struct ReviewContent: View {
         .buttonStyle(.plain)
     }
 
-    private func cardActionsOverlay(alwaysShowMenu: Bool) -> some View {
+    private var landscapeNavigationOverlay: some View {
         GeometryReader { geometry in
-            ZStack(alignment: .topTrailing) {
-                if menuIsTemporary && !alwaysShowMenu && keyboardActive {
-                    Button {
-                        withAnimation(AmgiMotion.quick) { showHiddenMenu.toggle() }
-                    } label: {
-                        Color.clear
-                            .frame(width: geometry.size.width / 3, height: min(120, geometry.size.height))
-                            .contentShape(Rectangle())
+            ZStack(alignment: .topLeading) {
+                if keyboardActive {
+                    cornerTapTarget(
+                        showLandscapeNavigation ? "Hide reviewer navigation" : "Show reviewer navigation",
+                        width: landscapeCornerWidth(in: geometry),
+                        height: min(76, geometry.size.height)
+                    ) {
+                        withAnimation(AmgiMotion.quick) {
+                            showHiddenMenu = false
+                            showLandscapeNavigation.toggle()
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(showHiddenMenu ? "Hide reviewer menu" : "Show reviewer menu")
+                }
+                if showLandscapeNavigation {
+                    landscapeNavigation
+                        .foregroundStyle(palette.textPrimary)
+                        .background(palette.surfaceElevated, in: Capsule())
+                        .padding(.leading, 8)
+                        .padding(.top, 4)
+                        .transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private func landscapeCornerWidth(in geometry: GeometryProxy) -> CGFloat {
+        min(112, geometry.size.width / 6)
+    }
+
+    private func cornerTapTarget(_ label: String, width: CGFloat, height: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Color.clear
+                .frame(width: width, height: height)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func cardActionsOverlay(landscape: Bool) -> some View {
+        let temporary = landscape || menuIsTemporary
+        return GeometryReader { geometry in
+            ZStack(alignment: .topTrailing) {
+                if temporary && keyboardActive {
+                    cornerTapTarget(
+                        showHiddenMenu ? "Hide reviewer menu" : "Show reviewer menu",
+                        width: landscape ? landscapeCornerWidth(in: geometry) : geometry.size.width / 3,
+                        height: min(landscape ? 76 : 120, geometry.size.height)
+                    ) {
+                        withAnimation(AmgiMotion.quick) {
+                            showLandscapeNavigation = false
+                            showHiddenMenu.toggle()
+                        }
+                    }
                 }
 
-                if alwaysShowMenu || !menuIsTemporary || showHiddenMenu {
+                if !temporary || showHiddenMenu {
                     CardActionsMenu(
                         session: session,
                         cardActions: cardActions,
@@ -367,9 +416,9 @@ struct ReviewContent: View {
                         onShowRenderMode: { showRenderMode = true },
                         popoverPresented: $hiddenMenuPresented
                     )
-                    .background(topBarHidden ? palette.surfaceElevated : .clear, in: Circle())
-                    .offset(y: topBarHidden ? 8 : (visibleTopBarHeight - 44) / 2)
-                    .padding(.trailing, topBarHidden ? 8 : 12)
+                    .background(landscape || topBarHidden ? palette.surfaceElevated : .clear, in: Circle())
+                    .offset(y: landscape ? 4 : topBarHidden ? 8 : (visibleTopBarHeight - 44) / 2)
+                    .padding(.trailing, landscape || topBarHidden ? 8 : 12)
                     .transition(.opacity)
                 }
             }
@@ -380,6 +429,7 @@ struct ReviewContent: View {
     private func resetHiddenMenu() {
         hiddenMenuPresented = false
         showHiddenMenu = false
+        showLandscapeNavigation = false
     }
 
     private var renderModeExplainer: String {

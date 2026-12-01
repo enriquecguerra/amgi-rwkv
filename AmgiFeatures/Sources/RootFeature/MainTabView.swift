@@ -33,6 +33,7 @@ struct MainTabView: View {
     @State private var selection: MainTab = .today
     @State private var activeReviewDeckId: DeckID?
     @State private var reviewExitProgress: CGFloat = 0
+    @State private var isOpeningReviewer = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -62,9 +63,7 @@ struct MainTabView: View {
             .allowsHitTesting(activeReviewDeckId == nil)
             .accessibilityHidden(activeReviewDeckId != nil)
 
-            if let deckId = activeReviewDeckId {
-                reviewerOverlay(deckId: deckId)
-            }
+            reviewerOverlay
         }
         #if canImport(UIKit)
         .background {
@@ -91,19 +90,31 @@ struct MainTabView: View {
         }
     }
 
-    private func reviewerOverlay(deckId: DeckID) -> some View {
+    private var reviewerOverlay: some View {
         GeometryReader { geometry in
-            let progress = min(1, max(0, reviewExitProgress))
-            Color.black
-                .opacity(reduceMotion ? 0 : Double(1 - progress) * 0.14)
-                .ignoresSafeArea(.container)
-                .allowsHitTesting(false)
-            ReviewView(deckId: deckId, onExitPan: updateReviewerExit, onDismiss: closeReviewer)
-                .id(deckId)
-                .shadow(color: .black.opacity(reduceMotion ? 0 : Double(progress) * 0.36), radius: 18, x: -5)
-                .offset(x: reviewExitProgress * (geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing))
+            if let deckId = activeReviewDeckId {
+                let width = geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing
+                let progress = min(1, max(0, reviewExitProgress))
+                ZStack {
+                    Color.black
+                        .opacity(reduceMotion ? 0 : Double(1 - progress) * 0.14)
+                        .ignoresSafeArea(.container)
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                    ReviewView(
+                        deckId: deckId,
+                        isOpening: isOpeningReviewer,
+                        onExitPan: updateReviewerExit,
+                        onDismiss: closeReviewer
+                    )
+                        .id(deckId)
+                        .shadow(color: .black.opacity(reduceMotion ? 0 : Double(progress) * 0.36), radius: 18, x: -5)
+                        .offset(x: reviewExitProgress * width)
+                        .transition(.asymmetric(insertion: reduceMotion ? .opacity : .offset(x: width), removal: .identity))
+                }
+            }
         }
-        .transition(.asymmetric(insertion: reduceMotion ? .opacity : .move(edge: .trailing), removal: .identity))
+        .allowsHitTesting(activeReviewDeckId != nil)
         .zIndex(1)
     }
 
@@ -114,7 +125,13 @@ struct MainTabView: View {
     private func openReviewer(_ deckId: DeckID) {
         guard activeReviewDeckId == nil else { return }
         reviewExitProgress = 0
-        withAnimation(reviewerSpring) { activeReviewDeckId = deckId }
+        // Hold the status bar inset steady until the horizontal entry settles.
+        isOpeningReviewer = true
+        withAnimation(reviewerSpring) {
+            activeReviewDeckId = deckId
+        } completion: {
+            if activeReviewDeckId == deckId { isOpeningReviewer = false }
+        }
     }
 
     private func updateReviewerExit(progress: CGFloat, settled: Bool) {

@@ -31,6 +31,7 @@ struct CardWebView {
     let openLinksExternally: Bool
     let prefetchHTML: String?
     let contentAlignment: CardWebViewContentAlignment
+    let landscapeReview: Bool
     let bottomContentInset: CGFloat
     let onAudioStateChange: ((Bool) -> Void)?
     let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
@@ -51,6 +52,7 @@ struct CardWebView {
         openLinksExternally: Bool = true,
         prefetchHTML: String? = nil,
         contentAlignment: CardWebViewContentAlignment = .center,
+        landscapeReview: Bool = false,
         bottomContentInset: CGFloat = 0,
         onAudioStateChange: ((Bool) -> Void)? = nil,
         onCardBackgroundColorChange: ((Color, Bool) -> Void)? = nil,
@@ -70,6 +72,7 @@ struct CardWebView {
         self.openLinksExternally = openLinksExternally
         self.prefetchHTML = prefetchHTML
         self.contentAlignment = contentAlignment
+        self.landscapeReview = landscapeReview
         self.bottomContentInset = bottomContentInset
         self.onAudioStateChange = onAudioStateChange
         self.onCardBackgroundColorChange = onCardBackgroundColorChange
@@ -164,6 +167,12 @@ struct CardWebView {
 
         let pageChanged = coordinator.lastPageSignature != pageSignature
         let contentChanged = coordinator.lastContentSignature != contentSignature
+        if coordinator.landscapeReview != landscapeReview {
+            coordinator.landscapeReview = landscapeReview
+            if coordinator.isPageLoaded && !pageChanged {
+                coordinator.applyReviewLayout(to: webView)
+            }
+        }
 
         if pageChanged || contentChanged {
             // Only a tap on the currently displayed render can grade it.

@@ -28,6 +28,7 @@ import SwiftUINavigation
 /// `#Preview`s build with a stub session.
 package struct ReviewView: View {
     let deckId: DeckID
+    let isOpening: Bool
     let onExitPan: (CGFloat, Bool) -> Void
     let onDismiss: () -> Void
 
@@ -60,10 +61,12 @@ package struct ReviewView: View {
 
     package init(
         deckId: DeckID,
+        isOpening: Bool,
         onExitPan: @escaping (CGFloat, Bool) -> Void,
         onDismiss: @escaping () -> Void
     ) {
         self.deckId = deckId
+        self.isOpening = isOpening
         self.onExitPan = onExitPan
         self.onDismiss = onDismiss
         self._session = State(initialValue: ReviewSession(deckId: deckId))
@@ -79,6 +82,7 @@ package struct ReviewView: View {
             openLinksExternally: openLinksExternally,
             showNextReviewTime: showNextReviewTime,
             destination: $destination,
+            isOpening: isOpening,
             onDismiss: onDismiss,
             onExitPan: onExitPan
         )
