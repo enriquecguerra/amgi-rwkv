@@ -26,7 +26,7 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
-**Build 28 · 0.1**
+**Build 30 · 0.1**
 
 ## Purpose of this fork
 
@@ -53,7 +53,9 @@ Amgi RWKV uses [JSchoreels’ Anki Rust backend, Build 118 (`26.11b1+fsrs7`)](ht
 
 ## Reviewer and study
 
-Swipe right from the left edge to leave a review. Swipe left from the right edge to open Review settings, where you can show or hide the reviewer bars, match them to the card background, and choose whether to display counts, the status bar, or the Show Answer button.
+In portrait, swipe right from the left edge to leave a review or swipe left from the right edge to open Review settings. Review settings let you hide the reviewer bars, match them to the card background, and choose whether to show counts, the status bar, or the Show Answer button.
+
+On iPhone, the reviewer also supports landscape with the front camera on the left. Card content uses the center two-thirds of the screen. The left third handles Undo or Again, and the right two-thirds handle Show Answer or Good. Tap the upper-left corner to reveal Back and Review Settings, or the upper-right corner to reveal the card actions menu. When enabled, grade feedback appears just to the left of the menu.
 
 Browse shows notes below compact deck filters. The main **+** menu offers **Add Note** and **New Deck**.
 

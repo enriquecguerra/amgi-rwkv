@@ -34,7 +34,6 @@ struct ReviewCardArea: View {
     let showRemainingCounts: Bool
     let showRevealButton: Bool
     let showRatingBar: Bool
-    let showGradeFeedback: Bool
     let compactTopInset: Bool
     let landscapeInsets: EdgeInsets?
     let cardBackground: Color
@@ -79,9 +78,6 @@ struct ReviewCardArea: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(cardBackground)
                 .clipped()
-                .overlay(alignment: .topTrailing) {
-                    if showGradeFeedback { ReviewGradeFeedback(session: session) }
-                }
                 .accessibilityActions {
                     if shortcutsEnabled && !session.isAdvancing {
                         if session.showAnswer && !showRatingBar {

@@ -102,7 +102,6 @@ struct ReviewContent: View {
                     showRemainingCounts: showRemainingDays,
                     showRevealButton: showRevealButton && !bottomBarHidden,
                     showRatingBar: !bottomBarHidden,
-                    showGradeFeedback: showFeedbackTicks,
                     compactTopInset: topBarHidden,
                     landscapeInsets: landscape ? insets : nil,
                     cardBackground: cardBackground,
@@ -120,6 +119,21 @@ struct ReviewContent: View {
         .overlay(alignment: .topTrailing) {
             if session.currentCardId != nil {
                 cardActionsOverlay(landscape: landscape)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if showFeedbackTicks {
+                // Keep feedback mounted through card changes, independent of the menu.
+                if landscape {
+                    ReviewGradeFeedback(session: session)
+                        .frame(width: 44, height: 44)
+                        .padding(.top, 4)
+                        .padding(.trailing, 56)
+                } else {
+                    ReviewGradeFeedback(session: session)
+                        .padding(.top, 10 + (topBarHidden ? 0 : visibleTopBarHeight))
+                        .padding(.trailing, 12)
+                }
             }
         }
         .task(id: showHiddenMenu && !hiddenMenuPresented) {
@@ -464,8 +478,6 @@ struct ReviewGradeFeedback: View {
                     .transition(.opacity)
             }
         }
-        .padding(.top, 10)
-        .padding(.trailing, 12)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: session.answerTapCount) {
