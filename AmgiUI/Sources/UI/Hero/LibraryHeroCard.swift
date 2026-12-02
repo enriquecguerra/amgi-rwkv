@@ -14,6 +14,7 @@ public struct LibraryHeroCard: View {
     let onStartReview: () -> Void
 
     @Environment(\.palette) private var palette
+    @Environment(\.amgiThemeID) private var themeID
 
     public init(
         data: HeroData,
@@ -40,7 +41,7 @@ public struct LibraryHeroCard: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(themeID == .doomAnki ? palette.warning : .white)
                     .background(.white.opacity(0.22), in: Capsule())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(data.streak)-day review streak")
@@ -72,7 +73,14 @@ public struct LibraryHeroCard: View {
     }
 
     private var heroGradient: AmgiCardBackground {
-        .gradient(
+        if themeID == .doomAnki {
+            return .gradient(
+                start: palette.accent.mix(with: .black, by: 0.75, in: .perceptual),
+                end: palette.cardStateMature.mix(with: .black, by: 0.68, in: .perceptual),
+                angle: .degrees(155)
+            )
+        }
+        return .gradient(
             start: palette.accent,
             end: Color(red: 0.37, green: 0.36, blue: 0.91), // #5E5CE6 Apple indigo
             angle: .degrees(155)

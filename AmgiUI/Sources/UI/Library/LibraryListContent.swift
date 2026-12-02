@@ -27,6 +27,7 @@ public struct LibraryListContent: View {
     let onRenameDeck: (DeckRowViewData) -> Void
     let onCreateDeck: () -> Void
 
+    @SwiftUI.State private var titleCollapsed = false
     @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .list
 
     public init(
@@ -79,6 +80,12 @@ public struct LibraryListContent: View {
     @ViewBuilder
     private func loadedList(rows: [DeckRowViewData], hero: HeroData, heatmap: HeatmapCardData?) -> some View {
         List {
+            #if os(iOS)
+            AmgiPageHeading("Decks")
+                .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 0, trailing: 0))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            #endif
             Section {
                 LibraryHeroCard(
                     data: hero,
@@ -134,7 +141,18 @@ public struct LibraryListContent: View {
             }
         }
         .libraryListStyle()
+        #if os(iOS)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 38
+        } action: { _, collapsed in
+            titleCollapsed = collapsed
+        }
+        .amgiScrollingPageChrome("Decks", collapsed: titleCollapsed)
+        #else
+        .navigationTitle("Decks")
+        #endif
         .scrollContentBackground(.hidden)
+        .amgiPageBackground()
         .refreshable { await onRefresh() }
     }
 
@@ -235,7 +253,7 @@ private extension HeroData {
             onRefresh: {}, onStartReview: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
-        .navigationTitle("Library")
+        .navigationTitle("Decks")
     }
     .environment(\.palette, .vividLight)
 }
@@ -251,7 +269,7 @@ private extension HeroData {
             onRefresh: {}, onStartReview: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
-        .navigationTitle("Library")
+        .navigationTitle("Decks")
     }
     .environment(\.palette, ThemeRegistry.shared.palette(id: .minimal, scheme: .light))
 }
@@ -268,7 +286,7 @@ private extension HeroData {
             onRefresh: {}, onStartReview: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
-        .navigationTitle("Library")
+        .navigationTitle("Decks")
     }
     .environment(\.palette, .vividLight)
 }
@@ -280,7 +298,7 @@ private extension HeroData {
             onRefresh: {}, onStartReview: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
-        .navigationTitle("Library")
+        .navigationTitle("Decks")
     }
     .environment(\.palette, .vividLight)
 }
@@ -292,7 +310,7 @@ private extension HeroData {
             onRefresh: {}, onStartReview: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
-        .navigationTitle("Library")
+        .navigationTitle("Decks")
     }
     .environment(\.palette, .vividLight)
 }

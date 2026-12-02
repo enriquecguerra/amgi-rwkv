@@ -20,6 +20,7 @@ public struct ThemeID: Hashable, Codable, Sendable, RawRepresentable {
     public static let vivid = ThemeID(rawValue: "vivid")
     public static let muted = ThemeID(rawValue: "muted")
     public static let sepia = ThemeID(rawValue: "sepia")
+    public static let doomAnki = ThemeID(rawValue: "doom-anki")
     public static let minimal = ThemeID(rawValue: "minimal")
 }
 

@@ -28,6 +28,9 @@ public struct StudyLandingContent: View {
 
     @Environment(\.palette) private var palette
     @SwiftUI.State private var expandedDeckIDs: Set<Int64> = []
+    @SwiftUI.State private var titleCollapsed = false
+    @Environment(\.amgiThemeID) private var themeID
+    @Environment(\.colorScheme) private var colorScheme
     private let sessionButtonSpacing = AmgiSpacing.xl + AmgiSpacing.xs
 
     public init(
@@ -78,6 +81,9 @@ public struct StudyLandingContent: View {
     ) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                #if os(iOS)
+                AmgiPageHeading("Today")
+                #endif
                 Text(summary.subtitleLabel)
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
@@ -92,6 +98,17 @@ public struct StudyLandingContent: View {
             .padding(.horizontal)
             .padding(.bottom, 24)
         }
+        #if os(iOS)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 38
+        } action: { _, collapsed in
+            titleCollapsed = collapsed
+        }
+        .amgiScrollingPageChrome("Today", collapsed: titleCollapsed)
+        #else
+        .navigationTitle("Today")
+        #endif
+        .amgiPageBackground()
         .refreshable { await onRefresh() }
     }
 
@@ -113,7 +130,7 @@ public struct StudyLandingContent: View {
                     .amgiFont(.body)
                     .bold()
             }
-            .foregroundStyle(totalDue > 0 ? .white : palette.textSecondary)
+            .foregroundStyle(totalDue > 0 ? (themeID == .doomAnki && colorScheme == .dark ? .black : .white) : palette.textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(

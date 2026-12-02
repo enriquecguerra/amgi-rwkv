@@ -49,6 +49,7 @@ enum SettingsTone {
 /// icon column lines up whether the row navigates, toggles, or picks.
 struct SettingsIconTile: View {
     @Environment(\.palette) private var palette
+    @Environment(\.amgiThemeID) private var themeID
 
     let systemImage: String
     let tone: SettingsTone
@@ -56,10 +57,10 @@ struct SettingsIconTile: View {
     var body: some View {
         Image(systemName: systemImage)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(themeID == .doomAnki ? tone.color(palette) : .white)
             .frame(width: 30, height: 30)
             .background(
-                tone.color(palette),
+                themeID == .doomAnki ? tone.color(palette).opacity(0.16) : tone.color(palette),
                 // Mock says 7; `AmgiRadius.small` is 8. Rounding to the token
                 // rather than adding a ninth radius for a 1pt difference.
                 in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)

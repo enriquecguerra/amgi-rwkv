@@ -35,14 +35,15 @@ package struct DeckListView: View {
             state: model.state,
             selectedDeckID: pendingDeck?.id.rawValue,
             onRefresh: { await model.load() },
-            onStartReview: { pendingDeck = model.firstReviewableDeck() },
+            onStartReview: {
+                if let deck = model.firstReviewableDeck() { onStartReview(deck.id) }
+            },
             onTapDeck: { row in pendingDeck = row.asDeckInfo },
             onDeleteDeck: { rawID in await model.delete(DeckID(rawID)) },
             onRenameDeck: { row in renameTarget = row },
             onCreateDeck: { showCreateSheet = true }
         )
         .equatable()
-        .navigationTitle("Library")
         .navigationDestination(item: $pendingDeck) { deck in
             DeckDetailView(deck: deck, onStartReview: onStartReview)
         }

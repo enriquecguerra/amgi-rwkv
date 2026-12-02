@@ -12,9 +12,9 @@ import SwiftUI
 @Suite("Minimal theme")
 struct MinimalThemeTests {
 
-    @Test func bundleShipsFourThemes() {
+    @Test func bundleShipsAllThemes() {
         let ids = ThemeRegistry.shared.allThemes().map(\.id).sorted()
-        #expect(ids == ["minimal", "muted", "sepia", "vivid"])
+        #expect(ids == ["doom-anki", "minimal", "muted", "sepia", "vivid"])
     }
 
     @Test func minimalUsesRingAndMonogram() {
@@ -30,10 +30,10 @@ struct MinimalThemeTests {
     }
 
     @MainActor
-    @Test func managerDefaultsToMinimalWhenNothingStored() {
+    @Test func managerDefaultsToDoomAnkiWhenNothingStored() {
         let suite = UserDefaults(suiteName: "MinimalThemeTests-\(UUID().uuidString)")!
         let manager = ThemeManager(defaults: suite)
-        #expect(manager.themeID == .minimal)
+        #expect(manager.themeID == .doomAnki)
     }
 
     @Test func minimalShadowsAreZeroed() {

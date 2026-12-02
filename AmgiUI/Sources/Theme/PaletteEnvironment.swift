@@ -9,6 +9,7 @@ public import SwiftUI
 
 public extension EnvironmentValues {
     @Entry var palette: Palette = .vividLight
+    @Entry var amgiThemeID: ThemeID = .minimal
 }
 
 public extension View {
@@ -43,6 +44,8 @@ private struct ThemedRootModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.palette, manager.palette(for: systemScheme))
+            .environment(\.amgiThemeID, manager.themeID)
+            .tint(manager.themeID == .doomAnki ? manager.palette(for: systemScheme).accent : nil)
             .preferredColorScheme(preferredScheme)
     }
 

@@ -37,6 +37,7 @@ struct MainTabView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let backgroundTravel = reduceMotion ? 0 : -0.24 * reviewerCoverage
         ZStack {
             TabView(selection: $selection) {
                 Tab("Today", systemImage: "graduationcap", value: MainTab.today) {
@@ -44,7 +45,7 @@ struct MainTabView: View {
                         StudyLandingView(onSelectDeck: openReviewer)
                     }
                 }
-                Tab("Library", systemImage: "rectangle.stack", value: MainTab.library) {
+                Tab("Decks", systemImage: "rectangle.stack", value: MainTab.library) {
                     tabPage {
                         DeckListView(onStartReview: openReviewer)
                     }
@@ -59,6 +60,9 @@ struct MainTabView: View {
                         SettingsView(onSwitchProfile: { await switchProfile(to: $0) })
                     }
                 }
+            }
+            .visualEffect { content, geometry in
+                content.offset(x: geometry.size.width * backgroundTravel)
             }
             .allowsHitTesting(activeReviewDeckId == nil)
             .accessibilityHidden(activeReviewDeckId != nil)
@@ -117,8 +121,12 @@ struct MainTabView: View {
         .zIndex(1)
     }
 
+    private var reviewerCoverage: CGFloat {
+        activeReviewDeckId == nil ? 0 : 1 - min(1, max(0, reviewExitProgress))
+    }
+
     private var reviewerSpring: Animation {
-        reduceMotion ? .easeOut(duration: 0.14) : .spring(duration: 0.32, bounce: 0.02)
+        reduceMotion ? .easeOut(duration: 0.14) : .easeOut(duration: 0.36)
     }
 
     private func openReviewer(_ deckId: DeckID) {
@@ -163,7 +171,6 @@ struct MainTabView: View {
                     onSync: { startSync() },
                     onImport: onImport
                 ))
-                .navigationBarTitleDisplayMode(.large)
         }
     }
 }

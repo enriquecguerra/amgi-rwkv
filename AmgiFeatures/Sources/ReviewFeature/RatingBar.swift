@@ -18,6 +18,13 @@ struct RatingBar: View {
     let onRate: (Rating) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.palette) private var palette
+    @Environment(\.amgiThemeID) private var themeID
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var gradeLabelColor: Color {
+        themeID == .doomAnki && colorScheme == .dark ? .black : .white
+    }
 
     private struct Choice {
         let rating: Rating
@@ -60,7 +67,11 @@ struct RatingBar: View {
     }
 
     private func ratingCard(_ choice: Choice) -> some View {
-        ratingCard(choice.rating, label: choice.rating.reviewLabel, color: choice.rating.reviewButtonFill)
+        let tone = choice.rating == .hard ? palette.cardStateLearning : choice.rating.reviewColor(in: palette)
+        let fill = themeID == .doomAnki
+            ? tone.mix(with: palette.surfaceElevated, by: colorScheme == .dark ? 0.18 : 0, in: .perceptual)
+            : choice.rating.reviewButtonFill
+        return ratingCard(choice.rating, label: choice.rating.reviewLabel, color: fill)
             .keyboardShortcut(
                 shortcutsEnabled
                     ? KeyboardShortcut(KeyEquivalent(choice.key), modifiers: [])
@@ -76,13 +87,13 @@ struct RatingBar: View {
                 if showIntervals {
                     Text(intervals[rating] ?? " ")
                         .amgiFont(.caption)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(gradeLabelColor)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
                 Text(label)
                     .amgiFont(.bodyEmphasis)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(gradeLabelColor)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)

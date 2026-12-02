@@ -124,17 +124,10 @@ struct ReviewContent: View {
         }
         .overlay(alignment: .topTrailing) {
             if showFeedbackTicks {
-                // Keep feedback mounted through card changes, independent of the menu.
-                if landscape {
-                    ReviewGradeFeedback(session: session)
-                        .frame(width: 44, height: 44)
-                        .padding(.top, 4)
-                        .padding(.trailing, 56)
-                } else {
-                    ReviewGradeFeedback(session: session)
-                        .padding(.top, 10 + (topBarHidden ? 0 : visibleTopBarHeight))
-                        .padding(.trailing, 12)
-                }
+                ReviewGradeFeedback(session: session, landscape: landscape)
+                    .frame(width: landscape ? 44 : nil, height: landscape ? 44 : nil)
+                    .padding(.top, landscape ? 4 : 10 + (topBarHidden ? 0 : visibleTopBarHeight))
+                    .padding(.trailing, landscape ? 56 : 12)
             }
         }
         .task(id: showHiddenMenu && !hiddenMenuPresented) {
@@ -466,9 +459,11 @@ struct ReviewContent: View {
 
 struct ReviewGradeFeedback: View {
     let session: ReviewSession
+    let landscape: Bool
 
     @Environment(\.palette) private var palette
     @State private var rating: Rating?
+    @State private var feedbackTap: Int?
 
     var body: some View {
         ZStack {
@@ -481,13 +476,16 @@ struct ReviewGradeFeedback: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .task(id: session.answerTapCount) {
-            guard session.answerTapCount > 0, !Task.isCancelled else { return }
+        .onChange(of: session.answerTapCount) { _, tap in
+            feedbackTap = tap
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
             withTransaction(transaction) {
                 rating = session.tappedRating
             }
+        }
+        .task(id: feedbackTap) {
+            guard feedbackTap != nil else { return }
             do {
                 try await Task.sleep(for: .milliseconds(500))
             } catch {
@@ -498,12 +496,16 @@ struct ReviewGradeFeedback: View {
                 rating = nil
             }
         }
+        .onChange(of: landscape) { clearFeedback() }
         .onChange(of: session.answerError) { _, error in
-            if error != nil { rating = nil }
+            if error != nil { clearFeedback() }
         }
-        .onChange(of: session.undoneCount) { _, _ in
-            rating = nil
-        }
+        .onChange(of: session.undoneCount) { clearFeedback() }
+    }
+
+    private func clearFeedback() {
+        feedbackTap = nil
+        rating = nil
     }
 }
 

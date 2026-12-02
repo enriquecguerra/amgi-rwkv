@@ -1,0 +1,82 @@
+{
+  "id": "doom-anki",
+  "displayName": "Doom Anki",
+  "elevation": "ring",
+  "deckGlyph": "monogram",
+  "light": {
+    "background": "#FAF4F2",
+    "surface": "#FFF9F7",
+    "surfaceElevated": "#EDE7E5",
+    "border": "#D8D0D1",
+    "textPrimary": "#29242A",
+    "textSecondary": "#5C555B",
+    "textTertiary": "#6E656B",
+    "accent": "#136E80",
+    "link": "#136E80",
+    "positive": "#32651D",
+    "warning": "#795400",
+    "danger": "#AB2756",
+    "info": "#136E80",
+    "customStudyBadge": "#795400",
+    "accentSoft": "#136E8022",
+    "separator": "#D8D0D1",
+    "cardStateNew": "#136E80",
+    "cardStateLearning": "#8C460F",
+    "cardStateReview": "#32651D",
+    "cardStateMature": "#65489B",
+    "cardStateSuspended": "#6E656B",
+    "cardStateRelearn": "#AB2756",
+    "shadows": {
+      "sm": {
+        "radius": 0,
+        "dx": 0,
+        "dy": 0,
+        "opacity": 0
+      },
+      "md": {
+        "radius": 0,
+        "dx": 0,
+        "dy": 0,
+        "opacity": 0
+      }
+    }
+  },
+  "dark": {
+    "background": "#111012",
+    "surface": "#1D1B1E",
+    "surfaceElevated": "#2D2A2E",
+    "border": "#403E41",
+    "textPrimary": "#FCFCFA",
+    "textSecondary": "#C1BDBF",
+    "textTertiary": "#A6A1A5",
+    "accent": "#78DCE8",
+    "link": "#78DCE8",
+    "positive": "#A9DC76",
+    "warning": "#FFD866",
+    "danger": "#FF6188",
+    "info": "#78DCE8",
+    "customStudyBadge": "#FFD866",
+    "accentSoft": "#78DCE827",
+    "separator": "#403E41",
+    "cardStateNew": "#78DCE8",
+    "cardStateLearning": "#FC9867",
+    "cardStateReview": "#A9DC76",
+    "cardStateMature": "#AB9DF2",
+    "cardStateSuspended": "#A6A1A5",
+    "cardStateRelearn": "#FF6188",
+    "shadows": {
+      "sm": {
+        "radius": 0,
+        "dx": 0,
+        "dy": 0,
+        "opacity": 0
+      },
+      "md": {
+        "radius": 0,
+        "dx": 0,
+        "dy": 0,
+        "opacity": 0
+      }
+    }
+  }
+}

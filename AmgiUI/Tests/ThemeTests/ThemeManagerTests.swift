@@ -33,7 +33,7 @@ final class ThemeManagerTests {
 
     @Test func defaultValuesOnEmptyStore() {
         let manager = ThemeManager(defaults: defaults)
-        #expect(manager.themeID == .minimal)
+        #expect(manager.themeID == .doomAnki)
         #expect(manager.appearance == .system)
     }
 
