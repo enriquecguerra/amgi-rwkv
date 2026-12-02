@@ -9,6 +9,8 @@ import SwiftUI
 import Theme
 
 struct AboutView: View {
+    @Environment(\.palette) private var palette
+
     private var appVersion: String {
         let bundle = Bundle.main
         let short = bundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
@@ -44,9 +46,15 @@ struct AboutView: View {
                 SettingsSeparator()
                 creditLink("Original Amgi by Vladimir Gusev", repo: "antigluten/amgi", icon: "iphone")
                 SettingsSeparator()
-                creditLink("Anki engine", repo: "JSchoreels/anki", icon: "shippingbox")
+                creditLink("DreamAfar’s Amgi fork", repo: "DreamAfar/Amgi", icon: "arrow.triangle.branch")
+                SettingsSeparator()
+                creditLink("Original Anki engine", repo: "ankitects/anki", icon: "shippingbox")
+                SettingsSeparator()
+                creditLink("Anki engine fork", repo: "JSchoreels/anki", icon: "arrow.triangle.branch")
                 SettingsSeparator()
                 creditLink("RWKV models", repo: "JSchoreels/anki-rwkv", icon: "brain")
+                SettingsSeparator()
+                creditLink("FSRS scheduling models", repo: "open-spaced-repetition/free-spaced-repetition-scheduler", icon: "chart.line.uptrend.xyaxis")
                 SettingsSeparator()
                 creditLink(
                     "Anki engine license",
@@ -75,8 +83,29 @@ struct AboutView: View {
     private func creditLink(_ title: String, value: String, address: String, icon: String) -> some View {
         if let url = URL(string: address) {
             Link(destination: url) {
-                SettingsValueRow(title: title, value: value, systemImage: icon, tone: .accent)
-                    .contentShape(Rectangle())
+                HStack(spacing: AmgiSpacing.md) {
+                    SettingsIconTile(systemImage: icon, tone: .accent)
+                    VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                        Text(title)
+                            .amgiFont(.body)
+                            .foregroundStyle(palette.textPrimary)
+                        Text(value)
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.link)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Image(systemName: "arrow.up.right")
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, AmgiSpacing.lg)
+                .padding(.vertical, AmgiSpacing.md)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }

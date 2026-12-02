@@ -10,10 +10,11 @@ HEADER="$BRIDGE_DIR/include/anki_bridge.h"
 
 # AMGI uses the host collection lock for its Swift/Rust bridge, as on the
 # previous upstream pin. The desktop source keeps this method crate-private.
-EMBEDDING_PATCH="$SCRIPT_DIR/anki-embedding.patch"
-if ! git -C "$ROOT_DIR/anki-upstream" apply --reverse --check "$EMBEDDING_PATCH" 2>/dev/null; then
-    git -C "$ROOT_DIR/anki-upstream" apply "$EMBEDDING_PATCH"
-fi
+for patch in anki-embedding.patch anki-study-queue-counts.patch; do
+    if ! git -C "$ROOT_DIR/anki-upstream" apply --reverse --check "$SCRIPT_DIR/$patch" 2>/dev/null; then
+        git -C "$ROOT_DIR/anki-upstream" apply "$SCRIPT_DIR/$patch"
+    fi
+done
 
 export PROTOC="${PROTOC:-$(which protoc 2>/dev/null || echo /opt/homebrew/bin/protoc)}"
 

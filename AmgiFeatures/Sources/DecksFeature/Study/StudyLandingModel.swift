@@ -20,21 +20,26 @@ import Observation
 final class StudyLandingModel {
     var contentState: StudyLandingContent.State = .loading
     @ObservationIgnored @Dependency(\.collectionStore) private var store
+    @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
+    private var loadRevision = 0
 
     func load() async {
+        loadRevision += 1
+        let revision = loadRevision
+        let generation = store.generation
         do {
-            let tree = try await store.tree()
+            let tree = try await deckClient.fetchStudyTree()
+            guard !Task.isCancelled, revision == loadRevision, store.generation == generation else { return }
             guard !tree.isEmpty else {
                 contentState = .empty
                 return
             }
 
-            let deckRows = Self.dueBranches(tree)
-
-            // Parent counts already include their subdecks and apply the
-            // parent's limits. Use top-level counts for the Today summary.
+            // Each top-level queue includes its descendants. An independently
+            // opened subdeck is a different scope, never added to the total.
             let dueTopLevelDecks = tree.filter { $0.counts.total > 0 }
+            let deckRows = Self.dueBranches(dueTopLevelDecks)
             let counts = dueTopLevelDecks.reduce(into: DeckCounts.zero) { total, deck in
                 total.newCount += deck.counts.newCount
                 total.learnCount += deck.counts.learnCount
@@ -43,7 +48,7 @@ final class StudyLandingModel {
             let deckCount = dueTopLevelDecks.count
 
             let today = try? await statsClient.fetchGraphs("", 1).today
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, revision == loadRevision, store.generation == generation else { return }
 
             let summary = StudySummaryData(
                 totalDue: counts.total,
@@ -56,8 +61,9 @@ final class StudyLandingModel {
 
             contentState = .loaded(summary: summary, decks: deckRows)
         } catch {
+            guard !Task.isCancelled, revision == loadRevision, store.generation == generation else { return }
             Log.decks.error("Error loading: \(error)")
-            contentState = .empty
+            contentState = .failed
         }
     }
 

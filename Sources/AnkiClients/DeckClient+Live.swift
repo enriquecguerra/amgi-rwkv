@@ -29,6 +29,9 @@ extension DeckClient: DependencyKey {
             fetchTree: {
                 try await backendOffload { try decks.fetchTree() }
             },
+            fetchStudyTree: {
+                try await backendOffload { try decks.fetchStudyTree() }
+            },
             countsForDeck: { deckId in
                 try await backendOffload {
                     let counts = try decks.countsForDeck(deckId)

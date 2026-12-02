@@ -19,12 +19,21 @@ public struct AmgiAccount: Identifiable, Hashable, Codable, Sendable {
     /// User-visible display name. Free text; the slug is derived once
     /// at create-time and never renamed (would orphan the directory).
     public var displayName: String
+    /// Optional local label for the tab toolbar. Older profiles decode it as nil.
+    public var toolbarNickname: String? = nil
     /// When the user first created this profile. Used for sort + the
     /// "since X" line in the picker.
     public let createdAt: Date
 
     public static let defaultID = "default"
     public static let defaultName = "Default"
+    public static let toolbarNameLimit = 10
+
+    public var toolbarName: String {
+        guard displayName.count > Self.toolbarNameLimit else { return displayName }
+        if let toolbarNickname { return toolbarNickname }
+        return String(displayName.prefix(Self.toolbarNameLimit - 1)) + "…"
+    }
 
     public static func newDefault() -> AmgiAccount {
         AmgiAccount(id: defaultID, displayName: defaultName, createdAt: .now)
@@ -95,7 +104,7 @@ public final class AccountStore {
     /// from displayName). Throws if the slug collides with an existing
     /// profile or is empty after sanitization.
     @discardableResult
-    public func add(displayName: String) throws -> AmgiAccount {
+    public func add(displayName: String, toolbarNickname: String? = nil) throws -> AmgiAccount {
         let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             throw AccountStoreError.emptyName
@@ -107,14 +116,18 @@ public final class AccountStore {
         }) {
             throw AccountStoreError.duplicateName
         }
-        let account = AmgiAccount(id: id, displayName: trimmed, createdAt: .now)
+        let account = AmgiAccount(
+            id: id, displayName: trimmed,
+            toolbarNickname: Self.normalizedNickname(toolbarNickname, for: trimmed),
+            createdAt: .now
+        )
         accounts.append(account)
         persistAccounts()
         return account
     }
 
     /// Renames the label while retaining the collection path and sync identity.
-    public func rename(id: String, to name: String) throws {
+    public func rename(id: String, to name: String, toolbarNickname: String? = nil) throws {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw AccountStoreError.emptyName }
         guard let index = accounts.firstIndex(where: { $0.id == id }) else {
@@ -126,7 +139,14 @@ public final class AccountStore {
             throw AccountStoreError.duplicateName
         }
         accounts[index].displayName = trimmed
+        accounts[index].toolbarNickname = Self.normalizedNickname(toolbarNickname, for: trimmed)
         persistAccounts()
+    }
+
+    private static func normalizedNickname(_ nickname: String?, for name: String) -> String? {
+        guard name.count > AmgiAccount.toolbarNameLimit, let nickname else { return nil }
+        let trimmed = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(AmgiAccount.toolbarNameLimit))
     }
 
     /// Removes a profile and (if requested) its on-disk collection.

@@ -20,6 +20,7 @@ import Dependencies
 /// public.
 private struct SyncFlowModifier: ViewModifier {
     let onFinished: () -> Void
+    let onSuccess: () -> Void
 
     @Dependency(\.syncCoordinator) private var coordinator
     @Dependency(\.collectionStore) private var store
@@ -27,9 +28,17 @@ private struct SyncFlowModifier: ViewModifier {
     @State private var toast = SyncToastController()
     @State private var showSheet = false
 
+    private var blocksStudyRefresh: Bool {
+        switch coordinator.state {
+        case .syncing, .syncingMedia, .needsFullSync: true
+        default: false
+        }
+    }
+
     func body(content: Content) -> some View {
         content
             .environment(\.startSync, SyncAction(toast: toast))
+            .environment(\.blocksStudyRefresh, blocksStudyRefresh)
             .sheet(isPresented: $showSheet) {
                 store.invalidateAll()
                 onFinished()
@@ -43,7 +52,10 @@ private struct SyncFlowModifier: ViewModifier {
             }
             .onChange(of: coordinator.state) { _, newState in
                 toast.handle(newState)
-                if case .success = newState { store.invalidateAll() }
+                if case .success = newState {
+                    store.invalidateAll()
+                    onSuccess()
+                }
             }
             .syncToastOverlay(toast.toast, onDismiss: { toast.dismiss() })
     }
@@ -93,6 +105,7 @@ package struct SyncAction: Equatable {
 
 extension EnvironmentValues {
     @Entry package var startSync = SyncAction()
+    @Entry package var blocksStudyRefresh = false
 }
 
 extension View {
@@ -106,9 +119,8 @@ extension View {
         }
     }
 
-    /// Attach the sync flow. `onFinished` fires after the sheet is dismissed
-    /// so the host can refresh anything not backed by `CollectionStore`.
-    package func syncFlow(onFinished: @escaping () -> Void) -> some View {
-        modifier(SyncFlowModifier(onFinished: onFinished))
+    /// Attach the sync flow and report sync success independently of sheet dismissal.
+    package func syncFlow(onFinished: @escaping () -> Void, onSuccess: @escaping () -> Void) -> some View {
+        modifier(SyncFlowModifier(onFinished: onFinished, onSuccess: onSuccess))
     }
 }

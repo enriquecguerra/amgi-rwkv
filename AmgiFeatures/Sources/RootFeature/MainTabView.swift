@@ -13,7 +13,6 @@ import SettingsFeature
 import StatsFeature
 import SwiftUI
 import SyncFeature
-import Theme
 
 /// Root tab bar. Pure layout: each tab wraps a feature view in a
 /// `NavigationStack`. `refreshID` (bumped by the host after sync / import /
@@ -24,8 +23,11 @@ struct MainTabView: View {
     let onImport: () -> Void
     @Binding var requestedReviewDeckId: DeckID?
     let onReviewEnded: () -> Void
+    let onStudyRefresh: () -> Void
 
     @Environment(\.startSync) private var startSync
+    @Environment(\.blocksStudyRefresh) private var blocksStudyRefresh
+    @Environment(\.scenePhase) private var scenePhase
 
     private enum MainTab: Hashable {
         case today, library, stats, settings
@@ -36,9 +38,13 @@ struct MainTabView: View {
     @State private var reviewExitProgress: CGFloat = 0
     @State private var isOpeningReviewer = false
     @State private var didStartReviewerTransition = false
-    @Environment(\.palette) private var palette
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var openingCardBackground: Color?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var shouldRefreshStudyCounts: Bool {
+        scenePhase == .active && !blocksStudyRefresh && activeReviewDeckId == nil
+            && (selection == .today || selection == .library)
+    }
 
     var body: some View {
         let coverage = reviewerCoverage
@@ -48,11 +54,13 @@ struct MainTabView: View {
                 Tab("Today", systemImage: "graduationcap", value: MainTab.today) {
                     tabPage {
                         StudyLandingView(onSelectDeck: openReviewer)
+                            .toolbarRole(.editor)
                     }
                 }
                 Tab("Decks", systemImage: "rectangle.stack", value: MainTab.library) {
                     tabPage {
-                        DeckListView(onStartReview: openReviewer)
+                        DeckListView(onStartReview: openReviewer, onImport: onImport)
+                            .toolbarRole(.editor)
                     }
                 }
                 Tab("Stats", systemImage: "chart.bar", value: MainTab.stats) {
@@ -83,6 +91,14 @@ struct MainTabView: View {
         }
         #endif
         .environment(\.reviewerSettingsContent, { AnyView(ReviewSettingsView()) })
+        .task(id: shouldRefreshStudyCounts) {
+            guard shouldRefreshStudyCounts else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: ReviewPreferences.queueRefreshInterval) } catch { return }
+                guard !Task.isCancelled, shouldRefreshStudyCounts else { return }
+                onStudyRefresh()
+            }
+        }
         .task(id: activeReviewDeckId) {
             guard let deckId = activeReviewDeckId else { return }
             // If a renderer is slow, show the reviewer’s progress or retry UI.
@@ -114,7 +130,7 @@ struct MainTabView: View {
                 ReviewView(
                     deckId: deckId,
                     isOpening: isOpeningReviewer,
-                    onFirstContentReady: { revealReviewer(deckId) },
+                    onFirstContentReady: { color in revealReviewer(deckId, cardBackground: color) },
                     onExitPan: updateReviewerExit,
                     onDismiss: closeReviewer
                 )
@@ -122,10 +138,10 @@ struct MainTabView: View {
                 .offset(x: reduceMotion ? 0 : progress * width)
                 .opacity(reduceMotion ? 1 - Double(progress) : 1)
                 .transition(.identity)
-                if isOpeningReviewer {
-                    // Keep the full-width status area stationary during the push.
+
+                if isOpeningReviewer, let openingCardBackground {
                     let inset = geometry.safeAreaInsets.top
-                    palette.pageBackground(for: colorScheme)
+                    openingCardBackground
                         .frame(height: inset)
                         .ignoresSafeArea(.container, edges: .horizontal)
                         .offset(y: -inset)
@@ -156,16 +172,23 @@ struct MainTabView: View {
         reviewExitProgress = 1
         isOpeningReviewer = true
         didStartReviewerTransition = false
+        openingCardBackground = nil
         activeReviewDeckId = deckId
     }
 
-    private func revealReviewer(_ deckId: DeckID) {
-        guard activeReviewDeckId == deckId, isOpeningReviewer, !didStartReviewerTransition else { return }
+    private func revealReviewer(_ deckId: DeckID, cardBackground: Color? = nil) {
+        guard activeReviewDeckId == deckId, isOpeningReviewer else { return }
+        // The timeout can show progress first. Paint the strip when the card reports its color.
+        if let cardBackground { openingCardBackground = cardBackground }
+        guard !didStartReviewerTransition else { return }
         didStartReviewerTransition = true
         withAnimation(reviewerTransition) {
             reviewExitProgress = 0
         } completion: {
-            if activeReviewDeckId == deckId { isOpeningReviewer = false }
+            if activeReviewDeckId == deckId {
+                isOpeningReviewer = false
+                openingCardBackground = nil
+            }
         }
     }
 
@@ -196,8 +219,7 @@ struct MainTabView: View {
             content()
                 .modifier(CollectionToolbar(
                     onSwitchProfile: { await switchProfile(to: $0) },
-                    onSync: { startSync() },
-                    onImport: onImport
+                    onSync: { startSync() }
                 ))
         }
     }

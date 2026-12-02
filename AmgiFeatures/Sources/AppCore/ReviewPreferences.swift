@@ -9,6 +9,8 @@ import AnkiKit
 public import Foundation
 
 public enum ReviewPreferences {
+    public static let queueRefreshInterval: Duration = .seconds(600)
+
     public enum Keys {
         public static let playAudioInSilentMode = "review_pref_play_audio_in_silent_mode"
         public static let showCorrectnessSymbols = "review_pref_show_correctness_symbols"
@@ -32,7 +34,6 @@ public enum ReviewPreferences {
 public enum AppearancePreferences {
     public enum Keys {
         public static let appFont = "appFont"
-        public static let showProfileInToolbar = "appearance_show_profile_in_toolbar"
     }
 }
 

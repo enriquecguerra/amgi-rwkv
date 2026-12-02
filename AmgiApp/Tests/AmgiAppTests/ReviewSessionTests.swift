@@ -367,13 +367,17 @@ import AnkiServices
 
     /// answer() answers the current card, re-fetches the queue, and advances to
     /// the next card — all off the main actor — then updates stats on main.
-    @Test func answerAdvancesToNextCardAndUpdatesStats() async throws {
+    @Test(arguments: [false, true])
+    func answerAdvancesToNextCardAndUpdatesStats(refreshIsDue: Bool) async throws {
         let card1 = QueuedReviewCard.preview(cardId: CardID(1), noteId: NoteID(100), ord: 0)
         let card2 = QueuedReviewCard.preview(cardId: CardID(2), noteId: NoteID(101), ord: 0)
         let note1 = NoteRecord(id: NoteID(100), guid: "g1", mid: NotetypeID(200), mod: 0, flds: "", sfld: "", csum: 0)
         let note2 = NoteRecord(id: NoteID(101), guid: "g2", mid: NotetypeID(200), mod: 0, flds: "", sfld: "", csum: 0)
 
-        final class Box: @unchecked Sendable { var answered = false }
+        final class Box: @unchecked Sendable {
+            var requestedRefresh: Bool?
+            var answered: Bool { requestedRefresh != nil }
+        }
         let box = Box()
 
         try await withDependencies {
@@ -384,7 +388,7 @@ import AnkiServices
                     ? QueuedCardsResult(cards: [card2], newCount: 1, learningCount: 0, reviewCount: 0)
                     : QueuedCardsResult(cards: [card1, card2], newCount: 2, learningCount: 0, reviewCount: 0)
             }
-            $0.schedulerService.answerReviewCard = { _, _, _, _ in box.answered = true }
+            $0.schedulerService.answerReviewCard = { _, _, _, _, refresh in box.requestedRefresh = refresh }
             $0.notesService.getNote = { id in id == NoteID(100) ? note1 : note2 }
             $0.cardRenderingService.renderCard = { _ in
                 RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
@@ -394,6 +398,8 @@ import AnkiServices
             s.start()
             try await pollUntil { !s.isAdvancing }
             #expect(s.currentNote == note1)
+            if refreshIsDue { s.lastTimedQueueRefresh = .now.advanced(by: .seconds(-600)) }
+            #expect(box.requestedRefresh == nil)
 
             s.answer(rating: .good)
             // answer() holds the card until the rating toast's 450ms minimum
@@ -401,6 +407,7 @@ import AnkiServices
             try await Task.sleep(for: .milliseconds(700))
 
             #expect(s.sessionStats.reviewed == 1)
+            #expect(box.requestedRefresh == refreshIsDue)
             #expect(s.sessionStats.correct == 1, "Good counts as correct")
             #expect(s.canUndo)
             #expect(s.currentNote == note2, "should advance to the second card")

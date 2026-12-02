@@ -42,6 +42,7 @@ enum AuxMethod {
     static let rwkvInvalidate: UInt32 = 105
     static let rwkvSave: UInt32 = 106
     static let rwkvDeckCounts: UInt32 = 107
+    static let studyDeckTree: UInt32 = 128
     static let rwkvSearchScores: UInt32 = 108
     static let rwkvCardInfo: UInt32 = 110
     static let rwkvReschedule: UInt32 = 111

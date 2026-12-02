@@ -886,6 +886,11 @@ fn clear_deck_counts(backend: &Backend) -> Result<()> {
     Ok(backend.with_col(SchedulerService::clear_rwkv_deck_count_scores)?)
 }
 
+pub(super) fn study_deck_tree(backend: &Backend, use_rwkv_scores: bool) -> Result<Vec<u8>> {
+    let tree = backend.with_col(|col| col.study_queue_tree(use_rwkv_scores))?;
+    Ok(tree.encode_to_vec())
+}
+
 pub(super) fn clear_deck_counts_without_engine(backend: &Backend) -> Result<DeckCountsResponse> {
     clear_deck_counts(backend)?;
     Ok(DeckCountsResponse {

@@ -101,14 +101,6 @@ package struct SettingsView: View {
                 }
                 SettingsSeparator()
                 SettingsRowLink(
-                    title: "Card Rendering",
-                    systemImage: "textformat",
-                    tone: .accent
-                ) {
-                    CardRenderingSettingsView()
-                }
-                SettingsSeparator()
-                SettingsRowLink(
                     title: "Manage Templates",
                     systemImage: "doc.text",
                     tone: .learning

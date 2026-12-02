@@ -64,6 +64,7 @@ private struct AnswerCardBody: Encodable {
     let millisecondsTaken: UInt32
     let currentState: String
     let newState: String
+    let refreshQueue: Bool
 }
 
 // MARK: - prepare
@@ -169,7 +170,8 @@ extension Request where Response == Void {
         cardId: CardID,
         rating: Rating,
         timeSpentMs: UInt32,
-        states: ReviewSchedulingStates
+        states: ReviewSchedulingStates,
+        refreshQueue: Bool = false
     ) -> Self {
         Self(
             serviceId: ServiceID.aux,
@@ -187,7 +189,8 @@ extension Request where Response == Void {
                     rating: rating.rawValue,
                     millisecondsTaken: timeSpentMs,
                     currentState: states.current.bytes.base64EncodedString(),
-                    newState: newState.base64EncodedString()
+                    newState: newState.base64EncodedString(),
+                    refreshQueue: refreshQueue
                 ))
             },
             decode: { _ in () }

@@ -1,0 +1,103 @@
+diff --git a/rslib/src/collection/mod.rs b/rslib/src/collection/mod.rs
+index ffa5f76..c55849b 100644
+--- a/rslib/src/collection/mod.rs
++++ b/rslib/src/collection/mod.rs
+@@ -897,6 +897,20 @@ impl Collection {
+         Ok(())
+     }
+
++    pub(crate) fn rwkv_study_count_scores(
++        &self,
++        deck_id: DeckId,
++        days_elapsed: u32,
++    ) -> Option<Arc<HashMap<CardId, RwkvReviewQueueScoreEntry>>> {
++        self.state
++            .rwkv_retrievability_scores
++            .as_ref()
++            .filter(|scores| scores.days_elapsed == days_elapsed)
++            .and_then(|scores| scores.deck_count_scores.get(&deck_id))
++            .cloned()
++            .map(Arc::new)
++    }
++
+     #[cfg(test)]
+     pub(crate) fn set_rwkv_deck_count_scores(
+         &mut self,
+diff --git a/rslib/src/scheduler/queue/builder/mod.rs b/rslib/src/scheduler/queue/builder/mod.rs
+index 8fb42ec..1d1d944 100644
+--- a/rslib/src/scheduler/queue/builder/mod.rs
++++ b/rslib/src/scheduler/queue/builder/mod.rs
+@@ -30,6 +30,7 @@ use super::LearningQueueEntry;
+ use super::MainQueueEntry;
+ use super::MainQueueEntryKind;
+ use super::NewReviewMixProgress;
++use super::QueueEntryKind;
+ use crate::card::CardQueue;
+ use crate::card::FsrsMemoryState;
+ use crate::collection::RwkvReviewQueueScoreEntry;
+@@ -759,6 +760,65 @@ fn sort_learning(learning: Vec<DueCard>) -> VecDeque<LearningQueueEntry> {
+ }
+
+ impl Collection {
++    /// Builds counts from the reviewer queue for each deck without changing
++    /// the selected deck or the live queue. Uses the deck browser's scoped
++    /// RWKV scores instead of the currently selected deck's session scores.
++    pub fn study_queue_tree(
++        &mut self,
++        use_rwkv_scores: bool,
++    ) -> Result<anki_proto::decks::DeckTreeNode> {
++        let mut tree = self.deck_tree(Some(TimestampSecs::now()))?;
++        self.storage.begin_rust_trx()?;
++        let result = self.populate_study_queue_counts(&mut tree.children, use_rwkv_scores);
++        // Queue gathering uses the temporary active_decks table.
++        self.storage.rollback_rust_trx()?;
++        self.storage.commit_rust_trx()?;
++        result?;
++        Ok(tree)
++    }
++
++    fn populate_study_queue_counts(
++        &mut self,
++        nodes: &mut [anki_proto::decks::DeckTreeNode],
++        use_rwkv_scores: bool,
++    ) -> Result<()> {
++        for node in nodes {
++            let deck_id = DeckId(node.deck_id);
++            let mut builder = QueueBuilder::new(self, deck_id)?;
++            builder.context.rwkv_review_queue_scores = if use_rwkv_scores
++                && builder.context.sort_options.uses_rwkv_review_order()
++            {
++                self.rwkv_study_count_scores(deck_id, builder.context.timing.days_elapsed)
++            } else {
++                None
++            };
++            let deck = builder.context.root_deck.clone();
++            self.storage.update_active_decks(&deck)?;
++            builder.gather_cards(self)?;
++            let queues = builder.build(self.learn_ahead_secs() as i64);
++            // Run the reviewer's learning repeat guards on the scratch queue.
++            let original = self.state.card_queues.replace(queues);
++            let guards = self.refresh_rwkv_learning_repeat_guards(&deck);
++            let mut queues = std::mem::replace(&mut self.state.card_queues, original).unwrap();
++            guards?;
++            // Match the reviewer's learning cutoff update, then count the
++            // cards the iterator would actually present.
++            queues.counts();
++            node.new_count = 0;
++            node.learn_count = 0;
++            node.review_count = 0;
++            for entry in queues.iter() {
++                match entry.kind() {
++                    QueueEntryKind::New => node.new_count += 1,
++                    QueueEntryKind::Learning => node.learn_count += 1,
++                    QueueEntryKind::Review => node.review_count += 1,
++                }
++            }
++            self.populate_study_queue_counts(&mut node.children, use_rwkv_scores)?;
++        }
++        Ok(())
++    }
++
+     pub(crate) fn build_queues(&mut self, deck_id: DeckId) -> Result<CardQueues> {
+         self.build_queues_with_current_card(deck_id, None)
+     }

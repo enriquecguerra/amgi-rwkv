@@ -10,7 +10,6 @@ import Theme
 import AppCore
 import AnkiSync
 import CasePaths
-import Sharing
 import SwiftUINavigation
 
 /// Profile picker / manager. Each row is one `AmgiAccount`; the active
@@ -24,8 +23,6 @@ struct AccountsSettingsView: View {
 
     @State private var store = AccountStore.shared
     @State private var destination: Destination?
-    @Shared(.appStorage(AppearancePreferences.Keys.showProfileInToolbar))
-    private var showProfileInToolbar = true
 
     /// One axis for the add sheet and both delete alerts. The add sheet's
     /// name field and validation error only exist while it's up, so they
@@ -41,6 +38,7 @@ struct AccountsSettingsView: View {
     struct ProfileNameDraft {
         var existingID: String?
         var name = ""
+        var nickname = ""
         var error: String?
     }
 
@@ -55,7 +53,6 @@ struct AccountsSettingsView: View {
         List {
             profilesSection
             addSection
-            toolbarSection
         }
         .scrollContentBackground(.hidden)
         .amgiPageBackground()
@@ -117,13 +114,15 @@ struct AccountsSettingsView: View {
         )
     }
 
-    private var toolbarSection: some View {
-        Section {
-            Toggle("Show in tab toolbars", isOn: Binding($showProfileInToolbar))
-                .listRowBackground(palette.surfaceElevated)
-        } footer: {
-            Text("The profile switcher is hidden automatically while you have only one profile. Profiles are always available here.")
-        }
+    private var toolbarNickname: Binding<String> {
+        Binding(
+            get: { nameDraft?.nickname ?? "" },
+            set: { newValue in
+                guard var draft = nameDraft else { return }
+                draft.nickname = String(newValue.prefix(AmgiAccount.toolbarNameLimit))
+                destination = .editName(draft)
+            }
+        )
     }
 
     private var profilesSection: some View {
@@ -177,12 +176,26 @@ struct AccountsSettingsView: View {
                         .padding(.vertical, AmgiSpacing.md)
                         .frame(minHeight: 44)
                 }
+                if (nameDraft?.name.trimmingCharacters(in: .whitespacesAndNewlines).count ?? 0)
+                    > AmgiAccount.toolbarNameLimit {
+                    SettingsSectionHeader(title: "Toolbar Nickname")
+                    SettingsGroup {
+                        TextField("Toolbar nickname", text: toolbarNickname, prompt: Text("Optional"))
+                            .amgiFont(.body)
+                            .foregroundStyle(palette.textPrimary)
+                            .autocorrectionDisabled()
+                            .padding(.horizontal, AmgiSpacing.lg)
+                            .padding(.vertical, AmgiSpacing.md)
+                            .frame(minHeight: 44)
+                    }
+                    SettingsFootnote("Use up to 10 characters. Leave it blank to show the first nine characters of the profile name and an ellipsis.")
+                }
                 if let error = nameDraft?.error {
                     SettingsFootnote(error)
                         .foregroundStyle(palette.danger)
                 }
             }
-            .navigationTitle(isRename ? "Rename profile" : "New profile")
+            .navigationTitle(isRename ? "Edit profile" : "New profile")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -225,9 +238,11 @@ private extension AccountsSettingsView {
         }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             Button {
-                destination = .editName(ProfileNameDraft(existingID: account.id, name: account.displayName))
+                destination = .editName(ProfileNameDraft(
+                    existingID: account.id, name: account.displayName, nickname: account.toolbarNickname ?? ""
+                ))
             } label: {
-                Label("Rename", systemImage: "pencil")
+                Label("Edit Profile", systemImage: "pencil")
             }
             .tint(palette.accent)
         }
@@ -245,9 +260,9 @@ private extension AccountsSettingsView {
         guard var draft = nameDraft else { return }
         do {
             if let id = draft.existingID {
-                try store.rename(id: id, to: draft.name)
+                try store.rename(id: id, to: draft.name, toolbarNickname: draft.nickname)
             } else {
-                _ = try store.add(displayName: draft.name)
+                _ = try store.add(displayName: draft.name, toolbarNickname: draft.nickname)
             }
             destination = nil
         } catch {

@@ -359,6 +359,7 @@ fn answer_next(engine: &mut Engine, fx: &Fixture, rating: u8) -> Option<i64> {
                 milliseconds_taken: 5_000 + u32::from(rating) * 1_000,
                 current_state: BASE64.encode(&states.current.unwrap().encode_to_vec()),
                 new_state: BASE64.encode(&new_state.encode_to_vec()),
+                refresh_queue: false,
             },
         )
         .unwrap();
@@ -578,6 +579,7 @@ fn curve_states_and_answer_metadata_reach_the_collection() {
                 milliseconds_taken: 4_000,
                 current_state: BASE64.encode(&states.current.clone().unwrap().encode_to_vec()),
                 new_state: BASE64.encode(&states.good.clone().unwrap().encode_to_vec()),
+                refresh_queue: false,
             },
         )
         .unwrap();
@@ -1524,10 +1526,10 @@ fn candidate_refresh_reuses_scores_only_while_they_are_current() {
 
     // A candidate refresh (every card fits in one batch here) agrees with
     // scoring the whole deck.
-    engine.score_deck(&fx.backend, 1, None).unwrap();
+    engine.score_deck(&fx.backend, 1, None, false).unwrap();
     let partial = engine.installed_scores.as_ref().unwrap().scores.clone();
     engine.installed_scores = None;
-    engine.score_deck(&fx.backend, 1, None).unwrap();
+    engine.score_deck(&fx.backend, 1, None, false).unwrap();
     let full = engine.installed_scores.as_ref().unwrap().scores.clone();
     for (card_id, (r, target)) in &full {
         let (pr, ptarget) = partial[card_id];
@@ -1562,7 +1564,7 @@ fn candidate_refresh_reuses_scores_only_while_they_are_current() {
         })
         .unwrap();
     assert!(candidates(&engine).is_none(), "stale scores were reused");
-    engine.score_deck(&fx.backend, 1, None).unwrap();
+    engine.score_deck(&fx.backend, 1, None, false).unwrap();
     assert!(candidates(&engine).is_some());
     assert!(!engine
         .installed_scores
@@ -1593,11 +1595,11 @@ fn candidate_refresh_drops_new_cards_like_the_desktop() {
     let scored = |engine: &Engine| engine.installed_scores.as_ref().unwrap().scores.clone();
 
     // A full scoring includes the new cards the gather order ranks...
-    engine.score_deck(&fx.backend, 1, None).unwrap();
+    engine.score_deck(&fx.backend, 1, None, false).unwrap();
     assert!(new_cards.iter().all(|id| scored(&engine).contains_key(id)));
     // ...but the per-card rows of a candidate refresh leave them out, so
     // they drop out of the map.
-    engine.score_deck(&fx.backend, 1, None).unwrap();
+    engine.score_deck(&fx.backend, 1, None, false).unwrap();
     let after = scored(&engine);
     assert!(new_cards.iter().all(|id| !after.contains_key(id)));
     assert_eq!(after.len(), 4);

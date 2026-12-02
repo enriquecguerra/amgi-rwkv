@@ -309,6 +309,10 @@ struct ReviewContent: View {
     private var menuIsTemporary: Bool { topBarHidden || hideReviewerTopControls }
 
     private var cardBackground: Color {
+        Self.cardBackground(for: session, palette: palette)
+    }
+
+    static func cardBackground(for session: ReviewSession, palette: Palette) -> Color {
         switch session.resolvedMode {
         case .native:
             return palette.surface

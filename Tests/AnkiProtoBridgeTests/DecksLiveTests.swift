@@ -12,6 +12,38 @@ import AnkiKit
 @testable import AnkiBackend
 
 @Suite struct DecksLiveTests {
+    @Test func studyDeckTreeUsesTheQueueAndLeavesTheSelectedDeckAlone() throws {
+        try withScratchCollection("study-deck-tree") { backend, _ in
+            let studyDeck = DeckID(1)
+            let template = try backend.invoke(.newDeck)
+            let other = try backend.invoke(.addDeck(template: template, name: "Other"))
+            let config = try backend.invoke(.deckConfigsForUpdate(deckId: studyDeck))
+            let configID = try #require(config.currentDeck?.configID)
+            var preset = try #require(config.allConfig.first { $0.config.id == configID }?.config)
+            preset.config.buryNew = true
+            try backend.invoke(.updateDeckConfigs(UpdateDeckConfigsRequest(targetDeckID: studyDeck, configs: [preset])))
+
+            let names = try backend.invoke(.notetypeNames)
+            let reversed = try #require(names.first { $0.name == "Basic (and reversed card)" })
+            var note = try backend.invoke(.newNote(notetypeId: reversed.id))
+            note.fields[0] = "front"
+            note.fields[1] = "back"
+            try backend.invoke(.addNote(template: note, deckId: studyDeck))
+
+            try backend.invoke(.setCurrentDeck(deckId: other.id))
+            let studyTree = try backend.invoke(.studyDeckTree)
+            #expect(try backend.invoke(.getCurrentDeck).id == other.id)
+            #expect(studyTree.find(other.id)?.counts.total == 0)
+            #expect(studyTree.find(studyDeck)?.counts.newCount == 1)
+            #expect(try backend.invoke(.deckTree()).find(studyDeck)?.counts.newCount == 2)
+
+            try backend.invoke(.setCurrentDeck(deckId: studyDeck))
+            let queue = try backend.invoke(.getQueuedCards(fetchLimit: 20))
+            #expect(queue.cards.count == 1)
+            #expect(studyTree.find(studyDeck)?.counts.newCount == queue.newCount)
+        }
+    }
+
     @Test func deckLifecycle_create_rename_remove() throws {
         try withScratchCollection("decks") { backend, _ in
             let initial = try backend.invoke(.deckNames)

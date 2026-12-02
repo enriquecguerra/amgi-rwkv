@@ -6,14 +6,12 @@
 //
 
 import SwiftUI
-import Theme
 import AppCore
 
 struct ProfilePickerMenu: View {
     let onSwitch: (AmgiAccount) async -> Void
 
     @State private var store = AccountStore.shared
-    @Environment(\.palette) private var palette
 
     var body: some View {
         Menu {
@@ -23,13 +21,8 @@ struct ProfilePickerMenu: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "person.crop.circle")
-                    .foregroundStyle(palette.accent)
-                Text(store.current.displayName)
-                    .amgiFont(.bodyEmphasis)
-                    .lineLimit(1)
-            }
+            Text(store.current.toolbarName)
+                .lineLimit(1)
         }
         .accessibilityLabel("Profile: \(store.current.displayName)")
     }

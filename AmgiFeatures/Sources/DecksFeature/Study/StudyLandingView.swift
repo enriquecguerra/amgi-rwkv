@@ -36,17 +36,7 @@ package struct StudyLandingView: View {
     }
 
     private func beginSession() {
-        guard case .loaded(_, let decks) = model.contentState else { return }
-        var first: StudyDeckRowData?
-        func consider(_ decks: [StudyDeckRowData]) {
-            for deck in decks {
-                if deck.totalDue > (first?.totalDue ?? 0) {
-                    first = deck
-                }
-                consider(deck.children)
-            }
-        }
-        consider(decks)
-        if let first { onSelectDeck(DeckID(first.id)) }
+        guard case .loaded(_, let decks) = model.contentState, let first = decks.first else { return }
+        onSelectDeck(DeckID(first.id))
     }
 }

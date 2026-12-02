@@ -18,6 +18,10 @@ public struct LibraryListContent: View {
         case loaded(rows: [DeckRowViewData], hero: HeroData, heatmap: HeatmapCardData?)
     }
 
+    public enum CollectionAction {
+        case browse, addNote, importDeck
+    }
+
     let state: State
     let selectedDeckID: Int64?
     let onRefresh: () async -> Void
@@ -26,8 +30,10 @@ public struct LibraryListContent: View {
     let onDeleteDeck: (Int64) async -> Void
     let onRenameDeck: (DeckRowViewData) -> Void
     let onCreateDeck: () -> Void
+    let onCollectionAction: ((CollectionAction) -> Void)?
 
     @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .list
+    @Environment(\.palette) private var palette
 
     public init(
         state: State,
@@ -37,7 +43,8 @@ public struct LibraryListContent: View {
         onTapDeck: @escaping (DeckRowViewData) -> Void,
         onDeleteDeck: @escaping (Int64) async -> Void,
         onRenameDeck: @escaping (DeckRowViewData) -> Void,
-        onCreateDeck: @escaping () -> Void
+        onCreateDeck: @escaping () -> Void,
+        onCollectionAction: ((CollectionAction) -> Void)? = nil
     ) {
         self.state = state
         self.selectedDeckID = selectedDeckID
@@ -47,6 +54,7 @@ public struct LibraryListContent: View {
         self.onDeleteDeck = onDeleteDeck
         self.onRenameDeck = onRenameDeck
         self.onCreateDeck = onCreateDeck
+        self.onCollectionAction = onCollectionAction
     }
 
     public var body: some View {
@@ -54,14 +62,21 @@ public struct LibraryListContent: View {
         case .loading:
             ProgressView()
         case .empty:
-            ContentUnavailableView {
-                Label("No Decks", systemImage: "rectangle.stack")
-            } description: {
-                Text("Sync with your server, or create a deck to get started.")
-            } actions: {
-                Button("Create Deck", action: onCreateDeck)
-                    .buttonStyle(.borderedProminent)
+            List {
+                Section {
+                    ContentUnavailableView(
+                        "No Decks", systemImage: "rectangle.stack",
+                        description: Text("Sync or create a deck to get started.")
+                    )
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    if onCollectionAction == nil {
+                        Button("Create Deck", action: onCreateDeck)
+                    }
+                }
+                collectionActions
             }
+            .modifier(LibraryListChrome(onRefresh: onRefresh))
         case .failed(let message):
             ContentUnavailableView {
                 Label("Couldn't Load Decks", systemImage: "exclamationmark.triangle")
@@ -79,13 +94,6 @@ public struct LibraryListContent: View {
     @ViewBuilder
     private func loadedList(rows: [DeckRowViewData], hero: HeroData, heatmap: HeatmapCardData?) -> some View {
         List {
-            Section {
-                LibraryHeroCard(data: hero, onStartReview: onStartReview)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            }
-
             Section {
                 switch layout {
                 case .list:
@@ -122,21 +130,49 @@ public struct LibraryListContent: View {
                 deckSectionHeader
             }
 
+            collectionActions
+
+            Section {
+                LibraryHeroCard(data: hero, onStartReview: onStartReview)
+                    .modifier(LibraryCardRow())
+            }
+
             Section {
                 ActivityHeatmapCard(data: heatmap ?? .empty)
                     .redacted(reason: heatmap == nil ? .placeholder : [])
-                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    .modifier(LibraryCardRow())
             }
         }
-        .libraryListStyle()
-        #if os(iOS)
-        .contentMargins(.top, 0, for: .scrollContent)
-        #endif
-        .scrollContentBackground(.hidden)
-        .amgiPageBackground()
-        .refreshable { await onRefresh() }
+        .modifier(LibraryListChrome(onRefresh: onRefresh))
+    }
+
+    @ViewBuilder
+    private var collectionActions: some View {
+        if let onCollectionAction {
+            Section {
+                collectionAction("Browse Notes", icon: "doc.text") { onCollectionAction(.browse) }
+                collectionAction("Add Note", icon: "square.and.pencil") { onCollectionAction(.addNote) }
+                collectionAction("New Deck", icon: "rectangle.stack.badge.plus", action: onCreateDeck)
+                    .keyboardShortcut("n", modifiers: .command)
+                collectionAction("Import Deck", icon: "square.and.arrow.down") { onCollectionAction(.importDeck) }
+            } header: {
+                Text("Collection actions").textCase(nil)
+            }
+        }
+    }
+
+    private func collectionAction(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label {
+                Text(title).foregroundStyle(palette.textPrimary)
+            } icon: {
+                Image(systemName: icon).foregroundStyle(palette.accent)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .listRowBackground(palette.surfaceElevated)
+        .listRowSeparatorTint(palette.separator)
     }
 
     private var deckSectionHeader: some View {
@@ -157,6 +193,31 @@ public struct LibraryListContent: View {
     }
 }
 
+private struct LibraryCardRow: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .listRowInsets(EdgeInsets(top: AmgiSpacing.xs, leading: AmgiSpacing.xs,
+                                     bottom: AmgiSpacing.xs, trailing: AmgiSpacing.xs))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+}
+
+private struct LibraryListChrome: ViewModifier {
+    let onRefresh: () async -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .libraryListStyle()
+            #if os(iOS)
+            .contentMargins(.top, AmgiSpacing.xs, for: .scrollContent)
+            #endif
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
+            .refreshable { await onRefresh() }
+    }
+}
+
 private struct DeckRowChrome: ViewModifier {
     let isSelected: Bool
 
@@ -173,6 +234,7 @@ private struct DeckRowChrome: ViewModifier {
 extension LibraryListContent: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.state == rhs.state && lhs.selectedDeckID == rhs.selectedDeckID
+            && (lhs.onCollectionAction == nil) == (rhs.onCollectionAction == nil)
     }
 }
 

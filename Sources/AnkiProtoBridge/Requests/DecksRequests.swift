@@ -36,6 +36,20 @@ extension Request where Response == [DeckInfo] {
 }
 
 extension Request where Response == [DeckTreeNode] {
+    /// Builds a temporary reviewer queue for each deck for the Today screen.
+    public static var studyDeckTree: Self {
+        Self(
+            serviceId: ServiceID.aux,
+            methodId: AuxMethod.studyDeckTree,
+            bypassesCallLock: true,
+            encode: { Data() },
+            decode: { bytes in
+                let root = try Anki_Decks_DeckTreeNode(serializedBytes: bytes)
+                return root.children.map { DeckTreeNode($0) }
+            }
+        )
+    }
+
     /// Returns the top-level deck-tree nodes (i.e. the children of the
     /// synthetic root) with `fullName` paths populated.
     ///

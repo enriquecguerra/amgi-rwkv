@@ -17,7 +17,10 @@ public struct SchedulerService: Sendable {
     /// Full queue fetch including scheduling states and pre-computed next intervals.
     public var getQueuedCards: @Sendable (_ fetchLimit: Int32) throws -> QueuedCardsResult
     /// Answer with scheduling states previously returned by getQueuedCards.
-    public var answerReviewCard: @Sendable (_ cardId: CardID, _ rating: Rating, _ timeSpent: UInt32, _ states: ReviewSchedulingStates) throws -> Void
+    public var answerReviewCard: @Sendable (
+        _ cardId: CardID, _ rating: Rating, _ timeSpent: UInt32,
+        _ states: ReviewSchedulingStates, _ refreshQueue: Bool
+    ) throws -> Void
 
     // RWKV scheduling (the FSRS7/RWKV fork's RWKV-Curve and RWKV-Instant
     // presets). No-ops when the app bundles no RWKV model or no preset uses
@@ -71,10 +74,11 @@ extension SchedulerService: DependencyKey {
                     reviewCount: result.reviewCount
                 )
             },
-            answerReviewCard: { cardId, rating, timeSpent, states in
+            answerReviewCard: { cardId, rating, timeSpent, states, refreshQueue in
                 if modelPath != nil {
                     try backend.invoke(.rwkvAnswerCard(
-                        cardId: cardId, rating: rating, timeSpentMs: timeSpent, states: states
+                        cardId: cardId, rating: rating, timeSpentMs: timeSpent, states: states,
+                        refreshQueue: refreshQueue
                     ))
                 } else {
                     try backend.invoke(.answerReviewCard(

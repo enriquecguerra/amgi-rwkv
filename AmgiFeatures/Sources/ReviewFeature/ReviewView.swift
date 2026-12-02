@@ -29,7 +29,7 @@ import SwiftUINavigation
 package struct ReviewView: View {
     let deckId: DeckID
     let isOpening: Bool
-    let onFirstContentReady: () -> Void
+    let onFirstContentReady: (Color) -> Void
     let onExitPan: (CGFloat, Bool) -> Void
     let onDismiss: () -> Void
 
@@ -59,11 +59,12 @@ package struct ReviewView: View {
     @State private var destination: ReviewDestination?
     @State private var started = false
     @State private var ended = false
+    @Environment(\.palette) private var palette
 
     package init(
         deckId: DeckID,
         isOpening: Bool,
-        onFirstContentReady: @escaping () -> Void,
+        onFirstContentReady: @escaping (Color) -> Void,
         onExitPan: @escaping (CGFloat, Bool) -> Void,
         onDismiss: @escaping () -> Void
     ) {
@@ -86,7 +87,7 @@ package struct ReviewView: View {
             showNextReviewTime: showNextReviewTime,
             destination: $destination,
             isOpening: isOpening,
-            onCardReady: onFirstContentReady,
+            onCardReady: reportContentReady,
             onDismiss: onDismiss,
             onExitPan: onExitPan
         )
@@ -97,7 +98,7 @@ package struct ReviewView: View {
             session.start()
         }
         .onChange(of: contentReady, initial: true) { _, ready in
-            if ready { onFirstContentReady() }
+            if ready { reportContentReady() }
         }
         .alert(
             "Couldn't save that review",
@@ -120,6 +121,11 @@ package struct ReviewView: View {
         if session.startError != nil || session.isFinished { return true }
         if case .native = session.resolvedMode { return session.currentCardId != nil }
         return false
+    }
+
+    private func reportContentReady() {
+        guard isOpening else { return }
+        onFirstContentReady(ReviewContent.cardBackground(for: session, palette: palette))
     }
 
     private func finishSession() {

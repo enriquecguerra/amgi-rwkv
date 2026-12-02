@@ -13,6 +13,7 @@ import DependenciesMacros
 public struct DeckClient: Sendable {
     public var fetchAll: @Sendable () async throws -> [DeckInfo]
     public var fetchTree: @Sendable () async throws -> [DeckTreeNode]
+    public var fetchStudyTree: @Sendable () async throws -> [DeckTreeNode]
     public var countsForDeck: @Sendable (_ deckId: DeckID) async throws -> DeckCounts
     public var create: @Sendable (_ name: String) async throws -> DeckCreation
     public var rename: @Sendable (_ deckId: DeckID, _ name: String) async throws -> CollectionChanges

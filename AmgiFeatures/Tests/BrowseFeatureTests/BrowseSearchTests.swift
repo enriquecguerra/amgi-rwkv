@@ -109,6 +109,26 @@ struct BrowseSearchTests {
         }
     }
 
+    @Test("opening Browse on All fetches the first page")
+    func unfilteredSearchLoadsFirstPage() async {
+        let log = CallLog()
+        await withDependencies {
+            $0.notesService.searchNoteIds = { query in
+                log.record(query)
+                return (1...51).map { NoteID(Int64($0)) }
+            }
+            $0.notesService.getNote = { id in Self.note(id.rawValue, sfld: "note") }
+        } operation: {
+            let model = BrowseModel()
+            await model.performSearch(debounce: .zero)
+
+            #expect(log.all == [""])
+            #expect(model.notes.count == 50)
+            #expect(model.pageNumber == 1)
+            #expect(model.hasMorePages)
+        }
+    }
+
     // MARK: Stale results
 
     @Test("a search cancelled mid-flight does not write its results")

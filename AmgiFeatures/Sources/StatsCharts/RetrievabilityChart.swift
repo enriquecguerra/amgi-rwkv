@@ -20,6 +20,7 @@ public struct RetrievabilityChart: View {
 
     @Environment(\.palette) private var palette
     @State private var selectedX: Double?
+    nonisolated private static let bucketWidth = 5
 
     private struct Bucket: Identifiable {
         let start: Int
@@ -29,8 +30,17 @@ public struct RetrievabilityChart: View {
 
         var id: Int { start }
         var count: Int { counts.reduce(0, +) }
-        var center: Double { Double(start + end) / 2.0 }
+        var center: Double { Double(start) + Double(RetrievabilityChart.bucketWidth) / 2 }
         var label: String { "\(start)-\(end)%" }
+
+        func barRange(seriesIndex: Int = 0, seriesCount: Int = 1) -> Range<Double> {
+            let width = Double(RetrievabilityChart.bucketWidth)
+            let bucketInset = width * 0.08
+            let slot = (width - 2 * bucketInset) / Double(seriesCount)
+            let start = Double(self.start) + bucketInset + Double(seriesIndex) * slot
+            let gap = seriesCount > 1 ? slot * 0.1 : 0
+            return (start + gap)..<(start + slot - gap)
+        }
     }
 
     /// A model's buckets. The desktop shows FSRS and RWKV separately when
@@ -63,8 +73,8 @@ public struct RetrievabilityChart: View {
         let series = series
         guard series.contains(where: { !$0.retrievability.isEmpty }) else { return [] }
 
-        return stride(from: 0, through: 95, by: 5).map { start in
-            let end = start == 95 ? 100 : start + 4
+        return stride(from: 0, to: 100, by: Self.bucketWidth).map { start in
+            let end = start + Self.bucketWidth == 100 ? 100 : start + Self.bucketWidth - 1
             let counts = series.map { item in
                 item.retrievability.reduce(into: 0) { partial, entry in
                     let value = min(Int(entry.key), 100)
@@ -149,7 +159,7 @@ public struct RetrievabilityChart: View {
 
     private var retrievabilityChart: some View {
         baseRetrievabilityChart
-            .chartXScale(domain: 0...100)
+            .chartXScale(domain: 0.0...100.0)
             .chartXSelection(value: $selectedX)
             .chartXAxis {
                 retrievabilityChartXAxis()
@@ -167,13 +177,9 @@ public struct RetrievabilityChart: View {
             let series = series
             Chart(chartData) { item in
                 ForEach(Array(series.enumerated()), id: \.offset) { index, model in
-                    BarMark(
-                        x: .value("Retrievability", item.center),
-                        y: .value("Cards", item.counts[index]),
-                        width: .fixed(6)
-                    )
+                    histogramBar(range: item.barRange(seriesIndex: index, seriesCount: series.count),
+                                 count: item.counts[index])
                     .foregroundStyle(by: .value("Model", model.name))
-                    .position(by: .value("Model", model.name))
                     .accessibilityLabel("\(model.name) \(item.label)")
                     .accessibilityValue(ChartSpeech.count(item.counts[index], "card"))
                 }
@@ -196,13 +202,19 @@ public struct RetrievabilityChart: View {
 private extension RetrievabilityChart {
     @ChartContentBuilder
     private func retrievabilityBarMark(for item: Bucket) -> some ChartContent {
-        BarMark(
-            x: .value("Retrievability", item.center),
-            y: .value("Cards", item.count)
-        )
+        histogramBar(range: item.barRange(), count: item.count)
         .foregroundStyle(bucketColor(for: item.center).gradient)
         .accessibilityLabel(item.label)
         .accessibilityValue(ChartSpeech.count(item.count, "card"))
+    }
+
+    private func histogramBar(range: Range<Double>, count: Int) -> some ChartContent {
+        RectangleMark(
+            xStart: .value("Retrievability", range.lowerBound),
+            xEnd: .value("Retrievability", range.upperBound),
+            yStart: .value("Cards", 0.0),
+            yEnd: .value("Cards", Double(count))
+        )
     }
 
     @ChartContentBuilder
@@ -226,12 +238,12 @@ private extension RetrievabilityChart {
 
     @AxisContentBuilder
     func retrievabilityChartXAxis() -> some AxisContent {
-        AxisMarks(values: [0, 25, 50, 75, 100]) { value in
+        AxisMarks(values: [0.0, 25.0, 50.0, 75.0, 100.0]) { value in
             AxisGridLine()
                 .foregroundStyle(palette.textTertiary.opacity(0.25))
-            if let v = value.as(Int.self) {
+            if let v = value.as(Double.self) {
                 AxisValueLabel {
-                    Text("\(v)%")
+                    Text("\(Int(v))%")
                         .amgiFont(.micro)
                         .foregroundStyle(palette.textSecondary)
                 }

@@ -16,6 +16,7 @@ import Foundation
 public struct DecksService: Sendable {
     public var fetchAll: @Sendable () throws -> [DeckInfo]
     public var fetchTree: @Sendable () throws -> [DeckTreeNode]
+    public var fetchStudyTree: @Sendable () throws -> [DeckTreeNode]
     public var countsForDeck: @Sendable (_ deckId: DeckID) throws -> DeckCounts
     public var setCurrentDeck: @Sendable (_ deckId: DeckID) throws -> Void
     public var getCurrentDeck: @Sendable () throws -> DeckInfo
@@ -88,6 +89,7 @@ extension DecksService: DependencyKey {
                 }
                 return try backend.invoke(.deckTree())
             },
+            fetchStudyTree: { try backend.invoke(.studyDeckTree) },
             countsForDeck: { deckId in
                 if RwkvEnvironment.modelPath != nil {
                     _ = try? backend.invoke(Request<Void>.rwkvDeckCounts)

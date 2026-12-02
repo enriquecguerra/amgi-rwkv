@@ -26,7 +26,7 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
-**Build 33 · 0.1**
+**Build 34 · 0.1**
 
 ## Purpose of this fork
 
@@ -59,7 +59,7 @@ On iPhone, the reviewer also supports landscape with the front camera on the lef
 
 In dark mode, the Settings and other app page backgrounds use OLED black. Card content and controls keep their own colors.
 
-Browse shows notes below compact deck filters. The main **+** menu offers **Add Note** and **New Deck**.
+Browse shows notes below compact deck filters. **Collection actions** on Decks opens Browse Notes, Add Note, New Deck, and Import Deck.
 
 ## Screenshots
 
@@ -100,6 +100,16 @@ The pinned [JSchoreels/anki Build 118 backend](https://github.com/JSchoreels/ank
 Check the archives against the release’s [SHA256SUMS](https://github.com/JSchoreels/anki-rwkv/releases/download/rwkv-family-2026-11-28/SHA256SUMS). Copy the weights, answer-time files, `architecture.json`, and `manifest.json` into their respective folders.
 
 Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xcode. To create an unsigned IPA with GitHub Actions, run **Build Unsigned IPA** and supply your age public key as `ipa_recipient`. Download the encrypted artifact and decrypt it locally with your matching private key. Sign and provision the resulting unsigned IPA before installing it on an iOS device. [Build workflow](https://github.com/enriquecguerra/amgi-rwkv/actions/workflows/build-ipa.yml) · [Apple’s signing and installation guide](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
+
+## Roadmap
+
+- Keep the JSchoreels Anki backend pinned to Build 118.
+- Tidy the About page and add credit links for DreamAfar’s Amgi fork, the [original Anki engine](https://github.com/ankitects/anki), and the [FSRS scheduling models](https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler).
+- Fix edge clipping across the Decks screen, including the top and bottom edges of Due Today and Activity. Check every card at rest and while scrolling.
+- Fix the Statistics page and make it more useful for evaluating RWKV scheduling, with an emphasis on RWKV-Instant review queue prioritization.
+- Verify Today’s Due Now count with RWKV-Instant. Compare each top-level deck’s new, learning, and review counts with its live reviewer queue, including nested decks, daily limits, and the due-date fallback when model scores are unavailable.
+- Use reviewer-queue counts for Today’s Due Now total and progress ring. Keep deck-tree totals on Decks.
+- Refresh study counts every 10 minutes on Today and Decks. During review, refresh the RWKV-Instant queue after the next grade.
 
 ## Contributing
 

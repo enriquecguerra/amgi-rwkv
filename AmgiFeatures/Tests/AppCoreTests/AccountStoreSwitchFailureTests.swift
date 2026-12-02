@@ -5,10 +5,26 @@
 //  Created by Vladimir Gusev on 29.08.2026.
 //
 
+import Foundation
 import Testing
 @testable import AppCore
 
 @Suite @MainActor struct AccountStoreSwitchFailureTests {
+    @Test func oldProfilesDecodeWithoutNickname() throws {
+        let data = Data(#"{"id":"example","displayName":"LongProfile","createdAt":0}"#.utf8)
+        let account = try JSONDecoder().decode(AmgiAccount.self, from: data)
+        #expect(account.toolbarNickname == nil)
+        #expect(account.toolbarName == "LongProfi…")
+    }
+
+    @Test func exactLengthUsesFullNameAndLongNamesCanUseNickname() {
+        var account = AmgiAccount(id: "example", displayName: "1234567890", createdAt: .now)
+        #expect(account.toolbarName == "1234567890")
+        account.displayName = "12345678901"
+        account.toolbarNickname = "Study"
+        #expect(account.toolbarName == "Study")
+    }
+
     @Test func hasSwitchFailureIsFalseWhenNoFailure() {
         let store = AccountStore.shared
         store.switchFailure = nil

@@ -65,6 +65,7 @@ public final class ReviewSession {
     public private(set) var startError: String?
 
     var reviewStartTime: ContinuousClock.Instant = .now
+    @ObservationIgnored var lastTimedQueueRefresh: ContinuousClock.Instant = .now
     var cardQueue: [QueuedReviewCard] = []
     var notetypeCache: [NotetypeID: Notetype] = [:]
     var currentQueuedCard: QueuedReviewCard?
@@ -171,6 +172,7 @@ public final class ReviewSession {
                     return (try scheduler.getQueuedCards(200), name)
                 }.value
                 cardQueue = queue.cards
+                lastTimedQueueRefresh = .now
                 deckName = name
                 remainingCounts = DeckCounts(
                     newCount: queue.newCount,
@@ -234,6 +236,8 @@ public final class ReviewSession {
         let timeSpent = UInt32(min(max(elapsedMs, 0), Int64(UInt32.max)))
         let cardId = queued.card.id
         let states = queued.states
+        // Check the deadline only at a grade. A timer never changes the card on screen.
+        let refreshQueue = lastTimedQueueRefresh.duration(to: .now) >= ReviewPreferences.queueRefreshInterval
         let scheduler = self.scheduler
         let collection = self.collection
         let notes = self.notes
@@ -252,13 +256,14 @@ public final class ReviewSession {
             await AppSignpost.measure("AnswerCard") {
                 do {
                     let (status, queue) = try await Task.detached { () -> (UndoStatus?, QueuedCardsResult) in
-                        try scheduler.answerReviewCard(cardId, rating, timeSpent, states)
+                        try scheduler.answerReviewCard(cardId, rating, timeSpent, states, refreshQueue)
                         // The answer's undo step, before anything else runs.
                         let status = try? collection.undoStatus()
                         return (status, try scheduler.getQueuedCards(200))
                     }.value
 
                     answerError = nil
+                    if refreshQueue { lastTimedQueueRefresh = .now }
                     sessionStats.add(rating, timeMs: Int(timeSpent))
                     if let status {
                         undoStatus = status

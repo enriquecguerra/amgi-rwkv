@@ -77,9 +77,10 @@ package struct ReviewSettingsView: View {
 
     package var body: some View {
         SettingsPage {
-            cardDisplaySection
+            reviewerBarsSection
+            barColorsSection
             answerButtonsSection
-            audioSection
+            linksAndAudioSection
             if rwkv.isAvailable() {
                 rwkvSection
             }
@@ -92,9 +93,9 @@ package struct ReviewSettingsView: View {
         }
     }
 
-    private var cardDisplaySection: some View {
+    private var reviewerBarsSection: some View {
         Group {
-            SettingsSectionHeader(title: "Card Display")
+            SettingsSectionHeader(title: "Reviewer Bars")
             SettingsGroup {
                 SettingsToggleRow(
                     title: "Hide all reviewer bars",
@@ -112,21 +113,6 @@ package struct ReviewSettingsView: View {
                 .disabled(hideReviewerBars)
                 SettingsSeparator()
                 SettingsToggleRow(
-                    title: "Hide bottom bar",
-                    systemImage: "paintbrush",
-                    tone: .mature,
-                    isOn: Binding($hideBottomReviewerBar)
-                )
-                .disabled(hideReviewerBars)
-                SettingsSeparator()
-                SettingsToggleRow(
-                    title: "Open links externally",
-                    systemImage: "arrow.up.right.square",
-                    tone: .accent,
-                    isOn: Binding($openLinksExternally)
-                )
-                SettingsSeparator()
-                SettingsToggleRow(
                     title: "Hide top controls",
                     systemImage: "ellipsis.circle",
                     tone: .accent,
@@ -135,66 +121,68 @@ package struct ReviewSettingsView: View {
                 .disabled(hideReviewerBars || hideTopReviewerBar)
                 SettingsSeparator()
                 SettingsToggleRow(
+                    title: "Hide bottom bar",
+                    systemImage: "paintbrush",
+                    tone: .mature,
+                    isOn: Binding($hideBottomReviewerBar)
+                )
+                .disabled(hideReviewerBars)
+                SettingsSeparator()
+                SettingsToggleRow(
                     title: "Hide status bar during review",
                     systemImage: "iphone",
                     tone: .info,
                     isOn: Binding($hideReviewStatusBar)
                 )
-                SettingsSeparator()
-                matchBarControls
             }
         }
     }
 
-    private var matchBarControls: some View {
+    private var barColorsSection: some View {
         Group {
-            SettingsToggleRow(
-                title: "Match both bars to card",
-                systemImage: "paintbrush.fill",
-                tone: .mature,
-                isOn: Binding($matchBothReviewerBars)
-            )
-            SettingsSeparator()
-            SettingsToggleRow(
-                title: "Match top bar to card",
-                systemImage: "rectangle.topthird.inset.filled",
-                tone: .mature,
-                isOn: Binding(
-                    get: { matchBothReviewerBars || matchTopReviewerBar },
-                    set: { matchTopReviewerBar = $0 }
+            SettingsSectionHeader(title: "Bar Colors")
+            SettingsGroup {
+                SettingsToggleRow(
+                    title: "Match both bars to card",
+                    systemImage: "paintbrush.fill",
+                    tone: .mature,
+                    isOn: Binding($matchBothReviewerBars)
                 )
-            )
-            .disabled(matchBothReviewerBars)
-            SettingsSeparator()
-            SettingsToggleRow(
-                title: "Match bottom bar to card",
-                systemImage: "rectangle.bottomthird.inset.filled",
-                tone: .mature,
-                isOn: Binding(
-                    get: { matchBothReviewerBars || matchBottomReviewerBar },
-                    set: { matchBottomReviewerBar = $0 }
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Match top bar to card",
+                    systemImage: "rectangle.topthird.inset.filled",
+                    tone: .mature,
+                    isOn: Binding(
+                        get: { matchBothReviewerBars || matchTopReviewerBar },
+                        set: { matchTopReviewerBar = $0 }
+                    )
                 )
-            )
-            .disabled(matchBothReviewerBars)
+                .disabled(matchBothReviewerBars)
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Match bottom bar to card",
+                    systemImage: "rectangle.bottomthird.inset.filled",
+                    tone: .mature,
+                    isOn: Binding(
+                        get: { matchBothReviewerBars || matchBottomReviewerBar },
+                        set: { matchBottomReviewerBar = $0 }
+                    )
+                )
+                .disabled(matchBothReviewerBars)
+            }
         }
     }
 
     private var answerButtonsSection: some View {
         Group {
-            SettingsSectionHeader(title: "Answer Buttons")
+            SettingsSectionHeader(title: "Answer & Feedback")
             SettingsGroup {
                 SettingsToggleRow(
                     title: "Show Answer button",
                     systemImage: "rectangle.bottomthird.inset.filled",
                     tone: .accent,
                     isOn: Binding($showRevealButton)
-                )
-                SettingsSeparator()
-                SettingsToggleRow(
-                    title: "Feedback ticks",
-                    systemImage: "checkmark.circle",
-                    tone: .mature,
-                    isOn: Binding($showFeedbackTicks)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
@@ -215,7 +203,7 @@ package struct ReviewSettingsView: View {
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
-                    title: "Show fuzz delta next to answer button intervals",
+                    title: "Show fuzz delta beside intervals",
                     systemImage: "plusminus",
                     tone: .review,
                     isOn: Binding(
@@ -225,6 +213,34 @@ package struct ReviewSettingsView: View {
                             try? backend.setConfigJSONValue(newValue, for: fuzzDeltaConfigKey)
                         }
                     )
+                )
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Feedback ticks",
+                    systemImage: "checkmark.circle",
+                    tone: .mature,
+                    isOn: Binding($showFeedbackTicks)
+                )
+            }
+        }
+    }
+
+    private var linksAndAudioSection: some View {
+        Group {
+            SettingsSectionHeader(title: "Links & Audio")
+            SettingsGroup {
+                SettingsToggleRow(
+                    title: "Open links externally",
+                    systemImage: "arrow.up.right.square",
+                    tone: .accent,
+                    isOn: Binding($openLinksExternally)
+                )
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Play audio in silent mode",
+                    systemImage: "speaker.wave.2",
+                    tone: .learning,
+                    isOn: Binding($playAudioInSilentMode)
                 )
             }
         }
@@ -310,19 +326,6 @@ package struct ReviewSettingsView: View {
         }
     }
 
-    private var audioSection: some View {
-        Group {
-            SettingsSectionHeader(title: "Audio")
-            SettingsGroup {
-                SettingsToggleRow(
-                    title: "Play audio in silent mode",
-                    systemImage: "speaker.wave.2",
-                    tone: .learning,
-                    isOn: Binding($playAudioInSilentMode)
-                )
-            }
-        }
-    }
 }
 
 #if DEBUG

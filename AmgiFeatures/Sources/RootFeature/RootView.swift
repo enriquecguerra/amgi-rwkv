@@ -48,8 +48,11 @@ public struct RootView: View {
             // itself, so `pendingReviewDeckId` needs the explicit clear
             // below.
             .id(accountStore.selectedID)
-            .onChange(of: accountStore.selectedID) { pendingReviewDeckId = nil }
-            .onChange(of: scenePhase) { _, newPhase in
+            .onChange(of: accountStore.selectedID) {
+                pendingReviewDeckId = nil
+                refreshRwkvCounts()
+            }
+            .onChange(of: scenePhase, initial: true) { _, newPhase in
                 let scheduler = scheduler
                 if newPhase == .active {
                     if didEnterBackground {
@@ -60,11 +63,7 @@ public struct RootView: View {
                     // Warm RWKV's model state before the user starts a review,
                     // then refresh deck counts, which include RWKV-Instant's
                     // admissions only once the model is ready.
-                    let store = store
-                    Task.detached(priority: .utility) {
-                        guard let result = try? scheduler.prepareRwkv(), result.active else { return }
-                        await MainActor.run { store.invalidateAll() }
-                    }
+                    refreshRwkvCounts()
                 } else if newPhase == .background {
                     didEnterBackground = true
                     // So the next launch restores instead of replaying history.
@@ -107,6 +106,20 @@ public struct RootView: View {
         refreshID = UUID()
     }
 
+    private func refreshRwkvCounts() {
+        guard onboardingCompleted else { return }
+        let profileID = accountStore.selectedID
+        let scheduler = scheduler
+        let store = store
+        Task.detached(priority: .utility) {
+            guard let result = try? scheduler.prepareRwkv(), result.active && result.ready else { return }
+            await MainActor.run {
+                guard AccountStore.shared.selectedID == profileID else { return }
+                store.invalidateAll()
+            }
+        }
+    }
+
     private var main: some View {
         MainTabView(
             refreshID: refreshID,
@@ -115,7 +128,8 @@ public struct RootView: View {
             onReviewEnded: {
                 store.invalidateAll()
                 refreshID = UUID()
-            }
+            },
+            onStudyRefresh: { store.invalidateAll() }
         )
         .alert(
             "Couldn't switch profile",
@@ -126,7 +140,13 @@ public struct RootView: View {
             Text(accountStore.switchFailure ?? "")
         }
         // still drives the tabs not yet on CollectionStore
-        .syncFlow { refreshID = UUID() }
+        .syncFlow(
+            onFinished: { refreshID = UUID() },
+            onSuccess: {
+                refreshID = UUID()
+                refreshRwkvCounts()
+            }
+        )
         .deckImport(isPresented: $showImport) {
             store.invalidateAll()
             refreshID = UUID()

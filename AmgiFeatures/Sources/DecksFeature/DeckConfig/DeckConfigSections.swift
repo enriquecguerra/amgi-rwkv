@@ -33,31 +33,16 @@ struct PresetSection: View {
 
     var body: some View {
         Section("Preset") {
-            LabeledContent("Preset") {
-                Menu {
-                    Picker("Preset", selection: Binding(
-                        get: { selectedPresetID },
-                        set: { newID in
-                            guard newID != selectedPresetID,
-                                  let target = presetOptions.first(where: { $0.config.id == newID })?.config
-                            else { return }
-                            onSelect(target)
-                        }
-                    )) {
-                        ForEach(presetOptions, id: \.config.id) { option in
-                            Text(option.config.name).tag(option.config.id)
-                        }
-                    }
-                } label: {
-                    HStack {
-                        Text(selectedPresetName).foregroundStyle(palette.textPrimary)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .amgiFont(.micro)
-                            .foregroundStyle(palette.textSecondary)
-                    }
+            DeckOptionMenu("Preset", selection: Binding(
+                get: { selectedPresetID },
+                set: { newID in
+                    guard newID != selectedPresetID,
+                          let target = presetOptions.first(where: { $0.config.id == newID })?.config
+                    else { return }
+                    onSelect(target)
                 }
-                .disabled(isPresetMutating || presetOptions.isEmpty)
-            }
+            ), options: presetOptions.map { ($0.config.id, $0.config.name) }, fallbackLabel: selectedPresetName)
+            .disabled(isPresetMutating || presetOptions.isEmpty)
 
             LabeledContent("Used by") {
                 Text("\(presetUseCount) deck\(presetUseCount == 1 ? "" : "s")")
@@ -104,9 +89,9 @@ struct DailyLimitsSection: View {
     var body: some View {
         Section("Daily Limits") {
             scopePicker("New cards limit", selection: $newLimitScope)
-            Stepper("New cards/day: \(newCardsPerDay)", value: $newCardsPerDay, in: 0...9999)
+            DeckOptionNumberField("New cards/day", value: $newCardsPerDay, in: 0...9999)
             scopePicker("Reviews limit", selection: $reviewLimitScope)
-            Stepper("Reviews/day: \(reviewsPerDay)", value: $reviewsPerDay, in: 0...9999)
+            DeckOptionNumberField("Reviews/day", value: $reviewsPerDay, in: 0...9999)
             Toggle("New cards ignore review limit", isOn: $newCardsIgnoreReviewLimit)
             Toggle("Same-day reviews ignore review limit", isOn: $sameDayReviewsIgnoreReviewLimit)
             Toggle("Apply all parent limits", isOn: $applyAllParentLimits)
@@ -114,12 +99,7 @@ struct DailyLimitsSection: View {
     }
 
     private func scopePicker(_ title: String, selection: Binding<DailyLimitScope>) -> some View {
-        Picker(title, selection: selection) {
-            ForEach(DailyLimitScope.allCases, id: \.self) { scope in
-                Text(scope.title).tag(scope)
-            }
-        }
-        .pickerStyle(.segmented)
+        DeckOptionMenu(title, selection: selection, options: DailyLimitScope.allCases.map { ($0, $0.title) })
     }
 }
 
@@ -134,11 +114,12 @@ struct NewCardsSection: View {
                 TextField("1m 10m", text: $learningStepsText)
                     .multilineTextAlignment(.trailing)
                     .amgiFont(.body, .monospaced)
+                    .frame(minWidth: 52)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
-            Stepper("Graduating interval: \(graduatingGoodDays)d", value: $graduatingGoodDays, in: 1...36500)
-            Stepper("Easy interval: \(graduatingEasyDays)d", value: $graduatingEasyDays, in: 1...36500)
+            DeckOptionNumberField("Graduating interval", value: $graduatingGoodDays, in: 1...36500, unit: "days")
+            DeckOptionNumberField("Easy interval", value: $graduatingEasyDays, in: 1...36500, unit: "days")
         }
     }
 }
@@ -158,7 +139,7 @@ struct LapsesSection: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
-            Stepper("Leech threshold: \(leechThreshold)", value: $leechThreshold, in: 1...9999)
+            DeckOptionNumberField("Leech threshold", value: $leechThreshold, in: 1...9999)
             Picker("Leech action", selection: $leechAction) {
                 Text("Suspend card").tag(LeechAction.suspend)
                 Text("Tag only").tag(LeechAction.tagOnly)
@@ -183,64 +164,69 @@ struct OrderSection: View {
 
     var body: some View {
         Section("Order") {
-            Picker("New card insert order", selection: $newCardInsertOrder) {
-                Text("Sequential (oldest first)").tag(NewCardInsertOrder.due)
-                Text("Random").tag(NewCardInsertOrder.random)
-            }
-            Picker("New gather priority", selection: $newCardGatherPriority) {
-                Text("Deck").tag(NewCardGatherPriority.deck)
-                Text("Deck, then random notes").tag(NewCardGatherPriority.deckThenRandomNotes)
-                Text("Position — lowest first").tag(NewCardGatherPriority.lowestPosition)
-                Text("Position — highest first").tag(NewCardGatherPriority.highestPosition)
-                Text("Random notes").tag(NewCardGatherPriority.randomNotes)
-                Text("Random cards").tag(NewCardGatherPriority.randomCards)
-                Text("Descending retrievability (RWKV)").tag(NewCardGatherPriority.descendingRetrievability)
-                Text("Ascending retrievability (RWKV)").tag(NewCardGatherPriority.ascendingRetrievability)
-                if newCardGatherPriority == .noteFieldAscending {
-                    Text("Note field ascending (set on desktop)").tag(NewCardGatherPriority.noteFieldAscending)
-                }
-                if newCardGatherPriority == .noteFieldDescending {
-                    Text("Note field descending (set on desktop)").tag(NewCardGatherPriority.noteFieldDescending)
-                }
-            }
-            Picker("New card sort order", selection: $newCardSortOrder) {
-                Text("Card template, then gather order").tag(NewCardSortOrder.template)
-                Text("Gather order").tag(NewCardSortOrder.noSort)
-                Text("Card template, then random").tag(NewCardSortOrder.templateThenRandom)
-                Text("Random note, then template").tag(NewCardSortOrder.randomNoteThenTemplate)
-                Text("Random").tag(NewCardSortOrder.randomCard)
-            }
-            Picker("New/review mix", selection: $newMix) {
-                Text("Mix with reviews").tag(ReviewMix.mixWithReviews)
-                Text("After reviews").tag(ReviewMix.afterReviews)
-                Text("Before reviews").tag(ReviewMix.beforeReviews)
-            }
-            Picker("Review order", selection: $reviewOrder) {
-                Text("Mixed by day").tag(ReviewCardOrder.day)
-                Text("Day, then deck").tag(ReviewCardOrder.dayThenDeck)
-                Text("Deck, then day").tag(ReviewCardOrder.deckThenDay)
-                Text("Intervals — ascending").tag(ReviewCardOrder.intervalsAscending)
-                Text("Intervals — descending").tag(ReviewCardOrder.intervalsDescending)
-                Text(easeAscendingLabel).tag(ReviewCardOrder.easeAscending)
-                Text(easeDescendingLabel).tag(ReviewCardOrder.easeDescending)
-                Text("Retrievability — ascending").tag(ReviewCardOrder.retrievabilityAscending)
-                Text("Retrievability — descending").tag(ReviewCardOrder.retrievabilityDescending)
-                Text("Relative overdueness").tag(ReviewCardOrder.relativeOverdueness)
-                Text("Random").tag(ReviewCardOrder.random)
-                Text("Order added").tag(ReviewCardOrder.added)
-                Text("Latest added first").tag(ReviewCardOrder.reverseAdded)
-            }
-            Picker("Interday learning mix", selection: $interdayLearningMix) {
-                Text("Mix with reviews").tag(ReviewMix.mixWithReviews)
-                Text("After reviews").tag(ReviewMix.afterReviews)
-                Text("Before reviews").tag(ReviewMix.beforeReviews)
-            }
-            Picker("Intraday learning/review order", selection: $intradayLearningMix) {
-                Text("Mix with reviews").tag(ReviewMix.mixWithReviews)
-                Text("After reviews").tag(ReviewMix.afterReviews)
-                Text("Before reviews").tag(ReviewMix.beforeReviews)
-            }
+            DeckOptionMenu("New card insert order", selection: $newCardInsertOrder, options: [
+                (NewCardInsertOrder.due, "Sequential (oldest first)"),
+                (NewCardInsertOrder.random, "Random")
+            ])
+            DeckOptionMenu("New gather priority", selection: $newCardGatherPriority, options: gatherOptions)
+            DeckOptionMenu("New card sort order", selection: $newCardSortOrder, options: [
+                (NewCardSortOrder.template, "Card template, then gather order"),
+                (NewCardSortOrder.noSort, "Gather order"),
+                (NewCardSortOrder.templateThenRandom, "Card template, then random"),
+                (NewCardSortOrder.randomNoteThenTemplate, "Random note, then template"),
+                (NewCardSortOrder.randomCard, "Random")
+            ])
+            DeckOptionMenu("New/review mix", selection: $newMix, options: [
+                (ReviewMix.mixWithReviews, "Mix with reviews"),
+                (ReviewMix.afterReviews, "After reviews"),
+                (ReviewMix.beforeReviews, "Before reviews")
+            ])
+            DeckOptionMenu("Review order", selection: $reviewOrder, options: [
+                (ReviewCardOrder.day, "Mixed by day"),
+                (ReviewCardOrder.dayThenDeck, "Day, then deck"),
+                (ReviewCardOrder.deckThenDay, "Deck, then day"),
+                (ReviewCardOrder.intervalsAscending, "Intervals — ascending"),
+                (ReviewCardOrder.intervalsDescending, "Intervals — descending"),
+                (ReviewCardOrder.easeAscending, easeAscendingLabel),
+                (ReviewCardOrder.easeDescending, easeDescendingLabel),
+                (ReviewCardOrder.retrievabilityAscending, "Retrievability — ascending"),
+                (ReviewCardOrder.retrievabilityDescending, "Retrievability — descending"),
+                (ReviewCardOrder.relativeOverdueness, "Relative overdueness"),
+                (ReviewCardOrder.random, "Random"),
+                (ReviewCardOrder.added, "Order added"),
+                (ReviewCardOrder.reverseAdded, "Latest added first")
+            ])
+            DeckOptionMenu("Interday learning mix", selection: $interdayLearningMix, options: [
+                (ReviewMix.mixWithReviews, "Mix with reviews"),
+                (ReviewMix.afterReviews, "After reviews"),
+                (ReviewMix.beforeReviews, "Before reviews")
+            ])
+            DeckOptionMenu("Intraday learning/review order", selection: $intradayLearningMix, options: [
+                (ReviewMix.mixWithReviews, "Mix with reviews"),
+                (ReviewMix.afterReviews, "After reviews"),
+                (ReviewMix.beforeReviews, "Before reviews")
+            ])
         }
+    }
+
+    private var gatherOptions: [(NewCardGatherPriority, String)] {
+        var options: [(NewCardGatherPriority, String)] = [
+            (.deck, "Deck"),
+            (.deckThenRandomNotes, "Deck, then random notes"),
+            (.lowestPosition, "Position — lowest first"),
+            (.highestPosition, "Position — highest first"),
+            (.randomNotes, "Random notes"),
+            (.randomCards, "Random cards"),
+            (.descendingRetrievability, "Descending retrievability (RWKV)"),
+            (.ascendingRetrievability, "Ascending retrievability (RWKV)")
+        ]
+        if newCardGatherPriority == .noteFieldAscending {
+            options.append((.noteFieldAscending, "Note field ascending (set on desktop)"))
+        }
+        if newCardGatherPriority == .noteFieldDescending {
+            options.append((.noteFieldDescending, "Note field descending (set on desktop)"))
+        }
+        return options
     }
 
     private var easeAscendingLabel: String {
@@ -275,7 +261,7 @@ struct TimerSection: View {
         Section("Answer timer") {
             Toggle("Show answer timer", isOn: $showTimer)
             // TimerOptions.svelte's 1–7200.
-            Stepper("Max answer seconds: \(capAnswerTimeToSecs)", value: $capAnswerTimeToSecs, in: 1...7200)
+            DeckOptionNumberField("Max answer seconds", value: $capAnswerTimeToSecs, in: 1...7200)
             Toggle("Stop timer on answer", isOn: $stopTimerOnAnswer)
         }
     }
@@ -330,7 +316,7 @@ struct AdvancedSection: View {
     var body: some View {
         // As on the desktop, the SM-2 multipliers are hidden under FSRS.
         Section(fsrsEnabled ? "Advanced" : "Advanced (SM-2)") {
-            Stepper("Maximum review interval: \(maximumReviewIntervalDays)d", value: $maximumReviewIntervalDays, in: 1...36500, step: 30)
+            DeckOptionNumberField("Maximum review interval", value: $maximumReviewIntervalDays, in: 1...36500, unit: "days")
             if !fsrsEnabled {
                 LabeledSlider(
                     label: "Interval multiplier",
@@ -371,24 +357,16 @@ struct SchedulerSection: View {
 
     var body: some View {
         Section {
-            Toggle("Machine Learning Based scheduling", isOn: $fsrsEnabled)
-            Picker("Review scheduler", selection: Binding(
+            Toggle("Enable FSRS collection-wide", isOn: $fsrsEnabled)
+            DeckOptionMenu("Review scheduler", selection: Binding(
                 get: { scheduler },
                 set: { onSelectScheduler($0) }
-            )) {
-                ForEach(Self.choices(SchedulerChoice.reviewChoices, showing: scheduler), id: \.self) { choice in
-                    Text(choice.title).tag(choice)
-                }
-            }
+            ), options: Self.choices(SchedulerChoice.reviewChoices, showing: scheduler).map { ($0, $0.title) })
             if scheduler == .rwkvInstant {
-                Picker("Fallback: Due-Date Calculator", selection: Binding(
+                DeckOptionMenu("Fallback due-date scheduler", selection: Binding(
                     get: { dueDateScheduler },
                     set: { onSelectDueDateScheduler($0) }
-                )) {
-                    ForEach(Self.choices(SchedulerChoice.dueDateChoices, showing: dueDateScheduler), id: \.self) { choice in
-                        Text(choice.title).tag(choice)
-                    }
-                }
+                ), options: Self.choices(SchedulerChoice.dueDateChoices, showing: dueDateScheduler).map { ($0, $0.title) })
             }
             if canApplyToAllPresets {
                 Button {
@@ -405,15 +383,8 @@ struct SchedulerSection: View {
     }
 
     private var footerText: String {
-        let models = "RWKV runs on this device. RWKV-Curve computes answer intervals; "
-            + "RWKV-Instant picks which reviews are due by predicted recall, while its "
-            + "fallback writes due dates for sync and statistics. "
-            + "Machine Learning Based scheduling applies to all presets."
-        guard fsrsEnabled else {
-            return "Machine learning scheduling is disabled for this collection. "
-                + "Selecting a model enables it; RWKV settings remain independent. " + models
-        }
-        return models
+        "This switch controls FSRS across the collection. Turning it off uses legacy scheduling where an RWKV scheduler does not apply. "
+            + "Selecting a scheduler or fallback here turns FSRS back on. RWKV-Instant queue selection and RWKV-Curve intervals have separate preset settings."
     }
 
     /// Legacy FSRS-4/5 presets keep showing their current value.
@@ -446,17 +417,17 @@ struct RwkvSection: View {
     var body: some View {
         if instantEnabled {
             Section {
-                Stepper("Minimum reviews per day: \(minimumReviewsPerDay)", value: $minimumReviewsPerDay, in: 0...9999)
+                DeckOptionNumberField("Minimum reviews per day", value: $minimumReviewsPerDay, in: 0...9999)
                 Toggle("Use faster, approximate queue updates", isOn: $candidateRefreshEnabled)
-                Stepper("Update the RWKV queue every \(refreshInterval) answers", value: $refreshInterval, in: 1...10_000)
+                DeckOptionNumberField("Update queue every", value: $refreshInterval, in: 1...10_000, unit: "answers")
             } header: {
                 Text("RWKV-Instant")
             } footer: {
                 Text("Instant picks review cards by predicted recall, ignoring scheduled due dates. RWKV runs on this device; setting a daily review limit is recommended.")
             }
             Section {
-                Stepper("Minimum reviews between repeats: \(minInterveningReviews)", value: $minInterveningReviews, in: 0...10_000)
-                Stepper("Minimum seconds between repeats: \(minElapsedSecs)", value: $minElapsedSecs, in: 0...86_400, step: 5)
+                DeckOptionNumberField("Minimum reviews between repeats", value: $minInterveningReviews, in: 0...10_000)
+                DeckOptionNumberField("Minimum seconds between repeats", value: $minElapsedSecs, in: 0...86_400)
             } header: {
                 Text("Same-day repeats")
             } footer: {
@@ -836,6 +807,111 @@ struct ApplySection: View {
         } footer: {
             Text("Settings will be applied to this deck and any nested subdecks that share its preset.")
         }
+    }
+}
+
+/// Direct numeric entry for options whose ranges make stepping impractical.
+private struct DeckOptionNumberField: View {
+    let title: String
+    @Binding var value: Int32
+    let range: ClosedRange<Int32>
+    let unit: String?
+    @FocusState private var focused: Bool
+    @State private var isBlank = false
+    @Environment(\.palette) private var palette
+
+    init(_ title: String, value: Binding<Int32>, in range: ClosedRange<Int32>, unit: String? = nil) {
+        self.title = title
+        self._value = value
+        self.range = range
+        self.unit = unit
+    }
+
+    var body: some View {
+        LabeledContent {
+            HStack {
+                TextField("", text: input)
+                    #if os(iOS)
+                    .keyboardType(.numberPad)
+                    #endif
+                    .multilineTextAlignment(.trailing)
+                    .amgiFont(.body, .monospaced)
+                    .accessibilityLabel(Text(title))
+                    .focused($focused)
+                if let unit {
+                    Text(unit).foregroundStyle(palette.textSecondary)
+                }
+            }
+        } label: {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onChange(of: focused) { _, focused in
+            if !focused { isBlank = false }
+        }
+    }
+
+    private var input: Binding<String> {
+        Binding {
+            isBlank ? "" : String(value)
+        } set: { text in
+            let digits = text.compactMap { character -> String? in
+                guard let digit = character.wholeNumberValue, (0...9).contains(digit) else { return nil }
+                return String(digit)
+            }.joined()
+            isBlank = digits.isEmpty
+            guard !digits.isEmpty else { return }
+            value = min(range.upperBound, max(range.lowerBound, Int32(digits) ?? range.upperBound))
+        }
+    }
+}
+
+/// Keeps long picker values on a dedicated line so the label can wrap on iPhone.
+private struct DeckOptionMenu<Selection: Hashable>: View {
+    let title: String
+    @Binding var selection: Selection
+    let options: [(Selection, String)]
+    let fallbackLabel: String
+    @Environment(\.palette) private var palette
+
+    init(_ title: String, selection: Binding<Selection>, options: [(Selection, String)], fallbackLabel: String = "—") {
+        self.title = title
+        self._selection = selection
+        self.options = options
+        self.fallbackLabel = fallbackLabel
+    }
+
+    var body: some View {
+        let currentLabel = options.first { $0.0 == selection }?.1 ?? fallbackLabel
+        Menu {
+            Picker(title, selection: $selection) {
+                ForEach(options.map { Option(value: $0.0, label: $0.1) }, id: \.value) { option in
+                    Text(option.label).tag(option.value)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                    Text(title).foregroundStyle(palette.textPrimary)
+                    Text(currentLabel).foregroundStyle(palette.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.up.chevron.down")
+                    .amgiFont(.micro)
+                    .foregroundStyle(palette.textSecondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(currentLabel))
+    }
+
+    private struct Option {
+        let value: Selection
+        let label: String
     }
 }
 

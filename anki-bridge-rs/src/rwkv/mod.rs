@@ -86,9 +86,10 @@ pub const FSRS_MEMORISED: u32 = 124;
 pub const MEMORISED_HISTORY: u32 = 125;
 pub const MEMORISED_PROGRESS: u32 = 126;
 pub const CANCEL_MEMORISED: u32 = 127;
+pub const STUDY_DECK_TREE: u32 = 128;
 
 pub fn handles(method: u32) -> bool {
-    (PREPARE..=CANCEL_MEMORISED).contains(&method)
+    (PREPARE..=STUDY_DECK_TREE).contains(&method)
 }
 
 /// `_RWKV_REVIEW_UNDO_LIMIT`.
@@ -170,6 +171,12 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
         INVALIDATE => call(input, |_: Empty| engine.invalidate()),
         SAVE => call(input, |_: Empty| engine.save(backend)),
         DECK_COUNTS => call(input, |_: Empty| engine.deck_counts(backend)),
+        STUDY_DECK_TREE => {
+            let scored = engine
+                .deck_counts(backend)
+                .is_ok_and(|result| !result.deferred);
+            views::study_deck_tree(backend, scored)
+        }
         SEARCH_SCORES => call(input, |req| engine.search_scores(backend, req)),
         FILTERED_DECK_SCORES => call(input, |req| engine.filtered_deck_scores(backend, req)),
         CARD_INFO => call(input, |req| engine.card_info(backend, req)),
@@ -192,7 +199,7 @@ pub fn dispatch(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>,
 
 fn answers_without_waiting(method: u32, input: &[u8]) -> bool {
     match method {
-        DECK_COUNTS | CARD_INFO => true,
+        DECK_COUNTS | STUDY_DECK_TREE | CARD_INFO => true,
         SEARCH_SCORES => {
             serde_json::from_slice::<views::SearchScoresRequest>(input).is_ok_and(|r| !r.wait)
         }
@@ -209,6 +216,7 @@ fn busy(backend: &Backend, method: u32, input: &[u8]) -> Result<Vec<u8>, Vec<u8>
         )
     };
     match method {
+        STUDY_DECK_TREE => views::study_deck_tree(backend, false).map_err(to_bytes),
         DECK_COUNTS => call(input, |_: Empty| {
             views::clear_deck_counts_without_engine(backend)
         })
@@ -343,6 +351,8 @@ struct AnswerCardRequest {
     /// Serialized `SchedulingState`s, base64.
     current_state: String,
     new_state: String,
+    #[serde(default)]
+    refresh_queue: bool,
 }
 
 #[derive(Serialize)]
@@ -960,7 +970,7 @@ impl Engine {
             };
             self.deferred_refresh = None;
         }
-        self.score_deck(backend, req.deck_id, None)
+        self.score_deck(backend, req.deck_id, None, false)
     }
 
     /// `_prepare_rwkv_review_scores_for_deck`: the whole deck, or with
@@ -971,6 +981,7 @@ impl Engine {
         backend: &Backend,
         deck_id: i64,
         current_card: Option<i64>,
+        full_refresh: bool,
     ) -> Result<ScoreDeckResponse> {
         let config = deck_config_for_deck(backend, deck_id)?;
         let instant = config.as_ref().is_some_and(instant_enabled);
@@ -980,7 +991,11 @@ impl Engine {
         }
         let config = config.ok_or_else(|| Error("missing deck config".into()))?;
         let include_new_cards = new_gather_uses_retrievability(&config);
-        let candidates = self.refresh_candidates(backend, deck_id, &config, current_card)?;
+        let candidates = if full_refresh {
+            None
+        } else {
+            self.refresh_candidates(backend, deck_id, &config, current_card)?
+        };
         let rows = backend.with_col(|col| match &candidates {
             // `_rwkv_review_queue_score_result`, which (unlike a full
             // rescore) leaves new cards out, so new candidates drop out of
@@ -1176,7 +1191,10 @@ impl Engine {
         // The reviewer's deferred refresh runs once the next card is chosen,
         // and keeps that card in front (`rebuild_queued_cards_preserving_current_card`).
         if let Some(deck_id) = self.deferred_refresh.take() {
-            if self.score_deck(backend, deck_id, Some(req.card_id)).is_ok() {
+            if self
+                .score_deck(backend, deck_id, Some(req.card_id), false)
+                .is_ok()
+            {
                 let _ = backend.with_col(|col| {
                     SchedulerService::rebuild_queued_cards_preserving_current_card(
                         col,
@@ -1415,6 +1433,7 @@ impl Engine {
             answered_at_millis,
             queue_before,
             undo_counter,
+            req.refresh_queue,
         ) {
             Ok(invalidated) => invalidated,
             Err(_) => {
@@ -1466,6 +1485,7 @@ impl Engine {
         answered_at_millis: i64,
         queue_before: Option<QueueSnapshot>,
         undo_counter: Option<u32>,
+        refresh_queue: bool,
     ) -> Result<bool> {
         clear_card_info_score(backend, card.id)?;
         // `_save_rollback_frame`: a new answer can't be followed by a redo.
@@ -1564,7 +1584,7 @@ impl Engine {
         }
 
         if let Some(deck_id) = self.session.deck_id {
-            self.refresh_after_answer(backend, deck_id, card, queue_before)?;
+            self.refresh_after_answer(backend, deck_id, card, queue_before, refresh_queue)?;
         }
         Ok(state_invalidated)
     }
@@ -1576,6 +1596,7 @@ impl Engine {
         deck_id: i64,
         card: &Card,
         queue_before: Option<QueueSnapshot>,
+        refresh_queue: bool,
     ) -> Result<()> {
         // `reviewer_queue_order_enabled`: the studied deck uses Instant.
         let Some(config) = deck_config_for_deck(backend, deck_id)?.filter(instant_enabled) else {
@@ -1598,14 +1619,17 @@ impl Engine {
             .as_ref()
             .map_or(0, |c| config_inner(c).rwkv_review_min_intervening_reviews);
 
-        // With precompute off, rank the next card using the answer just committed.
-        // The new-card gather priority only determines which cards get scores.
-        let before_next_card = !config_inner(&config).rwkv_review_precompute_next_card
+        // A timed refresh rescans all candidates after the committed answer.
+        let before_next_card = refresh_queue
+            || !config_inner(&config).rwkv_review_precompute_next_card
             || last_card
             || last_review;
         if before_next_card || refresh_due {
             if before_next_card {
-                self.score_deck(backend, deck_id, Some(card.id))?;
+                if refresh_queue {
+                    self.deferred_refresh = None;
+                }
+                self.score_deck(backend, deck_id, Some(card.id), refresh_queue)?;
             } else {
                 self.update_intervening_reviews(backend, deck_id, card, min_intervening)?;
                 self.deferred_refresh = Some(deck_id);

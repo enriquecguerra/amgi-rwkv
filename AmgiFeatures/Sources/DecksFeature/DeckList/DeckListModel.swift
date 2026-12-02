@@ -34,6 +34,7 @@ final class DeckListModel {
     }
 
     private func loadBody() async {
+        let generation = store.generation
         // Carry the previous activity data through a refresh rather than
         // flashing placeholders over numbers that are still on screen.
         let previousActivity: [Int]?
@@ -57,6 +58,7 @@ final class DeckListModel {
             let tree = try await AppSignpost.measure("DeckTreeFetch") {
                 try await store.tree()
             }
+            guard !Task.isCancelled, store.generation == generation else { return }
             if tree.isEmpty {
                 state = .empty
                 return
@@ -81,7 +83,7 @@ final class DeckListModel {
                 let graphs = try? await statsClient.fetchGraphs("", historyDays)
                 return graphs?.reviews.count
             }
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, store.generation == generation else { return }
             let last14Days = reviews.map { StreakCalculator.lastNDaysTotals(reviews: $0, days: 14) }
             let streak = reviews.map { StreakCalculator.streak(reviews: $0, window: historyDays) }
             state = .loaded(
@@ -95,6 +97,7 @@ final class DeckListModel {
                 heatmap: reviews.map { Self.buildHeatmap(reviews: $0, days: historyDays) } ?? previousHeatmap ?? .empty
             )
         } catch {
+            guard !Task.isCancelled, store.generation == generation else { return }
             Log.decks.error("Error loading decks: \(error)")
             // NOT .empty — that is the genuine no-decks state, and rendering a
             // failure as it told users with a full collection they had none.

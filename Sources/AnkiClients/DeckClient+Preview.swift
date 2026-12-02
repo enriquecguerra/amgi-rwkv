@@ -15,6 +15,7 @@ extension DeckClient {
     public static let previewValue = DeckClient(
         fetchAll: { DeckTreeNode.sampleTree.flattened() },
         fetchTree: { DeckTreeNode.sampleTree },
+        fetchStudyTree: { DeckTreeNode.sampleTree },
         countsForDeck: { _ in .sampleLight },
         create: { _ in DeckCreation(id: DeckID(999), changes: CollectionChanges()) },
         rename: { _, _ in CollectionChanges() },

@@ -23,7 +23,7 @@ import Dependencies
 final class DeckDetailModel {
     let deck: DeckInfo
 
-    /// Flips true once the first `loadCounts()` resolves, so the screen
+    /// Flips true once the first `loadDeckTree()` resolves, so the screen
     /// can show `.loading` until then instead of inferring it from
     /// zero-valued data (which can't tell "empty deck" from "not loaded").
     private(set) var hasLoaded = false
@@ -47,7 +47,6 @@ final class DeckDetailModel {
 
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
-    @ObservationIgnored @Dependency(\.rwkvClient) private var rwkvClient
     @ObservationIgnored @Dependency(\.collectionStore) private var store
     @ObservationIgnored private var statsTask: Task<Void, Never>?
     @ObservationIgnored private var feedbackTask: Task<Void, Never>?
@@ -61,23 +60,21 @@ final class DeckDetailModel {
         self.deck = deck
     }
 
-    func loadCounts() async {
-        do {
-            counts = try await deckClient.countsForDeck(deck.id)
-        } catch {
-            Log.decks.error("Error loading counts for deck \(self.deck.id.rawValue): \(error)")
-            counts = .zero
-        }
-        hasLoaded = true
-    }
-
-    func loadChildren() async {
+    func loadDeckTree() async {
+        let generation = store.generation
         do {
             let tree = try await store.tree()
-            childDecks = Self.findChildren(in: tree, parentId: deck.id)
+            guard !Task.isCancelled, store.generation == generation else { return }
+            let node = Self.findDeck(in: tree, id: deck.id)
+            counts = node?.counts ?? .zero
+            childDecks = node?.children ?? []
         } catch {
+            guard !Task.isCancelled, store.generation == generation else { return }
+            Log.decks.error("Error loading counts for deck \(self.deck.id.rawValue): \(error)")
+            counts = .zero
             childDecks = []
         }
+        hasLoaded = true
     }
 
     /// Fires the per-deck stats fetch off the main actor, cancels any
@@ -128,33 +125,6 @@ final class DeckDetailModel {
         }
     }
 
-    /// The app can reschedule with RWKV-Curve (it bundles the model).
-    var canRescheduleWithRwkv: Bool { rwkvClient.isAvailable() }
-
-    /// Writes RWKV-Curve's current interval and S90 to the review cards of
-    /// RWKV-Curve presets in this deck and its subdecks, as the desktop's
-    /// "Reschedule With RWKV-Curve". Returns nil on success; otherwise an
-    /// error message to surface.
-    func rescheduleWithRwkv() async -> String? {
-        actionInFlight = true
-        defer { actionInFlight = false }
-        do {
-            let result = try await rwkvClient.reschedule(deck.id)
-            guard result.built else {
-                return "The RWKV model state couldn't be prepared."
-            }
-            showFeedback(
-                result.predicted == 0
-                    ? "No RWKV-Curve review cards"
-                    : "RWKV rescheduled \(result.updated) cards"
-            )
-            store.apply(CollectionChanges(card: true, deck: true, studyQueues: true))
-            return nil
-        } catch {
-            return error.localizedDescription
-        }
-    }
-
     /// Returns nil on success; otherwise an error message to surface.
     func empty() async -> String? {
         actionInFlight = true
@@ -162,24 +132,6 @@ final class DeckDetailModel {
         do {
             try await deckClient.emptyFilteredDeck(deck.id)
             store.apply(CollectionChanges(card: true, deck: true, studyQueues: true))
-            return nil
-        } catch {
-            return error.localizedDescription
-        }
-    }
-
-    /// Raises today's new *or* review limit for this deck. Returns nil on
-    /// success; otherwise an error message to surface.
-    func extendLimit(_ kind: DeckLimitKind, by delta: Int32) async -> String? {
-        actionInFlight = true
-        defer { actionInFlight = false }
-        do {
-            try await deckClient.extendLimits(
-                deck.id,
-                kind == .new ? delta : 0,
-                kind == .review ? delta : 0
-            )
-            store.apply(CollectionChanges(deck: true, studyQueues: true))
             return nil
         } catch {
             return error.localizedDescription
@@ -220,13 +172,12 @@ final class DeckDetailModel {
 }
 
 private extension DeckDetailModel {
-    static func findChildren(in nodes: [DeckTreeNode], parentId: DeckID) -> [DeckTreeNode] {
+    static func findDeck(in nodes: [DeckTreeNode], id: DeckID) -> DeckTreeNode? {
         for node in nodes {
-            if node.id == parentId { return node.children }
-            let found = findChildren(in: node.children, parentId: parentId)
-            if !found.isEmpty { return found }
+            if node.id == id { return node }
+            if let match = findDeck(in: node.children, id: id) { return match }
         }
-        return []
+        return nil
     }
 
 }

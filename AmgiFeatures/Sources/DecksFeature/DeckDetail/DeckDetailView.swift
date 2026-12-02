@@ -24,7 +24,6 @@ struct DeckDetailView: View {
     @State private var model: DeckDetailModel
     @State private var destination: DeckDetailDestination?
     @State private var newSubdeckName = ""
-    @State private var limitDelta = ""
     @State private var pendingSubdeck: DeckInfo?
 
     init(
@@ -53,7 +52,6 @@ struct DeckDetailView: View {
         guard let alert = currentAlert else { return "" }
         switch alert {
         case .empty: return "Empty \"\(shortTitle)\"?"
-        case .rescheduleRwkv: return "Reschedule with RWKV-Curve?"
         case .error(let title, _): return title
         }
     }
@@ -104,8 +102,8 @@ struct DeckDetailView: View {
             }
             .animation(AmgiMotion.momentum, value: model.feedback)
             .task(id: store.generation) {
-                await model.loadCounts()
-                await model.loadChildren()
+                await model.loadDeckTree()
+                guard !Task.isCancelled else { return }
                 model.loadStats()
             }
     }
@@ -151,26 +149,6 @@ struct DeckDetailView: View {
                             destination = .sheet(.showDeckOptions)
                         } label: {
                             Label("Deck Options…", systemImage: "slider.horizontal.3")
-                        }
-                        Button {
-                            limitDelta = Self.defaultNewDelta
-                            destination = .sheet(.extendLimit(.new))
-                        } label: {
-                            Label("Increase New Limit…", systemImage: "plus.rectangle.on.rectangle")
-                        }
-                        Button {
-                            limitDelta = Self.defaultReviewDelta
-                            destination = .sheet(.extendLimit(.review))
-                        } label: {
-                            Label("Increase Review Limit…", systemImage: "plus.rectangle.on.rectangle")
-                        }
-                        if model.canRescheduleWithRwkv {
-                            Button {
-                                destination = .alert(.rescheduleRwkv)
-                            } label: {
-                                Label("Reschedule with RWKV-Curve…", systemImage: "brain")
-                            }
-                            .disabled(model.actionInFlight)
                         }
                     }
                 }
@@ -240,17 +218,6 @@ private extension DeckDetailView {
                 onConfirm: { name in await model.createSubdeck(rawName: name) },
                 text: $newSubdeckName
             )
-        case .extendLimit(let kind):
-            TextPromptSheet(
-                title: "Increase Today's \(kind.noun) Limit",
-                placeholder: "Extra cards",
-                footer: "Extra \(kind.noun.lowercased()) cards to show today, on top of this deck's daily limit. Resets tomorrow.",
-                confirmLabel: "Increase",
-                keyboard: .numberPad,
-                isValid: { Self.parseDelta($0) != nil },
-                onConfirm: { text in await runExtendLimit(kind, delta: text) },
-                text: $limitDelta
-            )
         }
     }
 
@@ -260,11 +227,6 @@ private extension DeckDetailView {
         case .empty:
             Button("Empty", role: .destructive) {
                 Task { await runEmpty() }
-            }
-            Button("Cancel", role: .cancel) {}
-        case .rescheduleRwkv:
-            Button("Reschedule") {
-                Task { await runRescheduleRwkv() }
             }
             Button("Cancel", role: .cancel) {}
         case .error:
@@ -277,8 +239,6 @@ private extension DeckDetailView {
         switch alert {
         case .empty:
             Text("Cards will be returned to their home decks.")
-        case .rescheduleRwkv:
-            Text("Review cards in this deck and its subdecks whose preset uses RWKV-Curve get RWKV's current interval and stability. No review history is added.")
         case .error(_, let message):
             Text(message)
         }
@@ -289,12 +249,6 @@ private extension DeckDetailView {
     func runRebuild() async {
         if let err = await model.rebuild() {
             destination = .alert(.error(title: "Couldn't rebuild \"\(shortTitle)\"", message: err))
-        }
-    }
-
-    func runRescheduleRwkv() async {
-        if let err = await model.rescheduleWithRwkv() {
-            destination = .alert(.error(title: "Couldn't reschedule \"\(shortTitle)\"", message: err))
         }
     }
 
@@ -311,19 +265,6 @@ private extension DeckDetailView {
         case .failure(let msg):
             destination = .alert(.error(title: "Couldn't export \"\(shortTitle)\"", message: msg))
         }
-    }
-
-    static let defaultNewDelta = "10"
-    static let defaultReviewDelta = "50"
-
-    static func parseDelta(_ text: String) -> Int32? {
-        guard let value = Int32(text.trimmingCharacters(in: .whitespaces)), value > 0 else { return nil }
-        return value
-    }
-
-    func runExtendLimit(_ kind: DeckLimitKind, delta: String) async -> String? {
-        guard let amount = Self.parseDelta(delta) else { return nil }
-        return await model.extendLimit(kind, by: amount)
     }
 
     // MARK: - Mapping

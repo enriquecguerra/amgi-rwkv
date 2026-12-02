@@ -148,12 +148,6 @@ final class BrowseModel {
         searchFailed = false
         hasMorePages = false
         errorMessage = nil
-        guard !query.isEmpty else {
-            notes = []
-            isLoading = false
-            return
-        }
-
         isLoading = true
         defer { if searchGeneration == generation { isLoading = false } }
         do {
