@@ -80,6 +80,7 @@ public struct RootView: View {
                 else { return }
                 pendingReviewDeckId = DeckID(deckId)
             }
+            .amgiPageBackground()
             .themedRoot()
             .environment(\.appFont, AppFont(rawValue: appFontRaw) ?? .system)
     }

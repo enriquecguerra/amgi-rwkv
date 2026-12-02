@@ -157,7 +157,7 @@ struct EditImageOcclusionContent: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.background)
+        .amgiPageBackground()
     }
 }
 

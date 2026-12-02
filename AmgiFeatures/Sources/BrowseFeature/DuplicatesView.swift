@@ -20,7 +20,7 @@ package struct DuplicatesView: View {
 
     package var body: some View {
         content
-            .background(palette.background)
+            .amgiPageBackground()
             .navigationTitle("Duplicates")
             .navigationBarTitleDisplayMode(.inline)
             .task { await model.load() }
@@ -67,7 +67,7 @@ package struct DuplicatesView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.background)
+        .amgiPageBackground()
         .listStyle(.insetGrouped)
         .refreshable { await model.load() }
     }

@@ -55,7 +55,7 @@ struct DynamicDesiredRetentionPlotView: View {
             }
             .padding()
             .frame(maxHeight: .infinity, alignment: .top)
-            .background(palette.background)
+            .amgiPageBackground()
             .navigationTitle("Dynamic DR Plot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

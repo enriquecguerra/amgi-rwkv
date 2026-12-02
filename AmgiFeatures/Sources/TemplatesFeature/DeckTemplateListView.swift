@@ -37,7 +37,7 @@ package struct DeckTemplateListView: View {
 
     package var body: some View {
         mainContent
-            .background(palette.background)
+            .amgiPageBackground()
             .navigationTitle("Card Templates")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search notetypes")

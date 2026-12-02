@@ -24,7 +24,7 @@ struct MediaCheckResultView: View {
             if model.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(palette.background)
+                    .amgiPageBackground()
             } else if let result = model.currentResult {
                 contentList(result: result)
             } else {
@@ -36,11 +36,11 @@ struct MediaCheckResultView: View {
                     Button("Try Again") { Task { await model.runMediaCheck() } }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(palette.background)
+                .amgiPageBackground()
             }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.background)
+        .amgiPageBackground()
         .navigationTitle("Media Check")
         .navigationBarTitleDisplayMode(.inline)
         .alert(
@@ -77,7 +77,7 @@ private extension MediaCheckResultView {
             if result.haveTrash || !result.unused.isEmpty { trashSection(result: result) }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.background)
+        .amgiPageBackground()
     }
 
     func summarySection(result: MediaCheckResult) -> some View {

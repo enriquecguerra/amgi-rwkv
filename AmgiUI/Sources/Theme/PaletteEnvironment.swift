@@ -18,6 +18,22 @@ public extension View {
     func themedRoot(manager: ThemeManager = .shared) -> some View {
         modifier(ThemedRootModifier(manager: manager))
     }
+
+    /// Shared background for page canvases. Insets and gaps use the same color.
+    func amgiPageBackground() -> some View {
+        modifier(AmgiPageBackground())
+    }
+}
+
+private struct AmgiPageBackground: ViewModifier {
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content.background {
+            palette.pageBackground(for: scheme).ignoresSafeArea(.container)
+        }
+    }
 }
 
 private struct ThemedRootModifier: ViewModifier {

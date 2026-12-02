@@ -32,7 +32,7 @@ struct NotetypeList: View {
                 }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.background)
+        .amgiPageBackground()
         .listStyle(.plain)
     }
 }

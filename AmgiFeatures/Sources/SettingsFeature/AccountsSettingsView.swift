@@ -58,7 +58,7 @@ struct AccountsSettingsView: View {
             toolbarSection
         }
         .scrollContentBackground(.hidden)
-        .background(palette.background)
+        .amgiPageBackground()
         .navigationTitle("Profiles")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: Binding($destination.editName)) {

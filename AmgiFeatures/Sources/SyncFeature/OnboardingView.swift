@@ -113,7 +113,7 @@ package struct OnboardingView: View {
 
             Spacer()
         }
-        .background(palette.background)
+        .amgiPageBackground()
     }
 
 }

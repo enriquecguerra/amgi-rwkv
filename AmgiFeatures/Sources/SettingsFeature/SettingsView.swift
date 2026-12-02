@@ -30,8 +30,6 @@ package struct SettingsView: View {
         self.onSwitchProfile = onSwitchProfile
     }
 
-    @Environment(\.palette) private var palette
-    @Environment(\.colorScheme) private var colorScheme
 
     package var body: some View {
         ScrollView {
@@ -44,7 +42,7 @@ package struct SettingsView: View {
             }
             .padding(.bottom, AmgiSpacing.xl)
         }
-        .background { palette.tabPageBackground(for: colorScheme).ignoresSafeArea() }
+        .amgiPageBackground()
         .navigationTitle("Settings")
     }
 

@@ -50,7 +50,7 @@ package struct TagsView: View {
 
     private var chrome: some View {
         stateContent
-            .background(palette.background)
+            .amgiPageBackground()
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -133,7 +133,7 @@ package struct TagsView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.background)
+        .amgiPageBackground()
         .listStyle(.insetGrouped)
     }
 
@@ -250,7 +250,7 @@ package struct TagsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(palette.background)
+            .amgiPageBackground()
             .navigationTitle("New Tag")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

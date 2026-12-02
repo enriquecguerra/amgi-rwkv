@@ -14,8 +14,6 @@ import AnkiClients
 import Dependencies
 
 package struct StatsDashboardView: View {
-    @Environment(\.palette) private var palette
-    @Environment(\.colorScheme) private var colorScheme
 
     private let refreshID: UUID?
 
@@ -45,7 +43,7 @@ package struct StatsDashboardView: View {
             memorised: memorised
         )
         .scrollContentBackground(.hidden)
-        .background { palette.tabPageBackground(for: colorScheme).ignoresSafeArea() }
+        .amgiPageBackground()
         .navigationTitle("Statistics")
         .task(id: refreshID) { await model.loadDecks() }
         .task(id: query) { await reloadStats() }

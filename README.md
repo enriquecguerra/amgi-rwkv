@@ -57,6 +57,8 @@ In portrait, swipe right from the left edge to leave a review or swipe left from
 
 On iPhone, the reviewer also supports landscape with the front camera on the left. Card content uses the center two-thirds of the screen. The left third handles Undo or Again, and the right two-thirds handle Show Answer or Good. Tap the upper-left corner to reveal Back and Review Settings, or the upper-right corner to reveal the card actions menu. When enabled, grade feedback appears just to the left of the menu.
 
+In dark mode, the Settings and other app page backgrounds use OLED black. Card content and controls keep their own colors.
+
 Browse shows notes below compact deck filters. The main **+** menu offers **Add Note** and **New Deck**.
 
 ## Screenshots

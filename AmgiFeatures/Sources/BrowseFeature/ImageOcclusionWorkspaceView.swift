@@ -112,7 +112,7 @@ struct ImageOcclusionWorkspaceView: View {
         )
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(palette.background)
+        .amgiPageBackground()
     }
 
     @State private var showsTranslucentMasks = true
@@ -233,7 +233,7 @@ private struct IOTextEditorSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(palette.background)
+            .amgiPageBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -266,7 +266,7 @@ private struct IOFillEditorSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(palette.background)
+            .amgiPageBackground()
             .navigationTitle("Custom")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

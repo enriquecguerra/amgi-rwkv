@@ -169,7 +169,7 @@ struct EmptyCardsContent: View {
             if model.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(palette.background)
+                    .amgiPageBackground()
             } else {
                 resultsList
             }
@@ -193,7 +193,7 @@ struct EmptyCardsContent: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.background)
+        .amgiPageBackground()
     }
 
     @ViewBuilder

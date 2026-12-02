@@ -88,7 +88,7 @@ public struct Palette: Sendable, Equatable {
         self.shadows = shadows
     }
 
-    public func tabPageBackground(for scheme: ColorScheme) -> Color {
+    public func pageBackground(for scheme: ColorScheme) -> Color {
         scheme == .dark ? .hex(0x000000) : background
     }
 

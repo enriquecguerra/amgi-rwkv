@@ -44,6 +44,7 @@ struct ReviewContent: View {
     var onExitPan: (CGFloat, Bool) -> Void = { _, _ in }
 
     @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -193,7 +194,7 @@ struct ReviewContent: View {
                             }
                         }
                 }
-                .background(palette.background.ignoresSafeArea(.container, edges: landscape ? .all : .vertical))
+                .background(palette.pageBackground(for: colorScheme).ignoresSafeArea(.container, edges: landscape ? .all : .vertical))
                 .offset(x: (1 - settingsProgress) * width)
                 .allowsHitTesting(showReviewSettings)
                 .accessibilityHidden(!showReviewSettings)
