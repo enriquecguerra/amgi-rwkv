@@ -34,6 +34,7 @@ public struct LibraryListContent: View {
 
     @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .list
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(
         state: State,
@@ -128,6 +129,11 @@ public struct LibraryListContent: View {
                 }
             } header: {
                 deckSectionHeader
+            } footer: {
+                Text("These counts are shown before sibling burying and other study-queue filters. Today shows how many cards you can study now.")
+                    .amgiFont(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .textCase(nil)
             }
 
             collectionActions
@@ -150,11 +156,18 @@ public struct LibraryListContent: View {
     private var collectionActions: some View {
         if let onCollectionAction {
             Section {
-                collectionAction("Browse Notes", icon: "doc.text") { onCollectionAction(.browse) }
-                collectionAction("Add Note", icon: "square.and.pencil") { onCollectionAction(.addNote) }
-                collectionAction("New Deck", icon: "rectangle.stack.badge.plus", action: onCreateDeck)
-                    .keyboardShortcut("n", modifiers: .command)
-                collectionAction("Import Deck", icon: "square.and.arrow.down") { onCollectionAction(.importDeck) }
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: AmgiSpacing.sm),
+                                   count: dynamicTypeSize.isAccessibilitySize ? 1 : 2),
+                    spacing: AmgiSpacing.sm
+                ) {
+                    collectionAction("Browse Notes", icon: "doc.text") { onCollectionAction(.browse) }
+                    collectionAction("Add Note", icon: "square.and.pencil") { onCollectionAction(.addNote) }
+                    collectionAction("New Deck", icon: "rectangle.stack.badge.plus", action: onCreateDeck)
+                        .keyboardShortcut("n", modifiers: .command)
+                    collectionAction("Import Deck", icon: "square.and.arrow.down") { onCollectionAction(.importDeck) }
+                }
+                .modifier(LibraryCardRow())
             } header: {
                 Text("Collection actions").textCase(nil)
             }
@@ -163,16 +176,22 @@ public struct LibraryListContent: View {
 
     private func collectionAction(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label {
-                Text(title).foregroundStyle(palette.textPrimary)
-            } icon: {
-                Image(systemName: icon).foregroundStyle(palette.accent)
+            AmgiCard(background: .surfaceElevated, cornerRadius: AmgiRadius.inset) {
+                VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+                    Image(systemName: icon)
+                        .amgiFont(.sectionHeading)
+                        .foregroundStyle(palette.accent)
+                        .accessibilityHidden(true)
+                    Text(title)
+                        .amgiFont(.bodyEmphasis)
+                        .foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .listRowBackground(palette.surfaceElevated)
-        .listRowSeparatorTint(palette.separator)
+        .buttonStyle(.plain)
     }
 
     private var deckSectionHeader: some View {

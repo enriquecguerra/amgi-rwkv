@@ -66,12 +66,13 @@ final class DeckListModel {
             let rows = tree.map(DeckListRow.init(node:))
             let viewRows = rows.map(\.viewData)
             let totalDue = rows.reduce(0) { $0 + $1.counts.total }
+            let dueDeckCount = rows.count { $0.counts.total > 0 }
 
             state = .loaded(
                 rows: viewRows,
                 hero: HeroData(
                     totalDue: totalDue,
-                    deckCount: rows.count,
+                    deckCount: dueDeckCount,
                     streak: previousStreak,
                     last14Days: previousActivity
                 ),
@@ -90,7 +91,7 @@ final class DeckListModel {
                 rows: viewRows,
                 hero: HeroData(
                     totalDue: totalDue,
-                    deckCount: rows.count,
+                    deckCount: dueDeckCount,
                     streak: streak ?? previousStreak,
                     last14Days: last14Days ?? previousActivity
                 ),

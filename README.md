@@ -26,7 +26,7 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
-**Build 34 · 0.1**
+**Build 35 · 0.1**
 
 ## Purpose of this fork
 

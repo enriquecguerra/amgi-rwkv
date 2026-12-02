@@ -69,7 +69,7 @@ public struct LibraryHeroCard: View {
     }
 
     private var subtitleText: String {
-        "cards across \(data.deckCount) deck\(data.deckCount == 1 ? "" : "s")"
+        "cards across \(data.deckCount) deck\(data.deckCount == 1 ? "" : "s") (before queue filtering)"
     }
 
     private var heroGradient: AmgiCardBackground {

@@ -135,20 +135,21 @@ struct MainTabView: View {
                     onDismiss: closeReviewer
                 )
                 .id(deckId)
+                .overlay(alignment: .top) {
+                    if isOpeningReviewer, let openingCardBackground {
+                        let inset = geometry.safeAreaInsets.top
+                        openingCardBackground
+                            .frame(height: inset)
+                            .ignoresSafeArea(.container, edges: .horizontal)
+                            .offset(y: -inset)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                            .transition(.identity)
+                    }
+                }
                 .offset(x: reduceMotion ? 0 : progress * width)
                 .opacity(reduceMotion ? 1 - Double(progress) : 1)
                 .transition(.identity)
-
-                if isOpeningReviewer, let openingCardBackground {
-                    let inset = geometry.safeAreaInsets.top
-                    openingCardBackground
-                        .frame(height: inset)
-                        .ignoresSafeArea(.container, edges: .horizontal)
-                        .offset(y: -inset)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                        .transition(.identity)
-                }
             }
         }
         .allowsHitTesting(activeReviewDeckId != nil && !isOpeningReviewer)

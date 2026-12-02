@@ -23,6 +23,8 @@ struct ProfilePickerMenu: View {
         } label: {
             Text(store.current.toolbarName)
                 .lineLimit(1)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel("Profile: \(store.current.displayName)")
     }
