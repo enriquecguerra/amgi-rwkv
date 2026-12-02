@@ -108,7 +108,6 @@ struct MainTabView: View {
                         onDismiss: closeReviewer
                     )
                         .id(deckId)
-                        .shadow(color: .black.opacity(reduceMotion ? 0 : Double(progress) * 0.36), radius: 18, x: -5)
                         .offset(x: reviewExitProgress * width)
                         .transition(.asymmetric(insertion: reduceMotion ? .opacity : .offset(x: width), removal: .identity))
                 }

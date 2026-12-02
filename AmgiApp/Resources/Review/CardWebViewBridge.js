@@ -35,9 +35,14 @@ __AMGI_BASE_TAG__
     body.amgi-centered.amgi-anchored #qa { margin-block-start: var(--amgi-card-anchor, 0px); }
     .card-frame {
         width: 100%; box-sizing: border-box;
-        overflow-x: auto;
         min-width: 0;
         padding-bottom: var(--amgi-card-padding-bottom, 0px);
+    }
+    /* Scroll wide equations without turning the whole card into a scroll container. */
+    mjx-container[display="true"] {
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
     }
     hr { border: none; border-top: 1px solid __AMGI_HR_COLOR__; margin: 16px 0; }
     ruby {
