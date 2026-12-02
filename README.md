@@ -26,7 +26,7 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
-**Build 30 · 0.1**
+**Build 33 · 0.1**
 
 ## Purpose of this fork
 
@@ -63,15 +63,16 @@ Browse shows notes below compact deck filters. The main **+** menu offers **Add 
 
 ## Screenshots
 
-Amgi RWKV with sample study data.
+Build 33 with the **Doom Anki** theme and the 48-card Astronomy demo deck.
 
 <p align="center">
   <a href="Documentation/screenshots/today.png"><img src="Documentation/screenshots/today.png" width="30%" alt="Today screen with the due count and upcoming decks"></a>
-  <a href="Documentation/screenshots/library.png"><img src="Documentation/screenshots/library.png" width="30%" alt="Library view with a deck list and study activity"></a>
+  <a href="Documentation/screenshots/decks.png"><img src="Documentation/screenshots/decks.png" width="30%" alt="Decks with the Astronomy deck and study activity"></a>
   <a href="Documentation/screenshots/statistics.png"><img src="Documentation/screenshots/statistics.png" width="30%" alt="Review statistics, study streak, and due-card forecast"></a>
 </p>
 
 <p align="center">
+  <a href="Documentation/screenshots/review.png"><img src="Documentation/screenshots/review.png" width="30%" alt="Astronomy sample card with the four Doom Anki grade buttons"></a>
   <a href="Documentation/screenshots/settings.png"><img src="Documentation/screenshots/settings.png" width="30%" alt="Settings with appearance, profiles, and review options"></a>
   <a href="Documentation/screenshots/about.png"><img src="Documentation/screenshots/about.png" width="30%" alt="About screen with the build number and upstream credits"></a>
 </p>
