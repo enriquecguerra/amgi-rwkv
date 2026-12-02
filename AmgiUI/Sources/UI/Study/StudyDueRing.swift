@@ -100,7 +100,6 @@ public struct StudyDueRing: View {
         newCount: 40,
         learnCount: 72,
         reviewCount: 75,
-        subtitleLabel: "Wednesday · 4 decks due",
         deckCount: 4,
         reviewedToday: 62
     ))
@@ -114,7 +113,6 @@ public struct StudyDueRing: View {
         newCount: 0,
         learnCount: 0,
         reviewCount: 0,
-        subtitleLabel: "Wednesday",
         deckCount: 0,
         reviewedToday: 120
     ))
@@ -128,7 +126,6 @@ public struct StudyDueRing: View {
         newCount: 10,
         learnCount: 8,
         reviewCount: 24,
-        subtitleLabel: "Thursday · 3 decks due",
         deckCount: 3,
         reviewedToday: 30
     ))

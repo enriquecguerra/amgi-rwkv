@@ -84,12 +84,8 @@ public struct StudyLandingContent: View {
                 #if os(iOS)
                 AmgiPageHeading("Today")
                 #endif
-                Text(summary.subtitleLabel)
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
-                    .padding(.top, AmgiSpacing.xs)
-                    .padding(.bottom, AmgiSpacing.lg)
                 ringHero(summary: summary)
+                    .padding(.top, AmgiSpacing.sm)
                 beginButton(totalDue: summary.totalDue)
                     .padding(.top, sessionButtonSpacing)
                 upNextSection(decks: decks)
@@ -235,7 +231,6 @@ private let busySummary = StudySummaryData(
     newCount: 25,
     learnCount: 17,
     reviewCount: 13,
-    subtitleLabel: "Wednesday · 3 decks due",
     deckCount: 3
 )
 
@@ -266,7 +261,7 @@ private let busyDecks: [StudyDeckRowData] = [
             state: .loaded(
                 summary: StudySummaryData(
                     totalDue: 0, newCount: 0, learnCount: 0, reviewCount: 0,
-                    subtitleLabel: "Wednesday", deckCount: 0
+                    deckCount: 0
                 ),
                 decks: []
             ),

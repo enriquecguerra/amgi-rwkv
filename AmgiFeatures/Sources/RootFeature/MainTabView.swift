@@ -37,7 +37,8 @@ struct MainTabView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let backgroundTravel = reduceMotion ? 0 : -0.24 * reviewerCoverage
+        let coverage = reviewerCoverage
+        let backgroundTravel = reduceMotion ? 0 : -0.20 * coverage
         ZStack {
             TabView(selection: $selection) {
                 Tab("Today", systemImage: "graduationcap", value: MainTab.today) {
@@ -64,6 +65,7 @@ struct MainTabView: View {
             .visualEffect { content, geometry in
                 content.offset(x: geometry.size.width * backgroundTravel)
             }
+            .opacity(reduceMotion ? 1 : 1 - Double(coverage) * 0.14)
             .allowsHitTesting(activeReviewDeckId == nil)
             .accessibilityHidden(activeReviewDeckId != nil)
 
@@ -99,22 +101,16 @@ struct MainTabView: View {
             if let deckId = activeReviewDeckId {
                 let width = geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing
                 let progress = min(1, max(0, reviewExitProgress))
-                ZStack {
-                    Color.black
-                        .opacity(reduceMotion ? 0 : Double(1 - progress) * 0.14)
-                        .ignoresSafeArea(.container)
-                        .transition(.opacity)
-                        .allowsHitTesting(false)
-                    ReviewView(
-                        deckId: deckId,
-                        isOpening: isOpeningReviewer,
-                        onExitPan: updateReviewerExit,
-                        onDismiss: closeReviewer
-                    )
-                        .id(deckId)
-                        .offset(x: reviewExitProgress * width)
-                        .transition(.asymmetric(insertion: reduceMotion ? .opacity : .offset(x: width), removal: .identity))
-                }
+                ReviewView(
+                    deckId: deckId,
+                    isOpening: isOpeningReviewer,
+                    onExitPan: updateReviewerExit,
+                    onDismiss: closeReviewer
+                )
+                .id(deckId)
+                .offset(x: reduceMotion ? 0 : progress * width)
+                .opacity(reduceMotion ? 1 - Double(progress) : 1)
+                .transition(.asymmetric(insertion: reduceMotion ? .opacity : .offset(x: width), removal: .identity))
             }
         }
         .allowsHitTesting(activeReviewDeckId != nil)
@@ -125,8 +121,10 @@ struct MainTabView: View {
         activeReviewDeckId == nil ? 0 : 1 - min(1, max(0, reviewExitProgress))
     }
 
-    private var reviewerSpring: Animation {
-        reduceMotion ? .easeOut(duration: 0.14) : .easeOut(duration: 0.36)
+    private var reviewerTransition: Animation {
+        reduceMotion
+            ? .easeOut(duration: 0.14)
+            : .timingCurve(0.24, 0.78, 0.26, 1, duration: 0.40)
     }
 
     private func openReviewer(_ deckId: DeckID) {
@@ -134,7 +132,7 @@ struct MainTabView: View {
         reviewExitProgress = 0
         // Hold the status bar inset steady until the horizontal entry settles.
         isOpeningReviewer = true
-        withAnimation(reviewerSpring) {
+        withAnimation(reviewerTransition) {
             activeReviewDeckId = deckId
         } completion: {
             if activeReviewDeckId == deckId { isOpeningReviewer = false }
@@ -145,7 +143,7 @@ struct MainTabView: View {
         guard activeReviewDeckId != nil else { return }
         if settled {
             if progress == 1 { closeReviewer() }
-            else { withAnimation(reviewerSpring) { reviewExitProgress = 0 } }
+            else { withAnimation(reviewerTransition) { reviewExitProgress = 0 } }
         } else {
             reviewExitProgress = progress
         }
@@ -153,7 +151,7 @@ struct MainTabView: View {
 
     private func closeReviewer() {
         guard let deckId = activeReviewDeckId else { return }
-        withAnimation(reviewerSpring) {
+        withAnimation(reviewerTransition) {
             reviewExitProgress = 1
         } completion: {
             guard activeReviewDeckId == deckId else { return }

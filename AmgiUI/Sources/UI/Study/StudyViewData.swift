@@ -15,8 +15,6 @@ public struct StudySummaryData: Equatable, Sendable {
     public let newCount: Int
     public let learnCount: Int
     public let reviewCount: Int
-    /// e.g. "Wednesday · 4 decks due"
-    public let subtitleLabel: String
     /// Number of decks with cards due — used by ring's "across N decks" subline.
     public let deckCount: Int
     /// Number of answers logged in the current Anki study day.
@@ -27,7 +25,6 @@ public struct StudySummaryData: Equatable, Sendable {
         newCount: Int,
         learnCount: Int,
         reviewCount: Int,
-        subtitleLabel: String,
         deckCount: Int,
         reviewedToday: Int? = nil
     ) {
@@ -35,7 +32,6 @@ public struct StudySummaryData: Equatable, Sendable {
         self.newCount = newCount
         self.learnCount = learnCount
         self.reviewCount = reviewCount
-        self.subtitleLabel = subtitleLabel
         self.deckCount = deckCount
         self.reviewedToday = reviewedToday
     }

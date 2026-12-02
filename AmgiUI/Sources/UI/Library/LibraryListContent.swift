@@ -80,20 +80,16 @@ public struct LibraryListContent: View {
     @ViewBuilder
     private func loadedList(rows: [DeckRowViewData], hero: HeroData, heatmap: HeatmapCardData?) -> some View {
         List {
-            #if os(iOS)
-            AmgiPageHeading("Decks")
-                .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 0, trailing: 0))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            #endif
             Section {
-                LibraryHeroCard(
-                    data: hero,
-                    onStartReview: onStartReview
-                )
-                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 12, trailing: 0))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                VStack(alignment: .leading, spacing: AmgiSpacing.md) {
+                    #if os(iOS)
+                    AmgiPageHeading("Decks")
+                    #endif
+                    LibraryHeroCard(data: hero, onStartReview: onStartReview)
+                }
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
 
             Section {
@@ -142,6 +138,7 @@ public struct LibraryListContent: View {
         }
         .libraryListStyle()
         #if os(iOS)
+        .contentMargins(.top, 0, for: .scrollContent)
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > 38
         } action: { _, collapsed in

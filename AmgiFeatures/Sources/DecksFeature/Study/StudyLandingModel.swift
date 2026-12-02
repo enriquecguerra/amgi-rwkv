@@ -42,15 +42,6 @@ final class StudyLandingModel {
             }
             let deckCount = dueTopLevelDecks.count
 
-            // Build the subtitle from the weekday and the top-level deck count.
-            let weekday = Date().formatted(.dateTime.weekday(.wide))
-            let subtitleLabel: String
-            if deckCount == 0 {
-                subtitleLabel = weekday
-            } else {
-                subtitleLabel = "\(weekday) · \(deckCount) deck\(deckCount == 1 ? "" : "s") due"
-            }
-
             let today = try? await statsClient.fetchGraphs("", 1).today
             guard !Task.isCancelled else { return }
 
@@ -59,7 +50,6 @@ final class StudyLandingModel {
                 newCount: counts.newCount,
                 learnCount: counts.learnCount,
                 reviewCount: counts.reviewCount,
-                subtitleLabel: subtitleLabel,
                 deckCount: deckCount,
                 reviewedToday: today?.answerCount
             )
