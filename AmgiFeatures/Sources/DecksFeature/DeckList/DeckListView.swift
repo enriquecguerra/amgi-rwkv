@@ -44,6 +44,7 @@ package struct DeckListView: View {
             onCreateDeck: { showCreateSheet = true }
         )
         .equatable()
+        .navigationTitle("Decks")
         .navigationDestination(item: $pendingDeck) { deck in
             DeckDetailView(deck: deck, onStartReview: onStartReview)
         }

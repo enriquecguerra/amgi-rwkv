@@ -27,7 +27,6 @@ public struct LibraryListContent: View {
     let onRenameDeck: (DeckRowViewData) -> Void
     let onCreateDeck: () -> Void
 
-    @SwiftUI.State private var titleCollapsed = false
     @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .list
 
     public init(
@@ -81,12 +80,7 @@ public struct LibraryListContent: View {
     private func loadedList(rows: [DeckRowViewData], hero: HeroData, heatmap: HeatmapCardData?) -> some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: AmgiSpacing.md) {
-                    #if os(iOS)
-                    AmgiPageHeading("Decks")
-                    #endif
-                    LibraryHeroCard(data: hero, onStartReview: onStartReview)
-                }
+                LibraryHeroCard(data: hero, onStartReview: onStartReview)
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -139,14 +133,6 @@ public struct LibraryListContent: View {
         .libraryListStyle()
         #if os(iOS)
         .contentMargins(.top, 0, for: .scrollContent)
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > 38
-        } action: { _, collapsed in
-            titleCollapsed = collapsed
-        }
-        .amgiScrollingPageChrome("Decks", collapsed: titleCollapsed)
-        #else
-        .navigationTitle("Decks")
         #endif
         .scrollContentBackground(.hidden)
         .amgiPageBackground()

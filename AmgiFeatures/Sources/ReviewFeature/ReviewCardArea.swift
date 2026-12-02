@@ -39,6 +39,7 @@ struct ReviewCardArea: View {
     let cardBackground: Color
     let bottomBackground: Color
     let shortcutsEnabled: Bool
+    let onCardReady: () -> Void
 
     @Environment(\.palette) private var palette
     @Environment(\.layoutDirection) private var layoutDirection
@@ -283,6 +284,7 @@ struct ReviewCardArea: View {
                     onCardBackgroundColorChange: { color, isDark in
                         session.updateCardChrome(color: color, isDark: isDark)
                     },
+                    onCardReady: onCardReady,
                     onShowAnswerRequested: { session.revealAnswer() },
                     reviewCardID: cardID?.rawValue,
                     onReviewTap: { fraction in

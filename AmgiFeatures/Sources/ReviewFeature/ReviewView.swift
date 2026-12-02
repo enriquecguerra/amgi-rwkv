@@ -29,6 +29,7 @@ import SwiftUINavigation
 package struct ReviewView: View {
     let deckId: DeckID
     let isOpening: Bool
+    let onFirstContentReady: () -> Void
     let onExitPan: (CGFloat, Bool) -> Void
     let onDismiss: () -> Void
 
@@ -62,11 +63,13 @@ package struct ReviewView: View {
     package init(
         deckId: DeckID,
         isOpening: Bool,
+        onFirstContentReady: @escaping () -> Void,
         onExitPan: @escaping (CGFloat, Bool) -> Void,
         onDismiss: @escaping () -> Void
     ) {
         self.deckId = deckId
         self.isOpening = isOpening
+        self.onFirstContentReady = onFirstContentReady
         self.onExitPan = onExitPan
         self.onDismiss = onDismiss
         self._session = State(initialValue: ReviewSession(deckId: deckId))
@@ -83,6 +86,7 @@ package struct ReviewView: View {
             showNextReviewTime: showNextReviewTime,
             destination: $destination,
             isOpening: isOpening,
+            onCardReady: onFirstContentReady,
             onDismiss: onDismiss,
             onExitPan: onExitPan
         )
@@ -91,6 +95,9 @@ package struct ReviewView: View {
             started = true
             ReviewAudioSession.apply(playInSilent: playAudioInSilentMode)
             session.start()
+        }
+        .onChange(of: contentReady, initial: true) { _, ready in
+            if ready { onFirstContentReady() }
         }
         .alert(
             "Couldn't save that review",
@@ -107,6 +114,12 @@ package struct ReviewView: View {
             ReviewAudioSession.apply(playInSilent: newValue)
         }
         .onDisappear(perform: finishSession)
+    }
+
+    private var contentReady: Bool {
+        if session.startError != nil || session.isFinished { return true }
+        if case .native = session.resolvedMode { return session.currentCardId != nil }
+        return false
     }
 
     private func finishSession() {

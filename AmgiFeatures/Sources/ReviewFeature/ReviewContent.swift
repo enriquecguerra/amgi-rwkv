@@ -40,6 +40,7 @@ struct ReviewContent: View {
     let showNextReviewTime: Bool
     @Binding var destination: ReviewDestination?
     var isOpening = false
+    var onCardReady: () -> Void = {}
     let onDismiss: () -> Void
     var onExitPan: (CGFloat, Bool) -> Void = { _, _ in }
 
@@ -54,6 +55,7 @@ struct ReviewContent: View {
     @State private var showRenderMode = false
     @State private var showReviewSettings = false
     @State private var settingsProgress: CGFloat = 0
+    @State private var mountsReviewSettings = false
     @State private var showHiddenMenu = false
     @State private var showLandscapeNavigation = false
     @State private var hiddenMenuPresented = false
@@ -107,7 +109,8 @@ struct ReviewContent: View {
                     landscapeInsets: landscape ? insets : nil,
                     cardBackground: cardBackground,
                     bottomBackground: bottomBackground,
-                    shortcutsEnabled: keyboardActive
+                    shortcutsEnabled: keyboardActive,
+                    onCardReady: onCardReady
                 )
             }
         }
@@ -172,7 +175,7 @@ struct ReviewContent: View {
                 .offset(x: -settingsProgress * width)
                 .allowsHitTesting(settingsProgress == 0 && !showReviewSettings)
                 .accessibilityHidden(showReviewSettings)
-            if let reviewerSettingsContent {
+            if mountsReviewSettings, let reviewerSettingsContent {
                 NavigationStack {
                     reviewerSettingsContent()
                         #if canImport(UIKit)
@@ -196,15 +199,24 @@ struct ReviewContent: View {
     }
 
     private func settleSettingsPage(at progress: CGFloat) {
+        if progress > 0 { mountsReviewSettings = true }
         withAnimation(reduceMotion ? .easeOut(duration: 0.14) : .spring(duration: 0.32, bounce: 0.02)) {
             settingsProgress = progress
             showReviewSettings = progress == 1
+        } completion: {
+            if settingsProgress == 0 && !showReviewSettings {
+                mountsReviewSettings = false
+            }
         }
     }
 
     private func applySettingsPan(_ progress: CGFloat, settled: Bool) {
-        if settled { settleSettingsPage(at: progress) }
-        else { settingsProgress = progress }
+        if settled {
+            settleSettingsPage(at: progress)
+        } else {
+            if progress > 0 { mountsReviewSettings = true }
+            settingsProgress = progress
+        }
     }
 
     private var routedReviewer: some View {

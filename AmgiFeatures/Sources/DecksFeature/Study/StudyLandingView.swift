@@ -29,6 +29,7 @@ package struct StudyLandingView: View {
             onSelectDeck: { id in onSelectDeck(DeckID(id)) },
             onRefresh: { await model.load() }
         )
+        .navigationTitle("Today")
         // Keyed on the store's generation: any Invalidation re-runs the
         // load; `.task` cancels itself on disappear.
         .task(id: store.generation) { await model.load() }

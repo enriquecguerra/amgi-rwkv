@@ -424,6 +424,7 @@ function amgiReportCardTheme() {
         window.webkit.messageHandlers.amgiCardTheme.postMessage({
             backgroundColor: bg,
             isDark: isDark,
+            renderedCardToken: document.getElementById("qa")?.dataset.amgiReviewTap || "",
         });
     } catch(e) {
         console.error('Theme report failed', e);

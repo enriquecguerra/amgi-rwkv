@@ -44,6 +44,8 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     var pendingUpdateScript: String?
     var reviewTapToken = ""
     var onReviewTap: ((CGFloat) -> Void)?
+    var onCardReady: (() -> Void)?
+    private var lastReadyToken: String?
     var openLinksExternally: Bool = true
     weak var currentWebView: WKWebView?
 
@@ -114,7 +116,15 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
 
 
         if message.name == "amgiCardTheme" {
-            guard let body = message.body as? [String: Any] else { return }
+            guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else { return }
+            defer {
+                // Render acknowledgements are card-specific, even when two cards share a color.
+                if let token = body["renderedCardToken"] as? String,
+                   !token.isEmpty, token == reviewTapToken, token != lastReadyToken {
+                    lastReadyToken = token
+                    onCardReady?()
+                }
+            }
             let colorString = body["backgroundColor"] as? String ?? ""
             let isDark = (body["isDark"] as? Bool) ?? false
             let payload = colorString + "|" + String(isDark)

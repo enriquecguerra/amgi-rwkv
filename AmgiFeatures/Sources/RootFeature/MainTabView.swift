@@ -13,6 +13,7 @@ import SettingsFeature
 import StatsFeature
 import SwiftUI
 import SyncFeature
+import Theme
 
 /// Root tab bar. Pure layout: each tab wraps a feature view in a
 /// `NavigationStack`. `refreshID` (bumped by the host after sync / import /
@@ -34,6 +35,9 @@ struct MainTabView: View {
     @State private var activeReviewDeckId: DeckID?
     @State private var reviewExitProgress: CGFloat = 0
     @State private var isOpeningReviewer = false
+    @State private var didStartReviewerTransition = false
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -73,12 +77,18 @@ struct MainTabView: View {
         }
         #if canImport(UIKit)
         .background {
-            ReviewerOrientationBridge(isReviewing: activeReviewDeckId != nil)
+            ReviewerOrientationBridge(isReviewing: activeReviewDeckId != nil && !isOpeningReviewer)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
         #endif
         .environment(\.reviewerSettingsContent, { AnyView(ReviewSettingsView()) })
+        .task(id: activeReviewDeckId) {
+            guard let deckId = activeReviewDeckId else { return }
+            // If a renderer is slow, show the reviewer’s progress or retry UI.
+            do { try await Task.sleep(for: .milliseconds(1500)) } catch { return }
+            revealReviewer(deckId)
+        }
         .onChange(of: requestedReviewDeckId, initial: true) { _, deckId in
             guard let deckId else { return }
             requestedReviewDeckId = nil
@@ -104,16 +114,29 @@ struct MainTabView: View {
                 ReviewView(
                     deckId: deckId,
                     isOpening: isOpeningReviewer,
+                    onFirstContentReady: { revealReviewer(deckId) },
                     onExitPan: updateReviewerExit,
                     onDismiss: closeReviewer
                 )
                 .id(deckId)
                 .offset(x: reduceMotion ? 0 : progress * width)
                 .opacity(reduceMotion ? 1 - Double(progress) : 1)
-                .transition(.asymmetric(insertion: reduceMotion ? .opacity : .offset(x: width), removal: .identity))
+                .transition(.identity)
+                if isOpeningReviewer {
+                    // Keep the full-width status area stationary during the push.
+                    let inset = geometry.safeAreaInsets.top
+                    palette.pageBackground(for: colorScheme)
+                        .frame(height: inset)
+                        .ignoresSafeArea(.container, edges: .horizontal)
+                        .offset(y: -inset)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .transition(.identity)
+                }
             }
         }
-        .allowsHitTesting(activeReviewDeckId != nil)
+        .allowsHitTesting(activeReviewDeckId != nil && !isOpeningReviewer)
+        .accessibilityHidden(isOpeningReviewer)
         .zIndex(1)
     }
 
@@ -129,11 +152,18 @@ struct MainTabView: View {
 
     private func openReviewer(_ deckId: DeckID) {
         guard activeReviewDeckId == nil else { return }
-        reviewExitProgress = 0
-        // Hold the status bar inset steady until the horizontal entry settles.
+        // Mount and prepare the first card offscreen before moving either page.
+        reviewExitProgress = 1
         isOpeningReviewer = true
+        didStartReviewerTransition = false
+        activeReviewDeckId = deckId
+    }
+
+    private func revealReviewer(_ deckId: DeckID) {
+        guard activeReviewDeckId == deckId, isOpeningReviewer, !didStartReviewerTransition else { return }
+        didStartReviewerTransition = true
         withAnimation(reviewerTransition) {
-            activeReviewDeckId = deckId
+            reviewExitProgress = 0
         } completion: {
             if activeReviewDeckId == deckId { isOpeningReviewer = false }
         }

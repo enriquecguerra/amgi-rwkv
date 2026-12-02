@@ -35,6 +35,7 @@ struct CardWebView {
     let bottomContentInset: CGFloat
     let onAudioStateChange: ((Bool) -> Void)?
     let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
+    let onCardReady: (() -> Void)?
     let onShowAnswerRequested: (() -> Void)?
     let reviewCardID: Int64?
     let onReviewTap: ((CGFloat) -> Void)?
@@ -56,6 +57,7 @@ struct CardWebView {
         bottomContentInset: CGFloat = 0,
         onAudioStateChange: ((Bool) -> Void)? = nil,
         onCardBackgroundColorChange: ((Color, Bool) -> Void)? = nil,
+        onCardReady: (() -> Void)? = nil,
         onShowAnswerRequested: (() -> Void)? = nil,
         reviewCardID: Int64? = nil,
         onReviewTap: ((CGFloat) -> Void)? = nil
@@ -76,6 +78,7 @@ struct CardWebView {
         self.bottomContentInset = bottomContentInset
         self.onAudioStateChange = onAudioStateChange
         self.onCardBackgroundColorChange = onCardBackgroundColorChange
+        self.onCardReady = onCardReady
         self.onShowAnswerRequested = onShowAnswerRequested
         self.reviewCardID = reviewCardID
         self.onReviewTap = onReviewTap
@@ -163,6 +166,7 @@ struct CardWebView {
         coordinator.openLinksExternally = openLinksExternally
         coordinator.currentWebView = webView
         coordinator.onReviewTap = onReviewTap
+        coordinator.onCardReady = onCardReady
         webView.overrideUserInterfaceStyle = isDarkMode ? .dark : .light
 
         let pageChanged = coordinator.lastPageSignature != pageSignature
