@@ -61,7 +61,7 @@ Browse shows notes below compact deck filters. The main **+** menu offers **Add 
 
 ## Screenshots
 
-Amgi RWKV 0.1 (Build 28) with sample study data.
+Amgi RWKV with sample study data.
 
 <p align="center">
   <a href="Documentation/screenshots/today.png"><img src="Documentation/screenshots/today.png" width="30%" alt="Today screen with the due count and upcoming decks"></a>
