@@ -130,10 +130,15 @@ public struct LibraryListContent: View {
             } header: {
                 deckSectionHeader
             } footer: {
-                Text("These counts are shown before sibling burying and other study-queue filters. Today shows how many cards you can study now.")
+                Text("Decks shows the pool of due cards. Today shows what you can study after queue filtering.")
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .textCase(nil)
+                    #if os(iOS)
+                    // Bring the native list footer inset closer to About's 32pt note inset.
+                    .padding(.horizontal, -AmgiSpacing.sm)
+                    #endif
             }
 
             collectionActions
