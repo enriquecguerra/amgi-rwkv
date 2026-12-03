@@ -37,8 +37,9 @@ public struct LibraryHeroCard: View {
                             .amgiFont(size: 12, weight: .bold, relativeTo: .footnote)
                         Text("\(data.streak)")
                             .amgiFont(size: 14, weight: .semibold, relativeTo: .footnote)
-                            .monospacedDigit()
+                            .lineLimit(1)
                     }
+                    .fixedSize()
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .foregroundStyle(themeID == .doomAnki ? palette.warning : .white)
