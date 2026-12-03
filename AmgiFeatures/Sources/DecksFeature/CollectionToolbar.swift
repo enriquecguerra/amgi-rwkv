@@ -6,6 +6,7 @@ package struct CollectionToolbar: ViewModifier {
     private let onSwitchProfile: (AmgiAccount) async -> Void
     private let onSync: () -> Void
     @Environment(\.palette) private var palette
+    @Environment(\.layoutDirection) private var layoutDirection
     @ScaledMetric(relativeTo: .body) private var syncGlyphSize: CGFloat = 24
 
     package init(
@@ -35,6 +36,10 @@ package struct CollectionToolbar: ViewModifier {
                     Circle()
                         .fill(palette.textSecondary)
                         .frame(width: syncGlyphSize / 8, height: syncGlyphSize / 8)
+                        #if os(iOS)
+                        // The toolbar Menu adds a leading inset to its visible label.
+                        .offset(x: layoutDirection == .leftToRight ? 6 : -6)
+                        #endif
                         .accessibilityHidden(true)
 
                     ProfilePickerMenu(onSwitch: onSwitchProfile)
