@@ -28,7 +28,8 @@ public struct StudyLandingContent: View {
     let onRefresh: () async -> Void
 
     @Environment(\.palette) private var palette
-    @SwiftUI.State private var expandedDeckIDs: Set<Int64> = []
+    @SwiftUI.State private var collapsedTopLevelDeckIDs: Set<Int64> = []
+    @SwiftUI.State private var expandedNestedDeckIDs: Set<Int64> = []
     @Environment(\.amgiThemeID) private var themeID
     @Environment(\.colorScheme) private var colorScheme
     private let sessionButtonSpacing = AmgiSpacing.xl + AmgiSpacing.xs
@@ -168,28 +169,44 @@ public struct StudyLandingContent: View {
         var id: Int64 { deck.id }
     }
 
+    private func isExpanded(_ row: VisibleDeck) -> Bool {
+        row.depth == 0
+            ? !collapsedTopLevelDeckIDs.contains(row.id)
+            : expandedNestedDeckIDs.contains(row.id)
+    }
+
+    private func toggleExpanded(_ row: VisibleDeck) {
+        if row.depth == 0 {
+            if collapsedTopLevelDeckIDs.contains(row.id) {
+                collapsedTopLevelDeckIDs.remove(row.id)
+            } else {
+                collapsedTopLevelDeckIDs.insert(row.id)
+            }
+        } else if expandedNestedDeckIDs.contains(row.id) {
+            expandedNestedDeckIDs.remove(row.id)
+        } else {
+            expandedNestedDeckIDs.insert(row.id)
+        }
+    }
+
     private func visibleRows(in decks: [StudyDeckRowData], depth: Int = 0) -> [VisibleDeck] {
         decks.flatMap { deck in
             let row = VisibleDeck(deck: deck, depth: depth)
-            guard expandedDeckIDs.contains(deck.id) else { return [row] }
+            guard !deck.children.isEmpty, isExpanded(row) else { return [row] }
             return [row] + visibleRows(in: deck.children, depth: depth + 1)
         }
     }
 
     private func deckRow(_ row: VisibleDeck) -> some View {
         let deck = row.deck
-        let expanded = expandedDeckIDs.contains(deck.id)
+        let expanded = isExpanded(row)
         return HStack(spacing: 0) {
             if deck.children.isEmpty {
                 Color.clear.frame(width: 44, height: 1)
                     .accessibilityHidden(true)
             } else {
                 Button {
-                    if expanded {
-                        expandedDeckIDs.remove(deck.id)
-                    } else {
-                        expandedDeckIDs.insert(deck.id)
-                    }
+                    toggleExpanded(row)
                 } label: {
                     Image(systemName: expanded ? "chevron.down" : "chevron.forward")
                         .amgiFont(.caption)
