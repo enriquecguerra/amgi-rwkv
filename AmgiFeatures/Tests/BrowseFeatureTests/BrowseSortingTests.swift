@@ -7,6 +7,7 @@
 
 import AnkiClients
 import AnkiKit
+import AnkiServices
 import Dependencies
 import Testing
 @testable import BrowseFeature
@@ -103,28 +104,19 @@ struct BrowseSortingTests {
         #expect(model.sortedNotes.map(\.sfld) == ["two", "one"])
     }
 
-    @Test("a stub fill patches sortedNotes without reordering it")
-    func stubFillPatchesWithoutReordering() async {
-        let resolved = note(1, sfld: "Zebra", mod: 300)
+    @Test("the first page sorts loaded notes by their actual titles")
+    func loadedPageSortsActualTitles() async {
+        let first = note(1, sfld: "Zebra", mod: 300)
+        let second = note(2, sfld: "Mango", mod: 200)
         await withDependencies {
-            $0.noteClient.fetch = { _ in resolved }
+            $0.notesService.searchNoteIds = { _ in [first.id, second.id] }
+            $0.notesService.getNote = { id in id == first.id ? first : second }
         } operation: {
             let model = BrowseModel()
             model.sortOrder = .titleAsc
-            model.notes = [
-                note(1, sfld: "Loading...", mod: 300),
-                note(2, sfld: "Mango", mod: 200),
-            ]
-            // "Loading..." sorts ahead of "Mango" — that's the on-screen order.
-            #expect(model.sortedNotes.map(\.sfld) == ["Loading...", "Mango"])
-
-            await model.fetchNoteDetails(id: NoteID(1))
-
-            // The resolved text lands, but the row holds its position:
-            // re-sorting here would move it under the user's finger mid-scroll,
-            // and would cost a full sort per row filled during that scroll.
-            #expect(model.sortedNotes.map(\.sfld) == ["Zebra", "Mango"])
+            await model.performSearch(debounce: .zero)
             #expect(model.notes.map(\.sfld) == ["Zebra", "Mango"])
+            #expect(model.sortedNotes.map(\.sfld) == ["Mango", "Zebra"])
         }
     }
 
