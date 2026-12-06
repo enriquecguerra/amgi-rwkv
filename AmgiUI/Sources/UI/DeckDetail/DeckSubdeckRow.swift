@@ -33,25 +33,8 @@ public struct DeckSubdeckRow: View {
     public var body: some View {
         Button(action: onTap) {
             HStack(spacing: 14) {
-                ZStack(alignment: .bottomTrailing) {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(palette.textPrimary.opacity(0.05))
-                        .overlay(
-                            Image(systemName: "rectangle.stack")
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(palette.textSecondary)
-                                .accessibilityHidden(true)
-                        )
-                    if data.isFiltered {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(palette.background)
-                            .frame(width: 12, height: 12)
-                            .background(palette.customStudyBadge, in: Circle())
-                            .offset(x: 3, y: 3)
-                    }
-                }
-                .frame(width: 30, height: 30)
+                DeckTile(name: data.name, isFiltered: data.isFiltered, size: 32)
+                    .accessibilityHidden(true)
 
                 Text(data.name)
                     .amgiFont(size: 16, weight: .regular)

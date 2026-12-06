@@ -91,6 +91,10 @@ struct ReviewContent: View {
             if !topBarHidden {
                 reviewerBar
                     .frame(height: visibleTopBarHeight)
+            } else if showHiddenMenu && !landscape {
+                cardBackground
+                    .frame(height: 52)
+                    .transition(.opacity)
             }
 
             if let startError = session.startError {
@@ -163,7 +167,9 @@ struct ReviewContent: View {
                     }
                     .ignoresSafeArea(.container, edges: landscape ? .all : .vertical)
                 }
-                .offset(x: -settingsProgress * width)
+                .visualEffect { content, _ in
+                    content.offset(x: -settingsProgress * width)
+                }
                 .allowsHitTesting(settingsProgress == 0 && !showReviewSettings)
                 .accessibilityHidden(showReviewSettings)
             if mountsReviewSettings, let reviewerSettingsContent {
@@ -182,7 +188,9 @@ struct ReviewContent: View {
                         }
                 }
                 .background(palette.pageBackground(for: colorScheme).ignoresSafeArea(.container, edges: landscape ? .all : .vertical))
-                .offset(x: (1 - settingsProgress) * width)
+                .visualEffect { content, _ in
+                    content.offset(x: (1 - settingsProgress) * width)
+                }
                 .allowsHitTesting(showReviewSettings)
                 .accessibilityHidden(!showReviewSettings)
             }
@@ -293,8 +301,12 @@ struct ReviewContent: View {
         topBarHidden || matchBothReviewerBars || matchTopReviewerBar ? cardBackground : .black
     }
 
+    private var bottomBarHasContent: Bool {
+        session.showAnswer ? !bottomBarHidden : (showRemainingDays || (showRevealButton && !bottomBarHidden))
+    }
+
     private var bottomBackground: Color {
-        bottomBarHidden || matchBothReviewerBars || matchBottomReviewerBar ? cardBackground : .black
+        !bottomBarHasContent || bottomBarHidden || matchBothReviewerBars || matchBottomReviewerBar ? cardBackground : .black
     }
 
     private var cardBackground: Color {
@@ -379,7 +391,7 @@ struct ReviewContent: View {
                 }
 
                 if showHiddenMenu {
-                    HStack(spacing: 0) {
+                    let controlsContent = Group {
                         reviewerNavigation
                         CardActionsMenu(
                             session: session,
@@ -400,10 +412,17 @@ struct ReviewContent: View {
                             )
                         }
                     }
+                    Group {
+                        if landscape {
+                            VStack(spacing: 0) { controlsContent }
+                        } else {
+                            HStack(spacing: 0) { controlsContent }
+                        }
+                    }
                     .foregroundStyle(palette.textPrimary)
                     .background(palette.surfaceElevated, in: Capsule())
                     .padding(.leading, 8)
-                    .padding(.top, landscape ? 4 : 8)
+                    .padding(.top, landscape ? 8 : 4)
                     .transition(.opacity)
                 }
             }

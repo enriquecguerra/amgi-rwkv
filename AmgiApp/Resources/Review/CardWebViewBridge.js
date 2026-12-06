@@ -421,10 +421,10 @@ function amgiRunHooks(hooks) {
 // the card template itself.
 function amgiResolveCardBackground() {
     var candidates = [
-        document.querySelector('.card'),
-        document.getElementById('qa'),
         document.body,
         document.documentElement,
+        document.querySelector('.card'),
+        document.getElementById('qa'),
     ];
     for (var i = 0; i < candidates.length; i++) {
         var el = candidates[i];

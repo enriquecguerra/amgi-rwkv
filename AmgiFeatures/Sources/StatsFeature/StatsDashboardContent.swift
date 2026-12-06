@@ -26,12 +26,13 @@ struct StatsDashboardContent: View {
     let onSelectDeck: (DeckInfo?) -> Void
     let onSelectPeriod: (StatsPeriod) -> Void
     let onRetry: () -> Void
+    var onPullRefresh: (() async -> Void)? = nil
     let streak: StreakSummary?
     let isRefreshing: Bool
     var calibration: CalibrationLoadState = .notRequested
     var onShowCalibration: () -> Void = {}
     var onCancelCalibration: () -> Void = {}
-    /// The Memorised graph; nil in previews.
+    /// The Memorized graph; nil in previews.
     var memorised: MemorisedModel?
 
     var body: some View {
@@ -56,14 +57,15 @@ struct StatsDashboardContent: View {
                     }
                 case .loaded(let graphs):
                     charts(graphs)
-                        .opacity(isRefreshing ? 0.4 : 1)
-                        .overlay(alignment: .top) {
-                            if isRefreshing { ProgressView().padding(.top, 40) }
-                        }
-                        .animation(AmgiMotion.standard, value: isRefreshing)
                 }
             }
-            .padding(AmgiSpacing.lg)
+            .padding(.horizontal, AmgiSpacing.screenHorizontal)
+            .padding(.vertical, AmgiSpacing.lg)
+        }
+        .refreshable {
+            if let onPullRefresh {
+                await onPullRefresh()
+            }
         }
     }
 
@@ -73,21 +75,42 @@ struct StatsDashboardContent: View {
         HStack(spacing: AmgiSpacing.md) {
             deckMenu
             periodMenu
+            if isRefreshing {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityLabel("Updating statistics")
+            }
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var deckSelectionBinding: Binding<Int64?> {
+        Binding(
+            get: { selectedDeck?.id },
+            set: { newID in
+                guard let newID else {
+                    onSelectDeck(nil)
+                    return
+                }
+                onSelectDeck(decks.first(where: { $0.id == newID }))
+            }
+        )
+    }
+
+    private var periodSelectionBinding: Binding<StatsPeriod> {
+        Binding(
+            get: { period },
+            set: { onSelectPeriod($0) }
+        )
+    }
+
     private var deckMenu: some View {
         Menu {
-            Button { onSelectDeck(nil) } label: {
-                if selectedDeck == nil { Label("Whole Collection", systemImage: "checkmark") }
-                else { Text("Whole Collection") }
-            }
-            Divider()
-            ForEach(decks) { deck in
-                Button { onSelectDeck(deck) } label: {
-                    if selectedDeck?.id == deck.id { Label(deck.name, systemImage: "checkmark") }
-                    else { Text(deck.name) }
+            Picker("Deck", selection: deckSelectionBinding) {
+                Text("Whole Collection").tag(Int64?.none)
+                ForEach(decks) { deck in
+                    Text(deck.name).tag(Int64?.some(deck.id))
                 }
             }
         } label: {
@@ -102,10 +125,9 @@ struct StatsDashboardContent: View {
 
     private var periodMenu: some View {
         Menu {
-            ForEach(StatsPeriod.allCases, id: \.self) { p in
-                Button { onSelectPeriod(p) } label: {
-                    if period == p { Label(p.rawValue, systemImage: "checkmark") }
-                    else { Text(p.rawValue) }
+            Picker("Time Period", selection: periodSelectionBinding) {
+                ForEach(StatsPeriod.allCases, id: \.self) { p in
+                    Text(p.rawValue).tag(p)
                 }
             }
         } label: {

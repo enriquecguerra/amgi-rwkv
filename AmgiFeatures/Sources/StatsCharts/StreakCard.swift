@@ -19,6 +19,7 @@ public struct StreakCard: View {
     }
 
     @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
 
     public var body: some View {
         AmgiCard(
@@ -51,10 +52,16 @@ public struct StreakCard: View {
     }
 
     private var flameDisc: some View {
-        Circle()
+        let gradientColors: [Color] = colorScheme == .light
+            ? [
+                palette.cardStateRelearn.mix(with: palette.surfaceElevated, by: 0.28, in: .perceptual),
+                palette.cardStateLearning.mix(with: palette.surfaceElevated, by: 0.32, in: .perceptual),
+            ]
+            : [palette.cardStateRelearn, palette.cardStateLearning]
+        return Circle()
             .fill(
                 LinearGradient(
-                    colors: [palette.cardStateRelearn, palette.cardStateLearning],
+                    colors: gradientColors,
                     startPoint: .top,
                     endPoint: .bottom
                 )

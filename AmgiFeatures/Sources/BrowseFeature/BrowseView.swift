@@ -285,7 +285,7 @@ struct BrowseContent: View {
             if !model.allDecks.isEmpty {
                 deckFilterBar
                     .fixedSize(horizontal: false, vertical: true)
-                    .background(.bar)
+                    .background(palette.pageBackground(for: scheme))
             }
 
             noteList
@@ -351,6 +351,11 @@ struct BrowseContent: View {
                 .buttonStyle(.borderless)
             }
         }
+        .scrollContentBackground(.hidden)
+        .amgiPageBackground()
+        #if os(iOS)
+        .contentMargins(.horizontal, AmgiSpacing.screenHorizontal, for: .scrollContent)
+        #endif
     }
 
     @ViewBuilder

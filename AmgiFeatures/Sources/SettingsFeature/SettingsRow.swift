@@ -139,7 +139,7 @@ struct SettingsGroup<Content: View>: View {
         ) {
             VStack(spacing: 0) { content() }
         }
-        .padding(.horizontal, AmgiSpacing.lg)
+        .padding(.horizontal, AmgiSpacing.screenHorizontal)
     }
 }
 
@@ -168,7 +168,7 @@ struct SettingsSectionHeader: View {
             .textCase(.uppercase)
             .foregroundStyle(palette.textTertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, AmgiSpacing.xxl)
+            .padding(.leading, AmgiSpacing.screenHorizontal + AmgiSpacing.lg)
             .padding(.top, AmgiSpacing.xl)
             .padding(.bottom, AmgiSpacing.sm)
     }

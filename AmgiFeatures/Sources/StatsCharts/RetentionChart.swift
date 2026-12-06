@@ -78,9 +78,11 @@ public struct RetentionChart: View {
                         )
                     }
                 }
-                Text("A dash means no reviews. Green is 90% or higher, orange is 80% to under 90%, and red is below 80%.")
-                    .amgiFont(.micro)
-                    .foregroundStyle(palette.textSecondary)
+                AmgiJustifiedText(
+                    "A dash means no reviews. Green is 90% or higher, orange is 80% to under 90%, and red is below 80%.",
+                    style: .micro,
+                    color: palette.textSecondary
+                )
             }
         }
     }

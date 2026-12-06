@@ -72,9 +72,16 @@ public struct MemorisedCard: View {
             contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         ) {
             VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-                Text("Memorised")
-                    .amgiFont(.sectionHeading)
-                    .foregroundStyle(palette.textPrimary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Memorized")
+                        .amgiFont(.bodyEmphasis)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer(minLength: AmgiSpacing.sm)
+                    if truncated, phase == .loaded {
+                        Button("Use All Time", action: onIncreaseRange)
+                            .amgiFont(.captionBold)
+                    }
+                }
 
                 if phase == .loaded, let fsrs {
                     graph(fsrs)
@@ -83,25 +90,23 @@ public struct MemorisedCard: View {
                 }
 
                 if truncated {
-                    warning("It is heavily advised you use \"All history\" for this graph\n\nThis graph re-simulates your review history, leaving the beginning out can greatly affect the results.")
+                    warning("For the most accurate curve, choose “All Time” — this graph replays your review history, so excluding earlier reviews can shift the estimate.")
                 }
-                Text(Self.help)
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
+                VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
+                    ForEach(Self.helpParagraphs, id: \.self) { paragraph in
+                        AmgiJustifiedText(paragraph, style: .caption, color: palette.textSecondary)
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    /// `memorised-help` and `memorised-help2`.
-    private static let help = """
-        An FSRS estimate of how many cards you knew at that given time. This depends on FSRS's current parameters and will use the defaults if none are found (Even if you are using SM-2).
-        This graph will not work properly with an incomplete review history and will not respect "ignore reviews before".
-
-        In FSRS, each card has a percentage chance of being recalled known as retrievability. This is a sum of those percentages over time.
-
-        Retrievability & Stability multiplies the retrievability of the card by (1-e^(-((8/365)*stability))). The intention here is to see how much knowledge you can maintain in the long term, for example, if you've stopped doing reviews.
-        """
+    private static let helpParagraphs = [
+        "An FSRS estimate of how many cards you knew at that given time. It uses your current FSRS parameters (or the defaults if none are saved) and works best with your full review history.",
+        "In FSRS, each card has a probability of recall called retrievability. This chart sums those probabilities across cards over time.",
+        "Retrievability & Stability weights each card’s retrievability by 1 − e⁻⁽⁸/³⁶⁵⁾·ˢᵗᵃᵇⁱˡⁱᵗʸ to estimate how much knowledge stays durable over the long term."
+    ]
 
     // MARK: - Calculator
 
@@ -117,20 +122,22 @@ public struct MemorisedCard: View {
                     Text(message)
                         .amgiFont(.caption)
                         .foregroundStyle(palette.danger)
-                    Button("Calculate memorised cards", action: onShow)
+                    Button("Calculate memorized cards", action: onShow)
                 }
             case .hidden:
                 if truncated {
                     VStack(spacing: AmgiSpacing.sm) {
-                        Text("Choose All Time to replay your full review history, or calculate this period.")
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
+                        AmgiJustifiedText(
+                            "Choose All Time to replay your full review history, or calculate this period.",
+                            style: .caption,
+                            color: palette.textSecondary
+                        )
                         Button("Use All Time", action: onIncreaseRange)
                             .buttonStyle(AmgiPrimaryButtonStyle())
                         Button("Calculate This Period", action: onShow)
                     }
                 } else {
-                    Button("Calculate memorised cards", action: onShow)
+                    Button("Calculate memorized cards", action: onShow)
                         .buttonStyle(AmgiPrimaryButtonStyle())
                 }
             }
@@ -144,7 +151,7 @@ public struct MemorisedCard: View {
     @ViewBuilder
     private func graph(_ fsrs: FsrsMemorisedHistory) -> some View {
         if rwkvAvailable {
-            Picker("Memorised source", selection: $source) {
+            Picker("Memorized source", selection: $source) {
                 ForEach(MemorisedSource.allCases, id: \.self) { source in
                     Text(source.label).tag(source)
                 }
@@ -178,7 +185,7 @@ public struct MemorisedCard: View {
             // A new series starts a new trend session.
             .id("\(kind)-\(source)")
         } else {
-            Text("No memorised data")
+            Text("No memorized data")
                 .amgiFont(.body)
                 .foregroundStyle(palette.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 180)
@@ -204,7 +211,7 @@ public struct MemorisedCard: View {
                 .foregroundStyle(palette.textSecondary)
             HStack(spacing: AmgiSpacing.sm) {
                 ProgressView(value: Double(rwkv.current), total: Double(max(rwkv.total, 1)))
-                    .accessibilityLabel("RWKV Memorised history progress")
+                    .accessibilityLabel("RWKV Memorized history progress")
                     .frame(maxWidth: .infinity)
                 Button("Cancel", action: onCancelRwkv)
                     .disabled(rwkv.phase == "checkpointing")
@@ -213,9 +220,7 @@ public struct MemorisedCard: View {
     }
 
     private func warning(_ text: String) -> some View {
-        Text(text)
-            .amgiFont(.caption)
-            .foregroundStyle(palette.warning)
+        AmgiJustifiedText(text, style: .caption, color: palette.warning)
     }
 }
 
@@ -316,7 +321,7 @@ struct MemorisedLineChart: View {
             ForEach(points) { point in
                 LineMark(
                     x: .value("Date", point.date, unit: .day),
-                    y: .value("Memorised", point.value),
+                    y: .value("Memorized", point.value),
                     series: .value("Series", "\(point.line)-\(point.segment)")
                 )
                 .foregroundStyle(by: .value("Source", point.line))
@@ -353,7 +358,7 @@ struct MemorisedLineChart: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading) { _ in
+            AxisMarks(position: .trailing) { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                     .foregroundStyle(palette.textTertiary.opacity(0.25))
                 AxisValueLabel()
@@ -382,7 +387,7 @@ struct MemorisedLineChart: View {
         }
         .frame(height: 200)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Memorised")
+        .accessibilityLabel("Memorized")
         .accessibilityValue(chart.tooltip(day: chart.endDay).joined(separator: ", "))
     }
 

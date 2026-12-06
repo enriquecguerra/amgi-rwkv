@@ -115,22 +115,19 @@ public struct LibraryListContent: View {
                             )
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                    .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 }
             } header: {
                 deckSectionHeader
             } footer: {
-                Text("Decks shows the pool of due cards. Today shows what you can study after queue filtering.")
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textCase(nil)
-                    #if os(iOS)
-                    // Bring the native list footer inset closer to About's 32pt note inset.
-                    .padding(.horizontal, -AmgiSpacing.sm)
-                    #endif
+                AmgiJustifiedText(
+                    "Decks shows the pool of due cards. Today shows what you can study after queue filtering.",
+                    style: .caption,
+                    color: palette.textSecondary
+                )
+                .textCase(nil)
             }
 
             Section {
@@ -193,44 +190,53 @@ public struct LibraryListContent: View {
         let new = rows.reduce(0) { $0 + $1.newCount }
         let learn = rows.reduce(0) { $0 + $1.learnCount }
         let review = rows.reduce(0) { $0 + $1.reviewCount }
-        return AmgiCard(background: .surface) {
-            VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-                Text("Study workload").amgiFont(.bodyEmphasis)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: AmgiSpacing.md) {
-                        workloadCount(new, "New", palette.cardStateNew)
-                        workloadCount(learn, "Learn", palette.cardStateLearning)
-                        workloadCount(review, "Review", palette.cardStateReview)
-                    }
-                    VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
-                        workloadCount(new, "New", palette.cardStateNew)
-                        workloadCount(learn, "Learn", palette.cardStateLearning)
-                        workloadCount(review, "Review", palette.cardStateReview)
-                    }
+        return VStack(alignment: .center, spacing: AmgiSpacing.sm) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AmgiSpacing.lg) {
+                    workloadCount(new, "New", palette.cardStateNew)
+                    workloadCount(learn, "Learn", palette.cardStateLearning)
+                    workloadCount(review, "Review", palette.cardStateReview)
                 }
-                if let estimatedMinutes {
-                    let hours = estimatedMinutes / 60
-                    let minutes = estimatedMinutes % 60
-                    let estimate = hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes) min"
-                    Label("Estimated study time · \(estimate)", systemImage: "clock")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
+                VStack(alignment: .center, spacing: AmgiSpacing.xs) {
+                    workloadCount(new, "New", palette.cardStateNew)
+                    workloadCount(learn, "Learn", palette.cardStateLearning)
+                    workloadCount(review, "Review", palette.cardStateReview)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let estimatedMinutes {
+                let hours = estimatedMinutes / 60
+                let minutes = estimatedMinutes % 60
+                let estimate = hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes) min"
+                Text("Estimated study time · \(estimate)")
+                    .amgiFont(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.vertical, AmgiSpacing.xs)
     }
 
     private func workloadCount(_ count: Int, _ name: String, _ color: Color) -> some View {
-        HStack(spacing: AmgiSpacing.xs) {
-            Text(name).amgiFont(.caption)
-            Text(count.formatted())
-                .amgiFont(.bodyEmphasis)
-                .monospacedDigit()
-                .foregroundStyle(color)
+        let clamped = max(0, count)
+        let formatted: String
+        if clamped > 9999 {
+            formatted = ">9999"
+        } else {
+            let digits = String(clamped)
+            formatted = String(repeating: "0", count: max(0, 4 - digits.count)) + digits
+        }
+        return HStack(spacing: AmgiSpacing.xs) {
+            Text(name)
+                .amgiFont(.caption)
+                .foregroundStyle(palette.textSecondary)
+            Text(formatted)
+                .amgiFont(.bodyEmphasis, .monospaced)
+                .foregroundStyle(count == 0 ? palette.textTertiary : color)
         }
         .fixedSize()
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(name) \(count)")
     }
 
     @ViewBuilder
@@ -295,8 +301,8 @@ public struct LibraryListContent: View {
 private struct LibraryCardRow: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .listRowInsets(EdgeInsets(top: AmgiSpacing.xs, leading: AmgiSpacing.xs,
-                                     bottom: AmgiSpacing.xs, trailing: AmgiSpacing.xs))
+            .listRowInsets(EdgeInsets(top: AmgiSpacing.xs, leading: 0,
+                                     bottom: AmgiSpacing.xs, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
     }
@@ -310,6 +316,7 @@ private struct LibraryListChrome: ViewModifier {
             .libraryListStyle()
             #if os(iOS)
             .contentMargins(.top, AmgiSpacing.xs, for: .scrollContent)
+            .contentMargins(.horizontal, AmgiSpacing.screenHorizontal, for: .scrollContent)
             #endif
             .scrollContentBackground(.hidden)
             .amgiPageBackground()

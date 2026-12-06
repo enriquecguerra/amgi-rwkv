@@ -9,6 +9,7 @@ import SwiftUI
 import AppCore
 
 struct ProfilePickerMenu: View {
+    var glyphSize: CGFloat = 21
     let onSwitch: (AmgiAccount) async -> Void
 
     @State private var store = AccountStore.shared
@@ -22,7 +23,9 @@ struct ProfilePickerMenu: View {
             }
         } label: {
             Image(systemName: "person.crop.circle")
-                .font(.title3)
+                .resizable()
+                .scaledToFit()
+                .frame(width: glyphSize, height: glyphSize)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }

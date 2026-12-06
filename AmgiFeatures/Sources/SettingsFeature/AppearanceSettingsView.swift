@@ -48,7 +48,7 @@ struct AppearanceSettingsView: View {
 
             SettingsSectionHeader(title: "Preview")
             PreviewCard()
-                .padding(.horizontal, AmgiSpacing.lg)
+                .padding(.horizontal, AmgiSpacing.screenHorizontal)
         }
         .navigationTitle("Appearance")
         .navigationBarTitleDisplayMode(.inline)
@@ -72,7 +72,7 @@ struct AppearanceSettingsView: View {
                 }
             }
         }
-        .padding(.horizontal, AmgiSpacing.lg)
+        .padding(.horizontal, AmgiSpacing.screenHorizontal)
     }
 }
 
@@ -99,13 +99,16 @@ private struct ThemeCard: View {
 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(preview.accent)
                 }
                 Text(label).bold()
+                    .foregroundStyle(preview.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(AmgiSpacing.md)
             .frame(maxWidth: .infinity)
-            .background(
+            .background(preview.surface, in: RoundedRectangle(cornerRadius: AmgiRadius.inset))
+            .overlay(
                 RoundedRectangle(cornerRadius: AmgiRadius.inset)
                     .stroke(isSelected ? preview.accent : preview.border, lineWidth: isSelected ? 2 : 1)
             )
@@ -124,25 +127,35 @@ private struct PreviewCard: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-            Text("Preview")
-                .amgiFont(.cardTitle)
-                .foregroundStyle(palette.textPrimary)
-            Text("Body text in the active palette.")
-                .amgiFont(.body)
-                .foregroundStyle(palette.textSecondary)
+        AmgiCard(
+            background: .surface,
+            cornerRadius: palette.elevation == .ring ? AmgiRadius.inset : AmgiRadius.hero,
+            contentInsets: EdgeInsets(
+                top: AmgiSpacing.lg,
+                leading: AmgiSpacing.lg,
+                bottom: AmgiSpacing.lg,
+                trailing: AmgiSpacing.lg
+            )
+        ) {
+            VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
+                Text("Preview")
+                    .amgiFont(.cardTitle)
+                    .foregroundStyle(palette.textPrimary)
+                Text("Body text in the active palette.")
+                    .amgiFont(.body)
+                    .foregroundStyle(palette.textSecondary)
 
-            HStack(spacing: AmgiSpacing.sm) {
-                badge("Positive", color: palette.positive)
-                badge("Warning", color: palette.warning)
-                badge("Danger", color: palette.danger)
+                HStack(spacing: AmgiSpacing.sm) {
+                    badge("Positive", color: palette.positive)
+                    badge("Warning", color: palette.warning)
+                    badge("Danger", color: palette.danger)
+                }
+
+                Button("Primary action") {}
+                    .buttonStyle(AmgiPrimaryButtonStyle())
             }
-
-            Button("Primary action") {}
-                .buttonStyle(AmgiPrimaryButtonStyle())
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(AmgiSpacing.lg)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: AmgiRadius.inset))
     }
 }
 

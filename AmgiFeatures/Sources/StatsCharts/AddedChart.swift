@@ -27,7 +27,7 @@ public struct AddedChart: View {
         return added.added
             .compactMap { (dayOffset, count) -> (day: Int, count: Int)? in
                 let day = Int(dayOffset)
-                guard day <= 0, abs(day) <= maxDay else { return nil }
+                guard day <= 0, abs(day) < maxDay else { return nil }
                 return (day: day, count: Int(count))
             }
             .sorted(by: { $0.day < $1.day })

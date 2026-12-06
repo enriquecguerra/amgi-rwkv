@@ -10,9 +10,7 @@ public enum ReviewerOrientationPolicy {
 
     public static func supportedOrientations(in window: UIWindow?) -> UIInterfaceOrientationMask {
         if UIDevice.current.userInterfaceIdiom == .pad { return .all }
-        guard let window, reviewWindows.contains(window) else { return .portrait }
-        // UIKit calls the camera-left position Landscape Right.
-        return [.portrait, .landscapeRight]
+        return .allButUpsideDown
     }
 
     fileprivate static func apply(isReviewing: Bool, to window: UIWindow) {

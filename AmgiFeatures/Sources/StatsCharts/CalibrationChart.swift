@@ -136,9 +136,16 @@ public struct CalibrationChart: View {
             contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         ) {
             VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-                Text(mode.title)
-                    .amgiFont(.sectionHeading)
-                    .foregroundStyle(palette.textPrimary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(mode.title)
+                        .amgiFont(.bodyEmphasis)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer(minLength: AmgiSpacing.sm)
+                    if isTruncated, case .loaded = state {
+                        Button("Use All Time", action: onIncreaseDateRange)
+                            .amgiFont(.captionBold)
+                    }
+                }
                 if case .loaded(let report) = state {
                     Picker("Calibration source", selection: $mode) {
                         ForEach(CalibrationMode.allCases, id: \.self) { mode in
@@ -165,9 +172,11 @@ public struct CalibrationChart: View {
                     )
                 }
                 // `fsrs-calibration-help`.
-                Text("This compares the average retention the selected source predicts you should have on cards (Perfect/orange line) to the retention you actually have (Actual/blue line).")
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
+                AmgiJustifiedText(
+                    "This compares the average retention the selected source predicts you should have on cards (Perfect/orange line) to the retention you actually have (Actual/blue line).",
+                    style: .caption,
+                    color: palette.textSecondary
+                )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -429,9 +438,16 @@ public struct UmPlusChart: View {
             contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         ) {
             VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-                Text("FSRS vs RWKV UM+")
-                    .amgiFont(.sectionHeading)
-                    .foregroundStyle(palette.textPrimary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("FSRS vs RWKV UM+")
+                        .amgiFont(.bodyEmphasis)
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer(minLength: AmgiSpacing.sm)
+                    if isTruncated, case .loaded = state {
+                        Button("Use All Time", action: onIncreaseDateRange)
+                            .amgiFont(.captionBold)
+                    }
+                }
                 if case .loaded(let report) = state {
                     CalibrationWarnings(warnings: report.umPlusWarnings)
                     if report.umPlus.count > 0 {
@@ -439,10 +455,12 @@ public struct UmPlusChart: View {
                             .amgiFont(.caption)
                         UmPlusPlot(data: report.umPlus, showSmallBuckets: showSmallBuckets)
                     } else {
-                        Text("No reviews have both an eligible FSRS prediction and an eligible RWKV prediction in this search and date range.")
-                            .amgiFont(.body)
-                            .foregroundStyle(palette.textSecondary)
-                            .frame(maxWidth: .infinity, minHeight: 120)
+                        AmgiJustifiedText(
+                            "No reviews have both an eligible FSRS prediction and an eligible RWKV prediction in this search and date range.",
+                            style: .body,
+                            color: palette.textSecondary
+                        )
+                        .frame(maxWidth: .infinity, minHeight: 80)
                     }
                 } else {
                     CalibrationRequestView(
@@ -453,11 +471,9 @@ public struct UmPlusChart: View {
                         onCancel: onCancel
                     )
                 }
-                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
                     ForEach(Self.help, id: \.self) { line in
-                        Text("• \(line)")
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
+                        AmgiBulletRow(line, style: .caption, color: palette.textSecondary)
                     }
                 }
             }

@@ -103,7 +103,7 @@ private extension HeatmapChartOptimized {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
                 Text("Heatmap")
-                    .amgiFont(.sectionHeading)
+                    .amgiFont(.bodyEmphasis)
                     .foregroundStyle(palette.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -143,29 +143,43 @@ private extension HeatmapChartOptimized {
             } else {
                 if !isCompact {
                     HStack(spacing: 16) {
-                        summaryItem(value: "\(totalReviews)", label: "Total")
-                        summaryItem(value: "\(reviewsThisMonth)", label: "This month")
-                        summaryItem(value: "\(reviewsThisWeek)", label: "This week")
-                        summaryItem(value: "\(visibleData[0] ?? 0)", label: "Today")
+                        summaryItem(value: totalReviews.formatted(), label: "Total")
+                        summaryItem(value: reviewsThisMonth.formatted(), label: "This month")
+                        summaryItem(value: reviewsThisWeek.formatted(), label: "This week")
+                        summaryItem(value: (visibleData[0] ?? 0).formatted(), label: "Today")
                     }
                 }
 
-                ScrollViewReader { scrollProxy in
-                    ScrollView(.horizontal, showsIndicators: !isCompact) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            monthHeaderView()
-                            gridView()
+                HStack(alignment: .top, spacing: 0) {
+                    VStack(spacing: cellSpacing) {
+                        Spacer().frame(height: 14)
+                        ForEach(0..<7, id: \.self) { day in
+                            Text(weekdayLabel(day))
+                                .font(.system(size: 8))
+                                .fixedSize()
+                                .foregroundStyle(palette.textSecondary)
+                                .frame(width: weekdayLabelWidth, height: cellSize)
                         }
-                        .id("heatmapContent")
                     }
-                    .defaultScrollAnchor(.trailing)
-                    .onScrollGeometryChange(
-                        for: CGFloat.self,
-                        of: { geometry in geometry.contentOffset.x },
-                        action: { _, newValue in
-                            handleScroll(offset: newValue)
+
+                    ScrollViewReader { scrollProxy in
+                        ScrollView(.horizontal, showsIndicators: !isCompact) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                monthHeaderView()
+                                gridView()
+                            }
+                            .padding(.trailing, 18)
+                            .id("heatmapContent")
                         }
-                    )
+                        .defaultScrollAnchor(.trailing)
+                        .onScrollGeometryChange(
+                            for: CGFloat.self,
+                            of: { geometry in geometry.contentOffset.x },
+                            action: { _, newValue in
+                                handleScroll(offset: newValue)
+                            }
+                        )
+                    }
                 }
 
                 legendView()
@@ -180,7 +194,6 @@ private extension HeatmapChartOptimized {
 private extension HeatmapChartOptimized {
     func monthHeaderView() -> some View {
         HStack(spacing: 0) {
-            Spacer().frame(width: weekdayLabelWidth)
             ForEach(grid.weeks) { week in
                 if let label = week.monthLabel {
                     Text(label)
@@ -197,33 +210,21 @@ private extension HeatmapChartOptimized {
     }
 
     func gridView() -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(spacing: cellSpacing) {
-                ForEach(0..<7, id: \.self) { day in
-                    Text(weekdayLabel(day))
-                        .font(.system(size: 8))
-                        .fixedSize()
-                        .foregroundStyle(palette.textSecondary)
-                        .frame(width: weekdayLabelWidth, height: cellSize)
-                }
-            }
-
-            HStack(spacing: cellSpacing) {
-                ForEach(grid.weeks) { week in
-                    VStack(spacing: cellSpacing) {
-                        ForEach(week.days) { day in
-                            RoundedRectangle(cornerRadius: 2)
-                                .fill(
-                                    day.isFuture
-                                        ? Color.clear
-                                        : HeatmapColorRamp.color(
-                                            count: day.count,
-                                            maxCount: maxCount,
-                                            palette: palette
-                                        )
-                                )
-                                .frame(width: cellSize, height: cellSize)
-                        }
+        HStack(spacing: cellSpacing) {
+            ForEach(grid.weeks) { week in
+                VStack(spacing: cellSpacing) {
+                    ForEach(week.days) { day in
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(
+                                day.isFuture
+                                    ? Color.clear
+                                    : HeatmapColorRamp.color(
+                                        count: day.count,
+                                        maxCount: maxCount,
+                                        palette: palette
+                                    )
+                            )
+                            .frame(width: cellSize, height: cellSize)
                     }
                 }
             }

@@ -45,7 +45,7 @@ public struct CardCountsChart: View {
                 HStack {
                     Text("Card Counts").amgiFont(.bodyEmphasis)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("\(total) total").amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                    Text("\(total.formatted()) total").amgiFont(.caption).foregroundStyle(palette.textSecondary)
                 }
 
                 if chartData.isEmpty {
@@ -63,7 +63,7 @@ public struct CardCountsChart: View {
                     }
                     .frame(height: 200)
 
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 148), spacing: 8)], spacing: 4) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 20)], spacing: 6) {
                         ForEach(chartData, id: \.name) { item in
                             HStack(spacing: 4) {
                                 Circle().fill(item.color).frame(width: 8, height: 8)

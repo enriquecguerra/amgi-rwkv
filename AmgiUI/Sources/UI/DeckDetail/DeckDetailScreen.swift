@@ -55,7 +55,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                 heatmapSection
                 insightsSection
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, AmgiSpacing.screenHorizontal)
             .padding(.top, 6)
             .padding(.bottom, 32)
         }

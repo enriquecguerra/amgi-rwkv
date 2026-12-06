@@ -143,7 +143,7 @@ struct ReviewCardArea: View {
         Group {
             if session.showAnswer {
                 if showRatingBar { answerButtons }
-            } else if showRatingBar || showRemainingCounts {
+            } else if showRemainingCounts || showRevealButton {
                 questionControls
             }
         }
@@ -167,8 +167,6 @@ struct ReviewCardArea: View {
         VStack(spacing: 0) {
             if showRemainingCounts {
                 remainingCounts.frame(minHeight: 32)
-            } else if !showRevealButton {
-                Color.clear.frame(height: 32)
             }
 
             if showRevealButton {

@@ -41,7 +41,8 @@ package struct StatsDashboardView: View {
                 selectedPeriod = $0
                 lastPeriod = $0.rawValue
             },
-            onRetry: { Task { await reloadStats() } },
+            onRetry: { Task { await reloadStats(showRefreshSpinner: true) } },
+            onPullRefresh: { await pullRefresh() },
             streak: model.streak,
             isRefreshing: model.isRefreshing,
             calibration: model.calibration,
@@ -54,12 +55,8 @@ package struct StatsDashboardView: View {
         .navigationTitle("Statistics")
         .onChange(of: defaultPeriod) { _, _ in selectedPeriod = nil }
         .task(id: refreshID) { await model.loadDecks() }
-        .task(id: query) { await reloadStats() }
+        .task(id: query) { await reloadStats(showRefreshSpinner: true) }
         .task(id: streakQuery) { await model.loadStreak(search: search) }
-        .refreshable {
-            await reloadStats()
-            await model.loadStreak(search: search)
-        }
     }
 }
 
@@ -96,11 +93,34 @@ private extension StatsDashboardView {
         selectedDeck.map { DeckSearch.term($0.name) } ?? ""
     }
 
-    func reloadStats() async {
-        await model.loadStats(search: search, days: period.days)
-        await model.loadCalibration(search: search, days: period.days)
-        // The add-on's whole history is a period of 0.
-        await memorised.update(search: search, days: period == .all ? 0 : period.days)
+    func reloadStats(showRefreshSpinner: Bool) async {
+        let currentSearch = search
+        let currentDays = period.days
+        let memorisedDays = period == .all ? 0 : currentDays
+        await model.loadStats(search: currentSearch, days: currentDays, showRefreshSpinner: showRefreshSpinner)
+        guard !Task.isCancelled else { return }
+        // Run heavy calibration and memorized replays asynchronously so primary
+        // statistics and pull-to-refresh never block or stall.
+        async let cal: Void = model.loadCalibration(search: currentSearch, days: currentDays)
+        async let mem: Void = memorised.update(search: currentSearch, days: memorisedDays)
+        _ = await (cal, mem)
+    }
+
+    func pullRefresh() async {
+        let currentSearch = search
+        let currentDays = period.days
+        let memorisedDays = period == .all ? 0 : currentDays
+        async let stats: Void = model.loadStats(search: currentSearch, days: currentDays, showRefreshSpinner: false)
+        async let streak: Void = model.loadStreak(search: currentSearch)
+        _ = await (stats, streak)
+        // Refresh heavy replays outside UIRefreshControl's lifetime so the
+        // refresh indicator always settles promptly.
+        Task {
+            await model.loadCalibration(search: currentSearch, days: currentDays)
+        }
+        Task {
+            await memorised.update(search: currentSearch, days: memorisedDays, forceReload: true)
+        }
     }
 }
 

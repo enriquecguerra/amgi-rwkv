@@ -38,13 +38,13 @@ public struct ReviewsChart: View {
         let types: [(String, KeyPath<ReviewCountsAndTimes.Reviews, Int>, Color)] = [
             ("Learn", \.learn, palette.cardStateNew),
             ("Relearn", \.relearn, palette.cardStateRelearn),
-            ("Young", \.young, palette.cardStateLearning),
+            ("Young", \.young, palette.cardStateReview),
             ("Mature", \.mature, palette.cardStateMature),
             ("Filtered", \.filtered, palette.textTertiary),
         ]
         var result: [ReviewEntry] = []
         for (day, rev) in reviews.count {
-            guard day <= 0, abs(day) <= maxDay else { continue }
+            guard day <= 0, abs(day) < maxDay else { continue }
             for (typeIndex, (name, kp, color)) in types.enumerated() {
                 let value = rev[keyPath: kp]
                 if value > 0 {
@@ -93,7 +93,7 @@ public struct ReviewsChart: View {
                     .chartForegroundStyleScale([
                         "Learn": palette.cardStateNew,
                         "Relearn": palette.cardStateRelearn,
-                        "Young": palette.cardStateLearning,
+                        "Young": palette.cardStateReview,
                         "Mature": palette.cardStateMature,
                         "Filtered": palette.textTertiary,
                     ])

@@ -35,24 +35,23 @@ final class MemorisedModel {
 
     var rwkvAvailable: Bool { client.rwkvAvailable() }
 
-    /// The stats search or period changed. A new search hides the graph
-    /// until "Show?" again (`cids` resets `showRevlogStats`); a new period
-    /// replays the shown graph's reviews again (`searchLimit`).
-    func update(search: String, days: Int) async {
-        guard search == self.search else {
-            self.search = search
-            self.days = days
-            fsrsGeneration &+= 1
-            phase = .hidden
-            fsrs = nil
-            syncRwkv()
-            return
-        }
-        guard days != self.days else { return }
+    /// The stats search or period changed. Automatically computes and shows
+    /// the Memorized graph for the active search and period so it displays
+    /// immediately without a manual gate.
+    func update(search: String, days: Int, forceReload: Bool = false) async {
+        let searchChanged = search != self.search
+        let daysChanged = days != self.days
+        guard searchChanged || daysChanged || forceReload || phase == .hidden else { return }
+        self.search = search
         self.days = days
-        if phase != .hidden {
-            await loadFsrs()
+        if searchChanged {
+            fsrs = nil
         }
+        if phase == .hidden {
+            phase = .loading
+        }
+        syncRwkv()
+        await loadFsrs()
     }
 
     /// `MemorisedCalculator`'s "Show?".

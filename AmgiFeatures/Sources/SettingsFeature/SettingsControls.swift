@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Theme
+import UI
 
 // MARK: - Page scaffold
 
@@ -59,12 +60,8 @@ struct SettingsFootnote: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text)
-            .amgiFont(.caption)
-            .foregroundStyle(palette.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, AmgiSpacing.xxl)
+        AmgiJustifiedText(text, style: .caption, color: palette.textSecondary)
+            .padding(.horizontal, AmgiSpacing.screenHorizontal + AmgiSpacing.md)
             .padding(.top, AmgiSpacing.sm)
     }
 }
@@ -86,7 +83,7 @@ struct SettingsToggleRow: View {
         SettingsRowLayout(title: title, systemImage: systemImage, tone: tone) {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
-                .tint(palette.positive)
+                .tint(palette.accent)
         }
     }
 }

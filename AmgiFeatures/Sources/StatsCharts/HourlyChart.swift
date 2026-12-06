@@ -109,7 +109,7 @@ public struct HourlyChart: View {
                             }
                         }
                     }
-                    .chartXScale(domain: 0...23)
+                    .chartXScale(domain: 0...23, range: .plotDimension(startPadding: 5, endPadding: 7))
                     .chartYScale(domain: 0...100)
                     .chartYAxisLabel("Correct %")
                     .dynamicTypeSize(...DynamicTypeSize.accessibility3)

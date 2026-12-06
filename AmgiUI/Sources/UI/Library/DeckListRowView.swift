@@ -104,6 +104,7 @@ public struct DeckListRowView: View {
 struct DeckTile: View {
     let name: String
     let isFiltered: Bool
+    var size: CGFloat = 40
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -122,22 +123,25 @@ struct DeckTile: View {
             glyphColor = tint
         }
 
+        let cornerRadius = size <= 32 ? AmgiRadius.small : AmgiRadius.control
+        let fontSize = (size * 0.55).rounded()
         return ZStack(alignment: .bottomTrailing) {
-            RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(fill)
-                .frame(width: 40, height: 40)
+                .frame(width: size, height: size)
                 .overlay(
                     Text(resolved.display)
-                        .font(.system(size: 22, weight: .semibold))
+                        .font(.system(size: fontSize, weight: .semibold))
                         .foregroundStyle(glyphColor)
                 )
             if isFiltered {
+                let badgeSize: CGFloat = size <= 32 ? 12 : 14
                 Image(systemName: "bolt.fill")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: size <= 32 ? 8 : 10, weight: .bold))
                     .foregroundStyle(palette.background)
-                    .frame(width: 14, height: 14)
+                    .frame(width: badgeSize, height: badgeSize)
                     .background(palette.customStudyBadge, in: Circle())
-                    .offset(x: 4, y: 4)
+                    .offset(x: 3, y: 3)
             }
         }
     }

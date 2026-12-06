@@ -21,10 +21,12 @@ final class StatsDashboardModel {
 
     private(set) var streak: StreakSummary?
 
-    /// The calibration and UM+ graphs, loaded on request like the desktop
-    /// add-on's FSRS graphs, then kept following the search and period.
+    /// The calibration and UM+ graphs auto-load for the active search and
+    /// period so the charts display immediately without a manual gate.
     private(set) var calibration: CalibrationLoadState = .notRequested
-    private var calibrationRequested = false
+    private var calibrationRequested = true
+    @ObservationIgnored private var calibrationRequestID = 0
+    @ObservationIgnored private var refreshCounter = 0
 
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
@@ -54,12 +56,18 @@ final class StatsDashboardModel {
     /// missing RWKV ones first (with progress).
     func loadCalibration(search: String, days: Int) async {
         guard calibrationRequested else { return }
-        calibration = .loading(nil)
+        calibrationRequestID += 1
+        let reqID = calibrationRequestID
+        if case .loaded = calibration {
+            // Keep the previous plot visible while updating for the new period.
+        } else {
+            calibration = .loading(nil)
+        }
         let polling = Task { [weak self] in
             while !Task.isCancelled {
                 guard let client = self?.rwkvClient else { return }
                 let progress = await client.calibrationProgress()
-                guard !Task.isCancelled, let self else { return }
+                guard !Task.isCancelled, let self, reqID == self.calibrationRequestID else { return }
                 if case .loading = self.calibration {
                     self.calibration = .loading(progress)
                 }
@@ -69,12 +77,12 @@ final class StatsDashboardModel {
         defer { polling.cancel() }
         do {
             let report = try await statsClient.fetchCalibration(search, days, true)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, reqID == calibrationRequestID else { return }
             calibration = .loaded(report)
         } catch is CancellationError {
             return
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, reqID == calibrationRequestID else { return }
             calibration = .failed(error.localizedDescription)
         }
     }
@@ -85,13 +93,30 @@ final class StatsDashboardModel {
         Task { await rwkvClient.cancelCalibration() }
     }
 
-    func loadStats(search: String, days: Int) async {
-        await AppSignpost.measure("StatsLoad") { await loadStatsBody(search: search, days: days) }
+    func loadStats(search: String, days: Int, showRefreshSpinner: Bool = true) async {
+        await AppSignpost.measure("StatsLoad") {
+            await loadStatsBody(search: search, days: days, showRefreshSpinner: showRefreshSpinner)
+        }
     }
 
-    private func loadStatsBody(search: String, days: Int) async {
-        if case .loaded = state { isRefreshing = true } else { state = .loading }
-        defer { isRefreshing = false }
+    private func loadStatsBody(search: String, days: Int, showRefreshSpinner: Bool) async {
+        let shouldShowRefresh: Bool
+        if case .loaded = state {
+            shouldShowRefresh = showRefreshSpinner
+        } else {
+            state = .loading
+            shouldShowRefresh = false
+        }
+        if shouldShowRefresh {
+            refreshCounter += 1
+            isRefreshing = true
+        }
+        defer {
+            if shouldShowRefresh {
+                refreshCounter = max(0, refreshCounter - 1)
+                isRefreshing = refreshCounter > 0
+            }
+        }
         await fetchGraphs(GraphsKey(search: search, days: days), quiet: false)
     }
 

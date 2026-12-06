@@ -110,7 +110,7 @@ package struct ReviewSettingsView: View {
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Hide top bar",
-                    systemImage: "paintbrush",
+                    systemImage: "menubar.rectangle",
                     tone: .mature,
                     isOn: Binding($hideTopReviewerBar)
                 )
@@ -126,7 +126,7 @@ package struct ReviewSettingsView: View {
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Hide bottom bar",
-                    systemImage: "paintbrush",
+                    systemImage: "dock.rectangle",
                     tone: .mature,
                     isOn: Binding($hideBottomReviewerBar)
                 )

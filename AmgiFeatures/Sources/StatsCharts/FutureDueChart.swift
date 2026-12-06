@@ -70,8 +70,7 @@ public struct FutureDueChart: View {
                     Chart(filteredData, id: \.day) { item in
                         BarMark(
                             x: .value("Day", item.day),
-                            y: .value("Cards", item.count),
-                            width: .ratio(0.72)
+                            y: .value("Cards", item.count)
                         )
                         .foregroundStyle(item.day < 0 ? palette.danger.gradient : palette.accent.gradient)
                         .accessibilityLabel(
@@ -98,12 +97,12 @@ public struct FutureDueChart: View {
 
                 let items = [
                     (label: "Total", value: totalDue(filteredData).formatted()),
-                    (label: "Avg / calendar day", value: String(format: "%.1f", avgPerDay(filteredData))),
+                    (label: "Avg / day", value: String(format: "%.1f", avgPerDay(filteredData))),
                     (label: "Tomorrow", value: dueTomorrow(filteredData).formatted()),
                     (label: "Daily Load", value: futureDue.dailyLoad.formatted()),
                 ]
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: AmgiSpacing.lg) {
+                    HStack(alignment: .top, spacing: AmgiSpacing.sm) {
                         ForEach(items, id: \.label) { footerItem($0.label, value: $0.value) }
                     }
                     Grid(horizontalSpacing: AmgiSpacing.lg, verticalSpacing: AmgiSpacing.sm) {
@@ -129,7 +128,11 @@ private extension FutureDueChart {
     func footerItem(_ label: String, value: String) -> some View {
         VStack(spacing: AmgiSpacing.xxs) {
             Text(value).amgiFont(.captionBold).monospacedDigit()
-            Text(label).amgiFont(.micro).foregroundStyle(palette.textSecondary)
+            Text(label)
+                .amgiFont(.micro)
+                .foregroundStyle(palette.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
     }

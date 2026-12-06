@@ -22,4 +22,8 @@ public enum AmgiSpacing {
     /// (card breathing room reads better slightly looser than `xl`), named
     /// so it isn't a bare magic number at the shared card primitive.
     public static let cardInset: CGFloat = 20
+
+    /// Horizontal outer margin aligning cards and controls to the iOS clear-glass
+    /// floating bottom tab bar pill (`21 pt` inset on compact portrait).
+    public static let screenHorizontal: CGFloat = 21
 }

@@ -148,7 +148,9 @@ struct MainTabView: View {
                             .transition(.identity)
                     }
                 }
-                .offset(x: reduceMotion ? 0 : progress * width)
+                .visualEffect { content, _ in
+                    content.offset(x: reduceMotion ? 0 : progress * width)
+                }
                 .opacity(reduceMotion ? 1 - Double(progress) : 1)
                 .transition(.identity)
             }

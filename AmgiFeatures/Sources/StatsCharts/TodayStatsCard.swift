@@ -39,6 +39,7 @@ public struct PeriodStatsCard: View {
         var relearn: Int = 0
         var young: Int = 0
         var mature: Int = 0
+        var filtered: Int = 0
     }
 
     private var aggregated: Aggregated {
@@ -51,13 +52,14 @@ public struct PeriodStatsCard: View {
             agg.relearn += Int(rev.relearn)
             agg.young += Int(rev.young)
             agg.mature += Int(rev.mature)
+            agg.filtered += Int(rev.filtered)
         }
         for (dayOffset, t) in reviews.time {
             let day = Int(dayOffset)
             guard day <= 0, abs(day) < limit else { continue }
             agg.timeMillis += UInt64(t.learn) + UInt64(t.relearn) + UInt64(t.young) + UInt64(t.mature) + UInt64(t.filtered)
         }
-        agg.total = agg.learn + agg.relearn + agg.young + agg.mature
+        agg.total = agg.learn + agg.relearn + agg.young + agg.mature + agg.filtered
         return agg
     }
 
@@ -115,7 +117,7 @@ public struct PeriodStatsCard: View {
                 HStack(spacing: AmgiSpacing.sm) {
                     statBadge("New", count: agg.learn, color: palette.cardStateNew)
                     statBadge("Relearn", count: agg.relearn, color: palette.cardStateRelearn)
-                    statBadge("Young", count: agg.young, color: palette.cardStateLearning)
+                    statBadge("Young", count: agg.young, color: palette.cardStateReview)
                     statBadge("Mature", count: agg.mature, color: palette.cardStateMature)
                 }
             }

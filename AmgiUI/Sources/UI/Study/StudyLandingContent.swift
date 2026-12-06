@@ -111,11 +111,11 @@ public struct StudyLandingContent: View {
                         .scaledToFit()
                         .frame(maxWidth: 112, maxHeight: 80)
                         .frame(maxWidth: .infinity)
-                        .padding(.top, sessionButtonSpacing)
+                        .padding(.top, AmgiSpacing.xxl + AmgiSpacing.xl)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal)
+            .padding(.horizontal, AmgiSpacing.screenHorizontal)
             .padding(.bottom, 24)
         }
         .amgiPageBackground()

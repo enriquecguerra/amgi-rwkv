@@ -87,12 +87,11 @@ public struct RetrievabilityChart: View {
         }
     }
 
-    private var averageLabel: String {
-        let labels = series.map { item -> String in
+    private var averageLines: [String] {
+        series.map { item -> String in
             let value = item.average > 0 ? String(format: "%.0f%%", item.average) : "---"
-            return item.name.isEmpty ? value : "\(item.name) \(value)"
+            return item.name.isEmpty ? "Avg \(value)" : "\(item.name) \(value)"
         }
-        return labels.joined(separator: " · ")
     }
 
     private var selectedBucket: Bucket? {
@@ -129,10 +128,10 @@ public struct RetrievabilityChart: View {
 
     private var retrievabilityCardContent: some View {
         VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
-            HStack {
+            HStack(alignment: .top, spacing: AmgiSpacing.sm) {
                 VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                     Text("Retrievability")
-                        .amgiFont(.sectionHeading)
+                        .amgiFont(.bodyEmphasis)
                         .foregroundStyle(palette.textPrimary)
 
                     Text("Distribution of card recall probability")
@@ -140,9 +139,21 @@ public struct RetrievabilityChart: View {
                         .foregroundStyle(palette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Avg: \(averageLabel)")
-                    .amgiFont(.captionBold)
-                    .foregroundStyle(palette.textSecondary)
+                VStack(alignment: .trailing, spacing: AmgiSpacing.xxs) {
+                    if isSplit {
+                        Text("Avg")
+                            .amgiFont(.micro)
+                            .foregroundStyle(palette.textTertiary)
+                    }
+                    ForEach(averageLines, id: \.self) { line in
+                        Text(line)
+                            .amgiFont(.captionBold)
+                            .monospacedDigit()
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+                .fixedSize(horizontal: true, vertical: false)
             }
 
             if chartData.allSatisfy({ $0.count == 0 }) {
@@ -253,7 +264,7 @@ private extension RetrievabilityChart {
 
     @AxisContentBuilder
     func retrievabilityChartYAxis() -> some AxisContent {
-        AxisMarks(position: .leading, values: yAxisValues) { value in
+        AxisMarks(position: .trailing, values: yAxisValues) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                 .foregroundStyle(palette.textTertiary.opacity(0.25))
 
