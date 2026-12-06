@@ -6,6 +6,7 @@
 //
 
 package import SwiftUI
+import AmgiCardWeb
 import AppShared
 import AnkiKit
 import Theme
@@ -523,9 +524,17 @@ struct NoteRowView: View {
     let note: NoteRecord
     let notetypeName: String?
 
+    private var noteTitle: String {
+        let title = CardText.plainText(note.sfld)
+        if !title.isEmpty { return String(title.prefix(300)) }
+        if note.sfld.range(of: "<img", options: .caseInsensitive) != nil { return "Image note" }
+        if note.sfld.contains("[sound:") { return "Audio note" }
+        return notetypeName ?? "Untitled note"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(String(note.sfld.prefix(300)))
+            Text(noteTitle)
                 .amgiFont(.body)
                 .lineLimit(1)
             if let subtitle = composeNoteSubtitle(notetypeName: notetypeName, tags: String(note.tags.prefix(300))) {

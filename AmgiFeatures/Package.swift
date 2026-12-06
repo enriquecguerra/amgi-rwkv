@@ -158,6 +158,7 @@ let package = Package(
             name: "BrowseFeature",
             dependencies: [
                 "AppShared",
+                .product(name: "AmgiCardWeb", package: "amgi"),
                 .product(name: "AnkiKit", package: "amgi"),
                 .product(name: "AnkiClients", package: "amgi"),
                 .product(name: "AnkiServices", package: "amgi"),
@@ -320,6 +321,7 @@ let package = Package(
             dependencies: [
                 "AppCore",
                 "AppShared",
+                "StatsCharts",
                 "ReviewCore",
                 "BrowseFeature",
                 "ReviewFeature",
