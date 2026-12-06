@@ -85,7 +85,7 @@ struct StatsDashboardContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var deckSelectionBinding: Binding<Int64?> {
+    private var deckSelectionBinding: Binding<DeckID?> {
         Binding(
             get: { selectedDeck?.id },
             set: { newID in
@@ -108,9 +108,9 @@ struct StatsDashboardContent: View {
     private var deckMenu: some View {
         Menu {
             Picker("Deck", selection: deckSelectionBinding) {
-                Text("Whole Collection").tag(Int64?.none)
+                Text("Whole Collection").tag(DeckID?.none)
                 ForEach(decks) { deck in
-                    Text(deck.name).tag(Int64?.some(deck.id))
+                    Text(deck.name).tag(DeckID?.some(deck.id))
                 }
             }
         } label: {
