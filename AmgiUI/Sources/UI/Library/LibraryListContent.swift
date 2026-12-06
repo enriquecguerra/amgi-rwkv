@@ -96,9 +96,14 @@ public struct LibraryListContent: View {
             Section {
                 switch layout {
                 case .list:
-                    ForEach(visibleRows(rows)) { item in
+                    let visible = visibleRows(rows)
+                    ForEach(Array(visible.enumerated()), id: \.element.id) { index, item in
                         treeRow(item)
-                            .modifier(DeckRowChrome(isSelected: item.id == selectedDeckID))
+                            .modifier(DeckRowChrome(
+                                isSelected: item.id == selectedDeckID,
+                                isFirst: index == 0,
+                                isLast: index == visible.count - 1
+                            ))
                     }
                 case .grid:
                     LazyVGrid(
@@ -326,13 +331,26 @@ private struct LibraryListChrome: ViewModifier {
 
 private struct DeckRowChrome: ViewModifier {
     let isSelected: Bool
+    let isFirst: Bool
+    let isLast: Bool
 
     @Environment(\.palette) private var palette
 
     func body(content: Content) -> some View {
+        let topRadius: CGFloat = isFirst ? AmgiRadius.inset : 0
+        let bottomRadius: CGFloat = isLast ? AmgiRadius.inset : 0
         content
             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-            .listRowBackground(isSelected ? palette.accentSoft : palette.surfaceElevated)
+            .listRowBackground(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: topRadius,
+                    bottomLeadingRadius: bottomRadius,
+                    bottomTrailingRadius: bottomRadius,
+                    topTrailingRadius: topRadius,
+                    style: .continuous
+                )
+                .fill(isSelected ? palette.accentSoft : palette.surfaceElevated)
+            )
             .listRowSeparatorTint(palette.separator)
     }
 }

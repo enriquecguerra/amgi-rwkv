@@ -553,6 +553,13 @@ private struct UmPlusPlot: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+            if visible.isEmpty && !data.bins.isEmpty {
+                AmgiJustifiedText(
+                    "All buckets in this period have fewer than 200 reviews. Turn on “Show Small Buckets” above to plot them.",
+                    style: .caption,
+                    color: palette.textSecondary
+                )
+            }
             chart
                 .frame(height: 240)
             ForEach(series) { item in
@@ -643,6 +650,21 @@ private struct UmPlusPlot: View {
         }
     }
 
+    /// Adaptive X-axis ticks (5–7 evenly spaced marks anchored at 0) so wide
+    /// `-1...1` domains never collide horizontally on phone widths.
+    private var xAxisTicks: [Double] {
+        let span = max(xDomain.upperBound - xDomain.lowerBound, 0.1)
+        let step: Double
+        if span <= 0.6 { step = 0.1 }
+        else if span <= 1.2 { step = 0.2 }
+        else if span <= 1.6 { step = 0.25 }
+        else { step = 0.5 }
+        let lo = Int((xDomain.lowerBound / step).rounded(.up))
+        let hi = Int((xDomain.upperBound / step).rounded(.down))
+        guard lo <= hi else { return [0.0] }
+        return (lo...hi).map { Double($0) * step }
+    }
+
     private var chart: some View {
         // Split into builders: one expression is too much for the type checker.
         Chart {
@@ -659,10 +681,10 @@ private struct UmPlusPlot: View {
         .chartXAxisLabel("Difference in predicted p(recall): FSRS minus RWKV", alignment: .center)
         .chartYAxisLabel("B-W Metric", position: .leading)
         .chartXAxis {
-            AxisMarks(values: UmPlus.ticksByTenth(xDomain)) { value in
+            AxisMarks(values: xAxisTicks) { value in
                 AxisGridLine()
                     .foregroundStyle(palette.textTertiary.opacity(0.25))
-                AxisValueLabel {
+                AxisValueLabel(collisionResolution: .greedy) {
                     if let v = value.as(Double.self) {
                         Text(UmPlus.signedPercent(v))
                             .amgiFont(.micro)

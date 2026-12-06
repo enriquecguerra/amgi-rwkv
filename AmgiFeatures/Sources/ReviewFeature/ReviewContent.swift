@@ -696,6 +696,7 @@ private struct CardActionsMenu: View {
     private var menuLabel: some View {
         Image(systemName: "ellipsis.circle")
             .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
             .foregroundStyle(palette.accent)
     }
 

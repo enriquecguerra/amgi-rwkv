@@ -91,7 +91,7 @@ public struct HeatmapChartOptimized: View {
         ) {
             heatmapContent()
         }
-        .task {
+        .task(id: reviews) {
             await initializeLoadingManager()
             await refreshFromManager()
         }
@@ -318,7 +318,7 @@ private extension HeatmapChartOptimized {
     // MARK: - State Management
 
     func initializeLoadingManager() async {
-        let manager = HeatmapLoadingManager()
+        let manager = HeatmapLoadingManager(defaultVisibleDays: selectedDateRange)
         await manager.loadAllData(reviews)
         self.loadingManager = manager
     }

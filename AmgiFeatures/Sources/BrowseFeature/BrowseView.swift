@@ -429,7 +429,7 @@ struct BrowseContent: View {
                         }
                     }
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, AmgiSpacing.screenHorizontal)
                 .padding(.vertical, 8)
             }
 
@@ -455,7 +455,7 @@ struct BrowseContent: View {
                             }
                         }
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, AmgiSpacing.screenHorizontal)
                     .padding(.bottom, 8)
                 }
             }

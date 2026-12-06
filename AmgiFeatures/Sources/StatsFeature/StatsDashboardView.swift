@@ -107,12 +107,20 @@ private extension StatsDashboardView {
     }
 
     func pullRefresh() async {
+        let startedAt = ContinuousClock.now
         let currentSearch = search
         let currentDays = period.days
         let memorisedDays = period == .all ? 0 : currentDays
         async let stats: Void = model.loadStats(search: currentSearch, days: currentDays, showRefreshSpinner: false)
         async let streak: Void = model.loadStreak(search: currentSearch)
         _ = await (stats, streak)
+        // Give UIRefreshControl enough time to complete its release transition
+        // cleanly on fast periods (e.g. 1D) without leaving the large title stretched.
+        let elapsed = ContinuousClock.now - startedAt
+        let minimumDuration = Duration.milliseconds(300)
+        if elapsed < minimumDuration {
+            try? await Task.sleep(for: minimumDuration - elapsed)
+        }
         // Refresh heavy replays outside UIRefreshControl's lifetime so the
         // refresh indicator always settles promptly.
         Task {

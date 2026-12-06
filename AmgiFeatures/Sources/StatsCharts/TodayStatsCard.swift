@@ -104,7 +104,7 @@ public struct PeriodStatsCard: View {
                 HStack(spacing: AmgiSpacing.sm) {
                     statBadge("New", count: today.learnCount, color: palette.cardStateNew)
                     statBadge("Relearn", count: today.relearnCount, color: palette.cardStateRelearn)
-                    statBadge("Review", count: today.reviewCount, color: palette.cardStateLearning)
+                    statBadge("Review", count: today.reviewCount, color: palette.cardStateReview)
                     statBadge("Again", count: today.answerCount - today.correctCount, color: palette.danger)
                 }
             } else {
