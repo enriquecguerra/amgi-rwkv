@@ -15,7 +15,7 @@ public struct LibraryListContent: View {
         case loading
         case empty
         case failed(String)
-        case loaded(rows: [DeckRowViewData], hero: HeroData, heatmap: HeatmapCardData?)
+        case loaded(rows: [DeckRowViewData], estimatedMinutes: Int?)
     }
 
     public enum CollectionAction {
@@ -25,7 +25,6 @@ public struct LibraryListContent: View {
     let state: State
     let selectedDeckID: Int64?
     let onRefresh: () async -> Void
-    let onStartReview: () -> Void
     let onTapDeck: (DeckRowViewData) -> Void
     let onDeleteDeck: (Int64) async -> Void
     let onRenameDeck: (DeckRowViewData) -> Void
@@ -33,6 +32,7 @@ public struct LibraryListContent: View {
     let onCollectionAction: ((CollectionAction) -> Void)?
 
     @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .list
+    @SwiftUI.State private var expandedDeckIDs: Set<Int64> = []
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -40,7 +40,6 @@ public struct LibraryListContent: View {
         state: State,
         selectedDeckID: Int64? = nil,
         onRefresh: @escaping () async -> Void,
-        onStartReview: @escaping () -> Void,
         onTapDeck: @escaping (DeckRowViewData) -> Void,
         onDeleteDeck: @escaping (Int64) async -> Void,
         onRenameDeck: @escaping (DeckRowViewData) -> Void,
@@ -50,7 +49,6 @@ public struct LibraryListContent: View {
         self.state = state
         self.selectedDeckID = selectedDeckID
         self.onRefresh = onRefresh
-        self.onStartReview = onStartReview
         self.onTapDeck = onTapDeck
         self.onDeleteDeck = onDeleteDeck
         self.onRenameDeck = onRenameDeck
@@ -87,26 +85,20 @@ public struct LibraryListContent: View {
                 Button("Try Again") { Task { await onRefresh() } }
                     .buttonStyle(.borderedProminent)
             }
-        case .loaded(let rows, let hero, let heatmap):
-            loadedList(rows: rows, hero: hero, heatmap: heatmap)
+        case .loaded(let rows, let estimatedMinutes):
+            loadedList(rows: rows, estimatedMinutes: estimatedMinutes)
         }
     }
 
     @ViewBuilder
-    private func loadedList(rows: [DeckRowViewData], hero: HeroData, heatmap: HeatmapCardData?) -> some View {
+    private func loadedList(rows: [DeckRowViewData], estimatedMinutes: Int?) -> some View {
         List {
             Section {
                 switch layout {
                 case .list:
-                    ForEach(rows) { row in
-                        DeckListRowView(
-                            data: row,
-                            isSelected: row.id == selectedDeckID,
-                            onTap: { onTapDeck(row) },
-                            onDelete: { Task { await onDeleteDeck(row.id) } },
-                            onRename: { onRenameDeck(row) }
-                        )
-                        .modifier(DeckRowChrome(isSelected: row.id == selectedDeckID))
+                    ForEach(visibleRows(rows)) { item in
+                        treeRow(item)
+                            .modifier(DeckRowChrome(isSelected: item.id == selectedDeckID))
                     }
                 case .grid:
                     LazyVGrid(
@@ -141,20 +133,104 @@ public struct LibraryListContent: View {
                     #endif
             }
 
+            Section {
+                workload(rows: rows, estimatedMinutes: estimatedMinutes)
+                    .modifier(LibraryCardRow())
+            }
+
             collectionActions
-
-            Section {
-                LibraryHeroCard(data: hero, onStartReview: onStartReview)
-                    .modifier(LibraryCardRow())
-            }
-
-            Section {
-                ActivityHeatmapCard(data: heatmap ?? .empty)
-                    .redacted(reason: heatmap == nil ? .placeholder : [])
-                    .modifier(LibraryCardRow())
-            }
         }
         .modifier(LibraryListChrome(onRefresh: onRefresh))
+    }
+
+    private struct VisibleRow: Identifiable {
+        let deck: DeckRowViewData
+        let depth: Int
+        var id: Int64 { deck.id }
+    }
+
+    private func visibleRows(_ decks: [DeckRowViewData], depth: Int = 0) -> [VisibleRow] {
+        decks.flatMap { deck in
+            let row = VisibleRow(deck: deck, depth: depth)
+            return expandedDeckIDs.contains(deck.id)
+                ? [row] + visibleRows(deck.children, depth: depth + 1)
+                : [row]
+        }
+    }
+
+    private func treeRow(_ item: VisibleRow) -> some View {
+        let row = item.deck
+        let expanded = expandedDeckIDs.contains(row.id)
+        return HStack(spacing: AmgiSpacing.xxs) {
+            if row.children.isEmpty {
+                Color.clear.frame(width: 36, height: 1).accessibilityHidden(true)
+            } else {
+                Button {
+                    if expanded { expandedDeckIDs.remove(row.id) }
+                    else { expandedDeckIDs.insert(row.id) }
+                } label: {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.forward")
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .frame(width: 36, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(expanded ? "Collapse \(row.name)" : "Expand \(row.name)")
+            }
+            DeckListRowView(
+                data: row,
+                isSelected: row.id == selectedDeckID,
+                onTap: { onTapDeck(row) },
+                onDelete: { Task { await onDeleteDeck(row.id) } },
+                onRename: { onRenameDeck(row) }
+            )
+        }
+        .padding(.leading, CGFloat(min(item.depth, 4)) * AmgiSpacing.sm)
+    }
+
+    private func workload(rows: [DeckRowViewData], estimatedMinutes: Int?) -> some View {
+        let new = rows.reduce(0) { $0 + $1.newCount }
+        let learn = rows.reduce(0) { $0 + $1.learnCount }
+        let review = rows.reduce(0) { $0 + $1.reviewCount }
+        return AmgiCard(background: .surface) {
+            VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
+                Text("Study workload").amgiFont(.bodyEmphasis)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AmgiSpacing.md) {
+                        workloadCount(new, "New", palette.cardStateNew)
+                        workloadCount(learn, "Learn", palette.cardStateLearning)
+                        workloadCount(review, "Review", palette.cardStateReview)
+                    }
+                    VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+                        workloadCount(new, "New", palette.cardStateNew)
+                        workloadCount(learn, "Learn", palette.cardStateLearning)
+                        workloadCount(review, "Review", palette.cardStateReview)
+                    }
+                }
+                if let estimatedMinutes {
+                    let hours = estimatedMinutes / 60
+                    let minutes = estimatedMinutes % 60
+                    let estimate = hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes) min"
+                    Label("Estimated study time · \(estimate)", systemImage: "clock")
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func workloadCount(_ count: Int, _ name: String, _ color: Color) -> some View {
+        HStack(spacing: AmgiSpacing.xs) {
+            Text(name).amgiFont(.caption)
+            Text(count.formatted())
+                .amgiFont(.bodyEmphasis)
+                .monospacedDigit()
+                .foregroundStyle(color)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -201,7 +277,6 @@ public struct LibraryListContent: View {
 
     private var deckSectionHeader: some View {
         HStack {
-            Text("Decks")
             Spacer()
             Picker("Deck view", selection: $layout) {
                 ForEach(DeckLayout.allCases) { option in
@@ -304,22 +379,14 @@ private extension DeckRowViewData {
     )
 }
 
-private extension HeroData {
-    static let samplePopulated = HeroData(
-        totalDue: 680, deckCount: 7,
-        last14Days: [3, 5, 2, 7, 6, 9, 4, 8, 6, 5, 7, 3, 8, 5]
-    )
-}
-
 #Preview("Loaded — populated") {
     NavigationStack {
         LibraryListContent(
             state: .loaded(
                 rows: [.sampleKorean, .sampleEnglish, .sampleCS, .sampleEspanol, .sampleFiltered],
-                hero: .samplePopulated,
-                heatmap: .dense
+                estimatedMinutes: 80
             ),
-            onRefresh: {}, onStartReview: {},
+            onRefresh: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
         .navigationTitle("Decks")
@@ -332,10 +399,9 @@ private extension HeroData {
         LibraryListContent(
             state: .loaded(
                 rows: [.sampleKorean, .sampleEnglish, .sampleCS, .sampleEspanol, .sampleFiltered],
-                hero: .samplePopulated,
-                heatmap: .dense
+                estimatedMinutes: 80
             ),
-            onRefresh: {}, onStartReview: {},
+            onRefresh: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
         .navigationTitle("Decks")
@@ -348,11 +414,9 @@ private extension HeroData {
         LibraryListContent(
             state: .loaded(
                 rows: [.sampleEspanol],
-                hero: HeroData(totalDue: 0, deckCount: 1,
-                               last14Days: Array(repeating: 0, count: 14)),
-                heatmap: .sparse
+                estimatedMinutes: 0
             ),
-            onRefresh: {}, onStartReview: {},
+            onRefresh: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
         .navigationTitle("Decks")
@@ -364,7 +428,7 @@ private extension HeroData {
     NavigationStack {
         LibraryListContent(
             state: .loading,
-            onRefresh: {}, onStartReview: {},
+            onRefresh: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
         .navigationTitle("Decks")
@@ -376,7 +440,7 @@ private extension HeroData {
     NavigationStack {
         LibraryListContent(
             state: .empty,
-            onRefresh: {}, onStartReview: {},
+            onRefresh: {},
             onTapDeck: { _ in }, onDeleteDeck: { _ in }, onRenameDeck: { _ in }, onCreateDeck: {}
         )
         .navigationTitle("Decks")

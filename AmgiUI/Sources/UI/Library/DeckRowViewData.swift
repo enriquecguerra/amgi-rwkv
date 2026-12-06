@@ -19,6 +19,7 @@ public struct DeckRowViewData: Identifiable, Equatable, Hashable, Sendable {
     public let reviewCount: Int
     public let isFiltered: Bool
     public let subdeckCount: Int
+    public let children: [DeckRowViewData]
 
     public init(
         id: Int64,
@@ -28,7 +29,8 @@ public struct DeckRowViewData: Identifiable, Equatable, Hashable, Sendable {
         learnCount: Int,
         reviewCount: Int,
         isFiltered: Bool,
-        subdeckCount: Int
+        subdeckCount: Int,
+        children: [DeckRowViewData] = []
     ) {
         self.id = id
         self.name = name
@@ -38,6 +40,7 @@ public struct DeckRowViewData: Identifiable, Equatable, Hashable, Sendable {
         self.reviewCount = reviewCount
         self.isFiltered = isFiltered
         self.subdeckCount = subdeckCount
+        self.children = children
     }
 
     public var totalCount: Int { newCount + learnCount + reviewCount }

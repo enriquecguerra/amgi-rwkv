@@ -23,6 +23,7 @@ struct DeckListRow: Identifiable, Equatable, Hashable {
     let counts: DeckCounts
     let isFiltered: Bool
     let subdeckCount: Int
+    let children: [DeckListRow]
 }
 
 extension DeckListRow {
@@ -35,7 +36,8 @@ extension DeckListRow {
             fullName: node.fullName,
             counts: node.counts,
             isFiltered: node.isFiltered,
-            subdeckCount: node.children.count
+            subdeckCount: node.children.count,
+            children: node.children.map(Self.init(node:))
         )
     }
 
@@ -52,7 +54,8 @@ extension DeckListRow {
             learnCount: counts.learnCount,
             reviewCount: counts.reviewCount,
             isFiltered: isFiltered,
-            subdeckCount: subdeckCount
+            subdeckCount: subdeckCount,
+            children: children.map(\.viewData)
         )
     }
 }

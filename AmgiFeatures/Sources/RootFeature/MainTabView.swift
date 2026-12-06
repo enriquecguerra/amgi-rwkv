@@ -24,6 +24,7 @@ struct MainTabView: View {
     @Binding var requestedReviewDeckId: DeckID?
     let onReviewEnded: () -> Void
     let onStudyRefresh: () -> Void
+    let onManualRefresh: () -> Void
 
     @Environment(\.startSync) private var startSync
     @Environment(\.blocksStudyRefresh) private var blocksStudyRefresh
@@ -220,7 +221,12 @@ struct MainTabView: View {
             content()
                 .modifier(CollectionToolbar(
                     onSwitchProfile: { await switchProfile(to: $0) },
-                    onSync: { startSync() }
+                    onSync: { startSync() },
+                    onRefresh: {
+                        guard !blocksStudyRefresh else { return }
+                        onManualRefresh()
+                    },
+                    refreshDisabled: blocksStudyRefresh
                 ))
         }
     }

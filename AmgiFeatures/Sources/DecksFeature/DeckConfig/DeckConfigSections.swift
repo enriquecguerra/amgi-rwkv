@@ -403,6 +403,7 @@ struct RwkvSection: View {
     @Binding var minElapsedSecs: Int32
     @Binding var enforceGradeOrder: Bool
     let canRebuildState: Bool
+    let hasUnsavedChanges: Bool
     let isRebuildingState: Bool
     let isRecomputingCalibration: Bool
     let calibrationProgress: RwkvCalibrationProgress?
@@ -452,7 +453,7 @@ struct RwkvSection: View {
                         Text("Rebuild RWKV State")
                     }
                 }
-                .disabled(isBusy)
+                .disabled(isBusy || hasUnsavedChanges)
                 Button(action: onRecomputeCalibration) {
                     if isRecomputingCalibration {
                         HStack { ProgressView().controlSize(.small); Text("Calculating Calibration Graph Data...") }
@@ -460,7 +461,7 @@ struct RwkvSection: View {
                         Text("Calculate Calibration Graph Data")
                     }
                 }
-                .disabled(isBusy)
+                .disabled(isBusy || hasUnsavedChanges)
                 if isBusy, let calibrationProgress {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(calibrationProgress.label)
@@ -481,7 +482,11 @@ struct RwkvSection: View {
             } header: {
                 Text("RWKV maintenance")
             } footer: {
-                Text("Rebuilding replays your whole review history, ignoring the saved state, and rebuilds the historical RWKV and FSRS predictions the calibration graph uses; calculating the calibration graph data recomputes the RWKV ones only. Both save these options first and can take a while on large collections.")
+                if hasUnsavedChanges {
+                    Text("Save your deck options and reopen this screen before running maintenance.")
+                } else {
+                    Text("Rebuild RWKV State replays your review history and rebuilds historical RWKV and FSRS predictions. Calculate Calibration Graph Data updates the RWKV predictions used by the graph.")
+                }
             }
         }
     }
@@ -828,8 +833,11 @@ private struct DeckOptionNumberField: View {
     }
 
     var body: some View {
-        LabeledContent {
-            HStack {
+        HStack(alignment: .firstTextBaseline, spacing: AmgiSpacing.sm) {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: AmgiSpacing.xs) {
                 TextField("", text: input)
                     #if os(iOS)
                     .keyboardType(.numberPad)
@@ -837,15 +845,15 @@ private struct DeckOptionNumberField: View {
                     .multilineTextAlignment(.trailing)
                     .amgiFont(.body, .monospaced)
                     .accessibilityLabel(Text(title))
+                    .frame(width: 64)
                     .focused($focused)
                 if let unit {
-                    Text(unit).foregroundStyle(palette.textSecondary)
+                    Text(unit == "answers" && value == 1 ? "answer" : unit)
+                        .foregroundStyle(palette.textSecondary)
                 }
             }
-        } label: {
-            Text(title)
-                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.vertical, AmgiSpacing.xxs)
         .onChange(of: focused) { _, focused in
             if !focused { isBlank = false }
         }

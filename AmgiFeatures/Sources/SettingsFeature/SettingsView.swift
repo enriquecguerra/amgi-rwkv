@@ -10,6 +10,7 @@ import Theme
 package import AppCore
 import AppShared
 import BrowseFeature
+import StatsCharts
 import TemplatesFeature
 
 /// Settings, following the `amgi-settings.jsx` screen in the Amgi design
@@ -37,6 +38,7 @@ package struct SettingsView: View {
                 appearanceSection
                 accountSection
                 studySection
+                dashboardSection
                 maintenanceSection
                 aboutSection
             }
@@ -44,6 +46,21 @@ package struct SettingsView: View {
         }
         .amgiPageBackground()
         .navigationTitle("Settings")
+    }
+
+    private var dashboardSection: some View {
+        Group {
+            SettingsSectionHeader(title: "Dashboards")
+            SettingsGroup {
+                SettingsRowLink(title: "Today", systemImage: "graduationcap", tone: .accent) {
+                    DashboardPreferencesView(forStatistics: false)
+                }
+                SettingsSeparator()
+                SettingsRowLink(title: "Statistics", systemImage: "chart.bar", tone: .info) {
+                    DashboardPreferencesView(forStatistics: true)
+                }
+            }
+        }
     }
 
     // MARK: - Sections
@@ -201,6 +218,42 @@ package struct SettingsView: View {
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+    }
+}
+
+private struct DashboardPreferencesView: View {
+    let forStatistics: Bool
+
+    @AppStorage(StudyPresentationPreferences.todayLayoutKey)
+    private var todayLayout = StudyPresentationPreferences.TodayLayout.ring
+    @AppStorage(StudyPresentationPreferences.todayCountKey)
+    private var todayCount = StudyPresentationPreferences.TodayCount.filtered
+    @AppStorage(StudyPresentationPreferences.statsDefaultPeriodKey)
+    private var defaultPeriod = StudyPresentationPreferences.resumeLastPeriod
+
+    var body: some View {
+        Form {
+            if forStatistics {
+                Picker("Default period", selection: $defaultPeriod) {
+                    Text("Resume Last Used").tag(StudyPresentationPreferences.resumeLastPeriod)
+                    ForEach(StatsPeriod.allCases, id: \.rawValue) { period in
+                        Text(period.rawValue).tag(period.rawValue)
+                    }
+                }
+            } else {
+                Picker("Due summary", selection: $todayLayout) {
+                    Text("Ring").tag(StudyPresentationPreferences.TodayLayout.ring)
+                    Text("Card").tag(StudyPresentationPreferences.TodayLayout.card)
+                }
+                Picker("Due count", selection: $todayCount) {
+                    Text("Filtered").tag(StudyPresentationPreferences.TodayCount.filtered)
+                    Text("Unfiltered").tag(StudyPresentationPreferences.TodayCount.unfiltered)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .amgiPageBackground()
+        .navigationTitle(forStatistics ? "Statistics" : "Today")
     }
 }
 

@@ -37,6 +37,22 @@ public enum AppearancePreferences {
     }
 }
 
+public enum StudyPresentationPreferences {
+    public static let todayLayoutKey = "today_summary_layout"
+    public static let todayCountKey = "today_summary_count"
+    public static let statsDefaultPeriodKey = "stats_default_period"
+    public static let statsLastPeriodKey = "stats_last_period"
+    public static let resumeLastPeriod = "resume"
+
+    public enum TodayLayout: String {
+        case ring, card
+    }
+
+    public enum TodayCount: String {
+        case filtered, unfiltered
+    }
+}
+
 public enum CodeEditorPreferences {
     public enum Keys {
         public static let fontSize = "codeEditor_fontSize"

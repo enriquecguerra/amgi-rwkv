@@ -128,8 +128,15 @@ public struct CardActionSections: View {
                     suspendCardButton
                     buryCardButton
                 }
-                Button { act { await model.resetToNew(cardId) } } label: {
-                    Label("Forget Card", systemImage: "arrow.counterclockwise")
+                Button(role: .destructive) {
+                    let request = {
+                        model.cardAwaitingReset = cardId
+                        model.showResetScheduling = true
+                    }
+                    if let onSetDueDate { onSetDueDate(request) }
+                    else { request() }
+                } label: {
+                    Label("Reset Card Scheduling", systemImage: "arrow.counterclockwise")
                 }
                 Button {
                     let request = { model.showSetDueDate = true }
@@ -247,6 +254,22 @@ private struct CardActionPresentations: ViewModifier {
                 Button("Cancel", role: .cancel) { }
             } message: {
                 Text("This deletes the note and all its cards. The action cannot be undone.")
+            }
+            .confirmationDialog(
+                "Reset this card’s scheduling?",
+                isPresented: $model.showResetScheduling,
+                titleVisibility: .visible,
+                presenting: model.cardAwaitingReset
+            ) { target in
+                Button("Reset Scheduling", role: .destructive) {
+                    model.cardAwaitingReset = nil
+                    Task {
+                        if let advance = await model.resetToNew(target) { onAction(advance) }
+                    }
+                }
+                Button("Cancel", role: .cancel) { model.cardAwaitingReset = nil }
+            } message: { _ in
+                Text("The selected card returns to the new-card queue.")
             }
             .alert("Set Due Date", isPresented: $model.showSetDueDate) {
                 TextField("Days", text: $model.dueDateSpec)

@@ -21,9 +21,9 @@ struct ProfilePickerMenu: View {
                 }
             }
         } label: {
-            Text(store.current.toolbarName)
-                .lineLimit(1)
-                .frame(minHeight: 44)
+            Image(systemName: "person.crop.circle")
+                .font(.title3)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Profile: \(store.current.displayName)")

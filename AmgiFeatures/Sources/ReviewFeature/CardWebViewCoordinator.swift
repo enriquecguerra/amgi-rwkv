@@ -8,6 +8,7 @@
 import OSLog
 import AppCore
 import Foundation
+import Observation
 import WebKit
 import SwiftUI
 import AVFoundation
@@ -17,6 +18,44 @@ import AmgiCardWeb
 
 private final class TTSUtterance: AVSpeechUtterance {
     var token = 0
+}
+
+@Observable
+@MainActor
+final class ReviewCardAppearance {
+    struct Options: Equatable {
+        let oled: Bool
+        let compact: Bool
+        let compactLabel: String
+    }
+
+    private(set) var options: Options?
+    @ObservationIgnored private weak var webView: WKWebView?
+    @ObservationIgnored private var token = ""
+
+    func refresh(in webView: WKWebView, token: String) {
+        self.webView = webView
+        self.token = token
+        evaluate("")
+    }
+
+    func toggleOLED() { evaluate("oled") }
+    func toggleCompact() { evaluate("compact") }
+
+    private func evaluate(_ action: String) {
+        guard let webView, !token.isEmpty else { return }
+        let token = self.token
+        webView.evaluateJavaScript("amgiReviewAppearance('\(token)', '\(action)')") { [weak self, weak webView] value, _ in
+            guard let self, self.webView === webView, self.token == token else { return }
+            guard let values = value as? [String: Any],
+                  let oled = values["oled"] as? Bool, let compact = values["compact"] as? Bool,
+                  let label = values["compactLabel"] as? String else {
+                options = nil
+                return
+            }
+            options = Options(oled: oled, compact: compact, compactLabel: label)
+        }
+    }
 }
 
 // MARK: - CardWebViewCoordinator
@@ -40,7 +79,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     var lastReplayRequestID: Int = 0
     var lastStopAudioRequestID: Int = 0
     var isPageLoaded = false
-    var landscapeReview = false
+    var landscapeGutters: CardWebViewLandscapeGutters?
     var pendingUpdateScript: String?
     var reviewTapToken = ""
     var onReviewTap: ((CGFloat) -> Void)?
@@ -54,6 +93,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     private let onAudioStateChange: ((Bool) -> Void)?
     private let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
     private let onShowAnswerRequested: (() -> Void)?
+    private let appearance: ReviewCardAppearance?
 
     // MARK: Private state
 
@@ -68,11 +108,13 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     init(
         onAudioStateChange: ((Bool) -> Void)? = nil,
         onCardBackgroundColorChange: ((Color, Bool) -> Void)? = nil,
-        onShowAnswerRequested: (() -> Void)? = nil
+        onShowAnswerRequested: (() -> Void)? = nil,
+        appearance: ReviewCardAppearance? = nil
     ) {
         self.onAudioStateChange = onAudioStateChange
         self.onCardBackgroundColorChange = onCardBackgroundColorChange
         self.onShowAnswerRequested = onShowAnswerRequested
+        self.appearance = appearance
         super.init()
         speechSynthesizer.delegate = self
     }
@@ -122,6 +164,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
                 if let token = body["renderedCardToken"] as? String,
                    !token.isEmpty, token == reviewTapToken, token != lastReadyToken {
                     lastReadyToken = token
+                    if let currentWebView { appearance?.refresh(in: currentWebView, token: token) }
                     onCardReady?()
                 }
             }
@@ -252,7 +295,8 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     }
 
     func applyReviewLayout(to webView: WKWebView) {
-        webView.evaluateJavaScript("document.documentElement.classList.toggle('amgi-landscape-review', \(landscapeReview));")
+        let layout = landscapeGutters.map { "\($0.left), \($0.right)" } ?? "null, null"
+        webView.evaluateJavaScript("amgiSetReviewGutters(\(layout));")
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

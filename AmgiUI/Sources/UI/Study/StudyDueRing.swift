@@ -10,6 +10,7 @@ import Theme
 
 public struct StudyDueRing: View {
     public let summary: StudySummaryData
+    private let isUnfiltered: Bool
 
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var colorScheme
@@ -19,8 +20,9 @@ public struct StudyDueRing: View {
     private let lineWidth: CGFloat = 18
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 44
 
-    public init(summary: StudySummaryData) {
+    public init(summary: StudySummaryData, isUnfiltered: Bool = false) {
         self.summary = summary
+        self.isUnfiltered = isUnfiltered
     }
 
     public var body: some View {
@@ -31,7 +33,9 @@ public struct StudyDueRing: View {
         }
         .frame(width: ringSize, height: ringSize)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(summary.totalDue) cards due now")
+        .accessibilityLabel(isUnfiltered
+            ? "\(summary.totalDue) cards before queue filtering"
+            : "\(summary.totalDue) cards due now")
         .accessibilityValue(summary.reviewedToday.map { "\($0) reviews completed today" } ?? "")
     }
 
@@ -67,7 +71,7 @@ public struct StudyDueRing: View {
 
     private var centerContent: some View {
         VStack(spacing: 2) {
-            Text("DUE NOW")
+            Text(isUnfiltered ? "DUE BEFORE FILTERING" : "DUE NOW")
                 .amgiFont(.micro)
                 .foregroundStyle(palette.textSecondary)
 

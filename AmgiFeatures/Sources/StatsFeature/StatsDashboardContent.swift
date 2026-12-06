@@ -22,7 +22,7 @@ struct StatsDashboardContent: View {
     let state: State
     let period: StatsPeriod
     let selectedDeck: DeckInfo?
-    let topLevelDecks: [DeckInfo]
+    let decks: [DeckInfo]
     let onSelectDeck: (DeckInfo?) -> Void
     let onSelectPeriod: (StatsPeriod) -> Void
     let onRetry: () -> Void
@@ -84,7 +84,7 @@ struct StatsDashboardContent: View {
                 else { Text("Whole Collection") }
             }
             Divider()
-            ForEach(topLevelDecks) { deck in
+            ForEach(decks) { deck in
                 Button { onSelectDeck(deck) } label: {
                     if selectedDeck?.id == deck.id { Label(deck.name, systemImage: "checkmark") }
                     else { Text(deck.name) }
@@ -170,7 +170,7 @@ struct StatsDashboardContent: View {
 #Preview("Loaded") {
     StatsDashboardContent(
         state: .loaded(.sample), period: .month, selectedDeck: nil,
-        topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
+        decks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
         streak: StreakSummary(days: 36, comparison: 4), isRefreshing: false
     )
 }
@@ -178,7 +178,7 @@ struct StatsDashboardContent: View {
 #Preview("Refreshing") {
     StatsDashboardContent(
         state: .loaded(.sample), period: .year, selectedDeck: nil,
-        topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
+        decks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
         streak: StreakSummary(days: 3, comparison: -7), isRefreshing: true
     )
 }
@@ -186,7 +186,7 @@ struct StatsDashboardContent: View {
 #Preview("Loading") {
     StatsDashboardContent(
         state: .loading, period: .month, selectedDeck: nil,
-        topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
+        decks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
         streak: nil, isRefreshing: false
     )
 }
@@ -194,7 +194,7 @@ struct StatsDashboardContent: View {
 #Preview("Failed") {
     StatsDashboardContent(
         state: .failed("The collection is locked."), period: .month,
-        selectedDeck: nil, topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
+        selectedDeck: nil, decks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
         streak: nil, isRefreshing: false
     )
 }

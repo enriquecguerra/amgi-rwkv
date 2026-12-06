@@ -190,10 +190,7 @@ extension DeckConfigModel {
     /// prediction caches and rebuilds FSRS's, rebuilds the state, then
     /// recomputes the calibration data. Saves the options first.
     func rebuildRwkvState() async {
-        if hasUnsavedChanges {
-            guard !isFallbackContext, await saveConfig() else { return }
-            await loadConfig()
-        }
+        guard !hasUnsavedChanges else { return }
         isRebuildingRwkvState = true
         let polling = pollRwkvCalibrationProgress()
         defer {

@@ -6,6 +6,7 @@
 //
 
 package import SwiftUI
+import AppCore
 import AppShared
 import UI
 package import AnkiKit
@@ -21,18 +22,30 @@ package struct StudyLandingView: View {
 
     @Dependency(\.collectionStore) private var store
     @State private var model = StudyLandingModel()
+    @AppStorage(StudyPresentationPreferences.todayLayoutKey)
+    private var todayLayout = StudyPresentationPreferences.TodayLayout.ring
+    @AppStorage(StudyPresentationPreferences.todayCountKey)
+    private var todayCount = StudyPresentationPreferences.TodayCount.filtered
 
     package var body: some View {
         StudyLandingContent(
             state: model.contentState,
+            showsDueCard: todayLayout == .card,
+            unfilteredSummary: todayCount == .unfiltered ? model.unfilteredSummary : nil,
+            showsLogo: true,
             onBeginSession: beginSession,
             onSelectDeck: { id in onSelectDeck(DeckID(id)) },
-            onRefresh: { await model.load() }
+            onRefresh: {
+                store.invalidateAll()
+                await model.load(includeUnfiltered: todayCount == .unfiltered)
+            }
         )
         .navigationTitle("Today")
         // Keyed on the store's generation: any Invalidation re-runs the
         // load; `.task` cancels itself on disappear.
-        .task(id: store.generation) { await model.load() }
+        .task(id: "\(store.generation)/\(todayCount.rawValue)") {
+            await model.load(includeUnfiltered: todayCount == .unfiltered)
+        }
     }
 
     private func beginSession() {

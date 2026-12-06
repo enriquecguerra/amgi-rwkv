@@ -26,7 +26,7 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
-**Build 37 · 0.1**
+**v0.2 Build 1**
 
 ## Purpose of this fork
 
@@ -105,11 +105,17 @@ Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xc
 
 - Keep the JSchoreels Anki backend pinned to Build 118.
 - Tidy the About page and add credit links for DreamAfar’s Amgi fork, the [original Anki engine](https://github.com/ankitects/anki), and the [FSRS scheduling models](https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler).
-- Fix edge clipping across the Decks screen, including the top and bottom edges of Due Today and Activity. Check every card at rest and while scrolling.
 - Fix the Statistics page and make it more useful for evaluating RWKV scheduling, with an emphasis on RWKV-Instant review queue prioritization.
 - Verify Today’s Due Now count with RWKV-Instant. Compare each top-level deck’s new, learning, and review counts with its live reviewer queue, including nested decks, daily limits, and the due-date fallback when model scores are unavailable.
-- Use reviewer-queue counts for Today’s Due Now total and progress ring. Keep deck-tree totals on Decks.
-- Refresh study counts every 10 minutes on Today and Decks. During review, refresh the RWKV-Instant queue after the next grade.
+- Keep the 10-minute study-count refresh on Today and Decks, and apply the timed reviewer queue refresh after the next grade.
+
+### v0.2 Build 1
+
+- **Reviewer:** Use a top-left tap area in portrait and landscape to open the reviewer controls. The trigger and controls consume their own taps. Leave tap-to-grade active elsewhere. Add the landscape edge swipes for Back and Review Settings. Let supported note templates expose their OLED and compact controls through the top-left menu while retaining their existing state and behavior in other clients.
+- **Decks:** Use a collapsible deck tree. The chevron expands or collapses children, and the row opens the deck detail and its menu. Remove Due Today and Activity from Decks and keep the heatmap in Statistics. Add a compact workload summary below the tree, with due-card categories and estimated study time, inspired by [More Decks Stats and Time Left](https://github.com/cjdduarte/MDS_Time_Left). Check the new layout at rest and while scrolling.
+- **Today:** Add the Amgi logo below Up Next. Offer independent settings for the ring or Due Today card and for filtered or unfiltered counts. Default to the ring and the filtered study queue. Label the selected count clearly and keep Begin session tied to the actual study queue.
+- **Toolbar:** Show three controls in order. **Sync** synchronizes the collection, **Refresh** recalculates the study queue, and the **Profile** icon opens the profile picker.
+- **Statistics settings:** Let the user choose a fixed default period or Resume Last Used. Default to Resume Last Used and verify that it survives restarting the app.
 
 ## Contributing
 

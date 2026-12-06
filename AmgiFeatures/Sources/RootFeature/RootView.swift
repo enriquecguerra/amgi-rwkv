@@ -129,7 +129,12 @@ public struct RootView: View {
                 store.invalidateAll()
                 refreshID = UUID()
             },
-            onStudyRefresh: { store.invalidateAll() }
+            onStudyRefresh: { store.invalidateAll() },
+            onManualRefresh: {
+                store.invalidateAll()
+                refreshID = UUID()
+                refreshRwkvCounts()
+            }
         )
         .alert(
             "Couldn't switch profile",

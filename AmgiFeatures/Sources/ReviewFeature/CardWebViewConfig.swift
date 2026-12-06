@@ -19,6 +19,11 @@ package enum CardWebViewContentAlignment: String, Sendable {
     case center
 }
 
+struct CardWebViewLandscapeGutters: Equatable {
+    let left: CGFloat
+    let right: CGFloat
+}
+
 extension CardWebView {
     // Card templates run in the page world and cannot call the grading bridge.
     static let reviewTapWorld = WKContentWorld.world(name: "AmgiReviewTap")

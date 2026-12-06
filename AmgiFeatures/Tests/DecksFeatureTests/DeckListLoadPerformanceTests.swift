@@ -113,15 +113,22 @@ final class DeckListLoadPerformanceTests: XCTestCase {
     func testFixtureActuallyLoads() async {
         let model = Self.makeModel()
         await model.load()
-        guard case .loaded(let rows, let hero, let heatmap) = model.state else {
+        guard case .loaded(let rows, let estimate) = model.state else {
             return XCTFail("expected .loaded, got \(model.state)")
         }
         XCTAssertEqual(rows.count, 7, "top-level rows")
-        XCTAssertEqual(hero.deckCount, 7)
-        XCTAssertEqual(hero.streak, 365)
-        XCTAssertEqual(hero.last14Days, Array(repeating: 80, count: 14))
-        XCTAssertEqual(heatmap?.counts.count, 365)
-        XCTAssertEqual(heatmap?.counts[0], 80)
+        XCTAssertTrue(rows.contains { !$0.children.isEmpty })
+        XCTAssertEqual(estimate, 1)
+    }
+
+    @MainActor
+    func testWorkloadEstimateUsesObservedPace() {
+        let recent = ReviewCountsAndTimes(
+            count: [0: .init(young: 10, mature: 10)],
+            time: [0: .init(young: 60_000, mature: 60_000)]
+        )
+        XCTAssertEqual(DeckListModel.estimateMinutes(due: 100, recent: recent), 10)
+        XCTAssertNil(DeckListModel.estimateMinutes(due: 100, recent: .init()))
     }
 }
 

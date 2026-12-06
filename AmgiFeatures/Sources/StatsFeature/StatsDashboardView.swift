@@ -6,6 +6,7 @@
 //
 
 package import SwiftUI
+import AppCore
 import Theme
 import UI
 import StatsCharts
@@ -19,7 +20,10 @@ package struct StatsDashboardView: View {
 
     @State private var model = StatsDashboardModel()
     @State private var memorised = MemorisedModel()
-    @State private var period: StatsPeriod = .month
+    @AppStorage(StudyPresentationPreferences.statsDefaultPeriodKey)
+    private var defaultPeriod = StudyPresentationPreferences.resumeLastPeriod
+    @AppStorage(StudyPresentationPreferences.statsLastPeriodKey) private var lastPeriod = StatsPeriod.month.rawValue
+    @State private var selectedPeriod: StatsPeriod?
     @State private var selectedDeck: DeckInfo?
 
     package init(refreshID: UUID? = nil) {
@@ -31,9 +35,12 @@ package struct StatsDashboardView: View {
             state: model.state,
             period: period,
             selectedDeck: selectedDeck,
-            topLevelDecks: model.topLevelDecks,
+            decks: model.decks,
             onSelectDeck: { selectedDeck = $0 },
-            onSelectPeriod: { period = $0 },
+            onSelectPeriod: {
+                selectedPeriod = $0
+                lastPeriod = $0.rawValue
+            },
             onRetry: { Task { await reloadStats() } },
             streak: model.streak,
             isRefreshing: model.isRefreshing,
@@ -45,6 +52,7 @@ package struct StatsDashboardView: View {
         .scrollContentBackground(.hidden)
         .amgiPageBackground()
         .navigationTitle("Statistics")
+        .onChange(of: defaultPeriod) { _, _ in selectedPeriod = nil }
         .task(id: refreshID) { await model.loadDecks() }
         .task(id: query) { await reloadStats() }
         .task(id: streakQuery) { await model.loadStreak(search: search) }
@@ -67,6 +75,11 @@ private struct StreakQuery: Equatable {
 }
 
 private extension StatsDashboardView {
+    var period: StatsPeriod {
+        selectedPeriod ?? StatsPeriod(rawValue: defaultPeriod)
+            ?? StatsPeriod(rawValue: lastPeriod) ?? .month
+    }
+
     var query: StatsQuery {
         StatsQuery(
             refreshID: refreshID,

@@ -20,10 +20,7 @@ extension DeckConfigModel {
     /// Rewrites RWKV's historical predictions for the calibration graph,
     /// keeping the resident state. Saves the options first.
     func recomputeRwkvCalibration() async {
-        if hasUnsavedChanges {
-            guard !isFallbackContext, await saveConfig() else { return }
-            await loadConfig()
-        }
+        guard !hasUnsavedChanges else { return }
         isRecomputingRwkvCalibration = true
         let polling = pollRwkvCalibrationProgress()
         defer {

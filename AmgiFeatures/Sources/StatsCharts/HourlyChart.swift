@@ -87,26 +87,19 @@ public struct HourlyChart: View {
                             }
                         }
                     }
-                    .chartXScale(domain: 0...23)
+                    .chartXScale(domain: 0...23, range: .plotDimension(startPadding: 5, endPadding: 7))
                     .dynamicTypeSize(...DynamicTypeSize.accessibility3)
                     .frame(height: cappedReviewHeight)
 
-                    Chart(entries) { entry in
-                        LineMark(
+                    Chart(entries.filter { $0.total > 0 }) { entry in
+                        PointMark(
                             x: .value("Hour", entry.hour),
                             y: .value("Correct %", entry.correctPct)
                         )
                         .foregroundStyle(palette.positive)
-                        .interpolationMethod(.catmullRom)
                         .accessibilityLabel(formatHour(entry.hour))
                         .accessibilityValue("\(ChartSpeech.percent(entry.correctPct)) correct")
 
-                        AreaMark(
-                            x: .value("Hour", entry.hour),
-                            y: .value("Correct %", entry.correctPct)
-                        )
-                        .foregroundStyle(palette.positive.opacity(0.1))
-                        .interpolationMethod(.catmullRom)
                     }
                     .chartXAxis {
                         AxisMarks(values: hourTicks) { value in

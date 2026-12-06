@@ -5,16 +5,21 @@ import Theme
 package struct CollectionToolbar: ViewModifier {
     private let onSwitchProfile: (AmgiAccount) async -> Void
     private let onSync: () -> Void
+    private let onRefresh: () -> Void
+    private let refreshDisabled: Bool
     @Environment(\.palette) private var palette
-    @Environment(\.layoutDirection) private var layoutDirection
     @ScaledMetric(relativeTo: .body) private var syncGlyphSize: CGFloat = 24
 
     package init(
         onSwitchProfile: @escaping (AmgiAccount) async -> Void,
-        onSync: @escaping () -> Void
+        onSync: @escaping () -> Void,
+        onRefresh: @escaping () -> Void,
+        refreshDisabled: Bool
     ) {
         self.onSwitchProfile = onSwitchProfile
         self.onSync = onSync
+        self.onRefresh = onRefresh
+        self.refreshDisabled = refreshDisabled
     }
 
     package func body(content: Content) -> some View {
@@ -33,14 +38,14 @@ package struct CollectionToolbar: ViewModifier {
                     .accessibilityLabel("Sync")
                     .keyboardShortcut("r", modifiers: .command)
 
-                    Circle()
-                        .fill(palette.textSecondary)
-                        .frame(width: syncGlyphSize / 8, height: syncGlyphSize / 8)
-                        #if os(iOS)
-                        // The toolbar Menu adds a leading inset to its visible label.
-                        .offset(x: layoutDirection == .leftToRight ? 6 : -6)
-                        #endif
-                        .accessibilityHidden(true)
+                    Button(action: onRefresh) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: syncGlyphSize))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Refresh study queue")
+                    .disabled(refreshDisabled)
 
                     ProfilePickerMenu(onSwitch: onSwitchProfile)
                 }

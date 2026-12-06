@@ -47,9 +47,6 @@ package struct DeckListView: View {
                 store.invalidateAll()
                 _ = try? await store.tree()
             },
-            onStartReview: {
-                if let deck = model.firstReviewableDeck() { onStartReview(deck.id) }
-            },
             onTapDeck: { row in pendingDeck = row.asDeckInfo },
             onDeleteDeck: { rawID in await model.delete(DeckID(rawID)) },
             onRenameDeck: { row in renameTarget = row },

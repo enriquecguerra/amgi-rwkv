@@ -30,6 +30,16 @@ __AMGI_BASE_TAG__
         background-attachment: fixed;
     }
     html.amgi-landscape-review body { margin-inline: 0 !important; }
+    html.amgi-landscape-review #qa {
+        width: calc(100% - var(--amgi-review-gutter-left) - var(--amgi-review-gutter-right));
+        margin-left: var(--amgi-review-gutter-left);
+        margin-right: var(--amgi-review-gutter-right);
+    }
+    html.amgi-native-card-appearance #qa .note-oled-toggle,
+    html.amgi-native-card-appearance #qa .note-appearance-options,
+    html.amgi-native-card-appearance #qa .note-appearance-dismiss {
+        display: none !important;
+    }
     body.amgi-centered { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 40px); }
     body.amgi-centered.amgi-anchored { display: flow-root; }
     body.amgi-centered.amgi-anchored #qa { margin-block-start: var(--amgi-card-anchor, 0px); }
@@ -167,6 +177,38 @@ function amgiApplyCardState(state) {
     document.body.style.setProperty('padding-bottom', (s.bodyPaddingBottom || 16) + 'px', 'important');
     document.body.classList.toggle('amgi-centered', !s.alignTop);
     if (qa) qa.style.setProperty('--amgi-card-padding-bottom', (s.cardPaddingBottom || 0) + 'px');
+}
+
+function amgiSetReviewGutters(left, right) {
+    var root = document.documentElement;
+    var landscape = left !== null && right !== null;
+    root.classList.toggle('amgi-landscape-review', landscape);
+    if (landscape) {
+        root.style.setProperty('--amgi-review-gutter-left', left + 'px');
+        root.style.setProperty('--amgi-review-gutter-right', right + 'px');
+    } else {
+        root.style.removeProperty('--amgi-review-gutter-left');
+        root.style.removeProperty('--amgi-review-gutter-right');
+    }
+}
+
+function amgiReviewAppearance(token, action) {
+    var qa = document.getElementById('qa');
+    if (!qa || qa.dataset.amgiReviewTap !== token) return null;
+    var controls = qa.querySelector('#note-appearance-options');
+    var oled = controls && controls.querySelector('button.note-appearance-oled');
+    var compact = controls && controls.querySelector('button.note-appearance-inline');
+    var supported = Boolean(oled && compact &&
+        oled.hasAttribute('aria-pressed') && compact.hasAttribute('aria-pressed'));
+    document.documentElement.classList.toggle('amgi-native-card-appearance', supported);
+    if (!supported) return null;
+    if (action === 'oled') oled.click();
+    if (action === 'compact') compact.click();
+    return {
+        oled: oled.getAttribute('aria-pressed') === 'true',
+        compact: compact.getAttribute('aria-pressed') === 'true',
+        compactLabel: compact.getAttribute('aria-label') || 'Compact field'
+    };
 }
 
 function amgiSetCardCSS(cssText) {

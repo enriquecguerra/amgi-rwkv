@@ -23,6 +23,9 @@ public struct StudyLandingContent: View {
     }
 
     let state: State
+    let showsDueCard: Bool
+    let unfilteredSummary: StudySummaryData?
+    let showsLogo: Bool
     let onBeginSession: () -> Void
     let onSelectDeck: (Int64) -> Void
     let onRefresh: () async -> Void
@@ -36,11 +39,17 @@ public struct StudyLandingContent: View {
 
     public init(
         state: State,
+        showsDueCard: Bool = false,
+        unfilteredSummary: StudySummaryData? = nil,
+        showsLogo: Bool = false,
         onBeginSession: @escaping () -> Void,
         onSelectDeck: @escaping (Int64) -> Void,
         onRefresh: @escaping () async -> Void
     ) {
         self.state = state
+        self.showsDueCard = showsDueCard
+        self.unfilteredSummary = unfilteredSummary
+        self.showsLogo = showsLogo
         self.onBeginSession = onBeginSession
         self.onSelectDeck = onSelectDeck
         self.onRefresh = onRefresh
@@ -90,12 +99,21 @@ public struct StudyLandingContent: View {
     ) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ringHero(summary: summary)
+                dueSummary(summary)
                     .padding(.top, AmgiSpacing.sm)
                 beginButton(totalDue: summary.totalDue)
                     .padding(.top, sessionButtonSpacing)
                 upNextSection(decks: decks)
                     .padding(.top, sessionButtonSpacing)
+                if showsLogo {
+                    Image("AmgiTodayMark", bundle: .main)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 112, maxHeight: 80)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, sessionButtonSpacing)
+                        .accessibilityHidden(true)
+                }
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
@@ -106,9 +124,30 @@ public struct StudyLandingContent: View {
 
     // MARK: - Ring (scrolls with page)
 
-    private func ringHero(summary: StudySummaryData) -> some View {
-        StudyDueRing(summary: summary)
-            .frame(maxWidth: .infinity)
+    @ViewBuilder
+    private func dueSummary(_ queue: StudySummaryData) -> some View {
+        let summary = unfilteredSummary ?? queue
+        let isPool = unfilteredSummary != nil
+        if showsDueCard {
+            AmgiCard(background: .surface) {
+                VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+                    Text(isPool ? "Due today · Before queue filtering" : "Due today")
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                    Text(summary.totalDue.formatted())
+                        .amgiFont(.sectionHeading)
+                        .monospacedDigit()
+                        .foregroundStyle(palette.textPrimary)
+                    Text("cards across \(summary.deckCount) deck\(summary.deckCount == 1 ? "" : "s")")
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            StudyDueRing(summary: summary, isUnfiltered: isPool)
+                .frame(maxWidth: .infinity)
+        }
     }
 
     // MARK: - Begin button
@@ -122,17 +161,24 @@ public struct StudyLandingContent: View {
                     .amgiFont(.body)
                     .bold()
             }
-            .foregroundStyle(totalDue > 0 ? (themeID == .doomAnki && colorScheme == .dark ? .black : .white) : palette.textSecondary)
+            .foregroundStyle(totalDue > 0 ? .white : palette.textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(
-                totalDue > 0 ? palette.accent : palette.accentSoft,
+                totalDue > 0 ? studyButtonFill : palette.accentSoft,
                 in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
             )
         }
         .buttonStyle(.pressScale)
         .disabled(totalDue == 0)
         .animation(AmgiMotion.standard, value: totalDue)
+    }
+
+    private var studyButtonFill: Color {
+        if themeID == .doomAnki && colorScheme == .dark {
+            return palette.accent.mix(with: .black, by: 0.55, in: .perceptual)
+        }
+        return palette.accent
     }
 
     // MARK: - Up Next

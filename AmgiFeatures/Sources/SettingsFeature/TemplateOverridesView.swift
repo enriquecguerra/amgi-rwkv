@@ -41,7 +41,7 @@ struct TemplateOverridesView: View {
                 ContentUnavailableView(
                     "No Overrides",
                     systemImage: "rectangle.on.rectangle.slash",
-                    description: Text("Set one from the render-mode sheet while reviewing.")
+                    description: Text("While reviewing, open Card Actions, then Card Rendering.")
                 )
                 .listRowBackground(Color.clear)
             } else {

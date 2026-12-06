@@ -49,8 +49,9 @@ public struct FutureDueChart: View {
     private func avgPerDay(_ data: [(day: Int, count: Int)]) -> Double {
         let positiveDays = data.filter { $0.day >= 0 }
         guard !positiveDays.isEmpty else { return 0 }
-        let maxOffset = positiveDays.map(\.day).max() ?? 1
-        return Double(positiveDays.reduce(0) { $0 + $1.count }) / Double(max(maxOffset, 1))
+        let maxOffset = positiveDays.map(\.day).max() ?? 0
+        let calendarDays = period == .all ? maxOffset + 1 : period.days
+        return Double(positiveDays.reduce(0) { $0 + $1.count }) / Double(max(calendarDays, 1))
     }
 
     public var body: some View {
@@ -69,7 +70,8 @@ public struct FutureDueChart: View {
                     Chart(filteredData, id: \.day) { item in
                         BarMark(
                             x: .value("Day", item.day),
-                            y: .value("Cards", item.count)
+                            y: .value("Cards", item.count),
+                            width: .ratio(0.72)
                         )
                         .foregroundStyle(item.day < 0 ? palette.danger.gradient : palette.accent.gradient)
                         .accessibilityLabel(
@@ -79,6 +81,7 @@ public struct FutureDueChart: View {
                         )
                         .accessibilityValue(ChartSpeech.count(item.count, "card"))
                     }
+                    .chartXScale(range: .plotDimension(startPadding: 5, endPadding: 7))
                     .chartXAxis {
                         AxisMarks(values: .automatic(desiredCount: 5)) { _ in
                             AxisGridLine()
@@ -95,7 +98,7 @@ public struct FutureDueChart: View {
 
                 let items = [
                     (label: "Total", value: "\(totalDue(filteredData))"),
-                    (label: "Avg/day", value: String(format: "%.1f", avgPerDay(filteredData))),
+                    (label: "Avg / calendar day", value: String(format: "%.1f", avgPerDay(filteredData))),
                     (label: "Tomorrow", value: "\(dueTomorrow(filteredData))"),
                     (label: "Daily Load", value: "\(futureDue.dailyLoad)"),
                 ]

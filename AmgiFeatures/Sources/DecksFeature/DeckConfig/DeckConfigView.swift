@@ -139,6 +139,7 @@ struct DeckConfigView: View {
                 minElapsedSecs: $model.rwkvMinElapsedSecs,
                 enforceGradeOrder: $model.rwkvEnforceGradeOrder,
                 canRebuildState: model.canRebuildRwkvState,
+                hasUnsavedChanges: model.hasUnsavedChanges,
                 isRebuildingState: model.isRebuildingRwkvState,
                 isRecomputingCalibration: model.isRecomputingRwkvCalibration,
                 calibrationProgress: model.rwkvCalibrationProgress,

@@ -40,6 +40,7 @@ struct ReviewCardArea: View {
     let bottomBackground: Color
     let shortcutsEnabled: Bool
     let onCardReady: () -> Void
+    let appearance: ReviewCardAppearance
 
     @Environment(\.palette) private var palette
     @Environment(\.layoutDirection) private var layoutDirection
@@ -216,23 +217,33 @@ struct ReviewCardArea: View {
             let margin = 0.17 * screenWidth
             let leadingGutter = landscapeInsets == nil ? 0 : max(0, margin - leading)
             let trailingGutter = landscapeInsets == nil ? 0 : max(0, margin - trailing)
-            let left = layoutDirection == .leftToRight ? leading + leadingGutter : trailing + trailingGutter
-            let cardWidth = geometry.size.width - leadingGutter - trailingGutter
+            let leftToRight = layoutDirection == .leftToRight
+            let nativeLeadingGutter = isNativeMode ? leadingGutter : 0
+            let nativeTrailingGutter = isNativeMode ? trailingGutter : 0
+            let left = leftToRight ? leading + nativeLeadingGutter : trailing + nativeTrailingGutter
+            let cardWidth = geometry.size.width - nativeLeadingGutter - nativeTrailingGutter
+            // HTML controls need the full viewport. Inset their card content inside WebKit.
+            let webGutters = landscapeInsets.map { _ in
+                CardWebViewLandscapeGutters(
+                    left: leftToRight ? leadingGutter : trailingGutter,
+                    right: leftToRight ? trailingGutter : leadingGutter
+                )
+            }
 
-            cardSurfaceContent(isBack: isBack) { fraction in
+            cardSurfaceContent(isBack: isBack, landscapeGutters: webGutters) { fraction in
                 guard landscapeInsets != nil, screenWidth > 0 else { return fraction }
                 return (left + cardWidth * fraction) / screenWidth
             }
-            .padding(.leading, leadingGutter)
-            .padding(.trailing, trailingGutter)
+            .padding(.leading, nativeLeadingGutter)
+            .padding(.trailing, nativeTrailingGutter)
             .overlay(alignment: .leading) {
-                if leadingGutter > 0 {
-                    tapGutter(width: leadingGutter, isLeft: layoutDirection == .leftToRight, isBack: isBack)
+                if nativeLeadingGutter > 0 {
+                    tapGutter(width: nativeLeadingGutter, isLeft: leftToRight, isBack: isBack)
                 }
             }
             .overlay(alignment: .trailing) {
-                if trailingGutter > 0 {
-                    tapGutter(width: trailingGutter, isLeft: layoutDirection == .rightToLeft, isBack: isBack)
+                if nativeTrailingGutter > 0 {
+                    tapGutter(width: nativeTrailingGutter, isLeft: !leftToRight, isBack: isBack)
                 }
             }
         }
@@ -248,7 +259,11 @@ struct ReviewCardArea: View {
     }
 
     @ViewBuilder
-    private func cardSurfaceContent(isBack: Bool, tapFraction: @escaping (CGFloat) -> CGFloat) -> some View {
+    private func cardSurfaceContent(
+        isBack: Bool,
+        landscapeGutters: CardWebViewLandscapeGutters?,
+        tapFraction: @escaping (CGFloat) -> CGFloat
+    ) -> some View {
         let cardID = session.currentCardId
         switch session.resolvedMode {
         case .native(let front, let back):
@@ -279,7 +294,7 @@ struct ReviewCardArea: View {
                     stopAudioRequestID: session.stopAudioRequestID,
                     openLinksExternally: openLinksExternally,
                     contentAlignment: .top,
-                    landscapeReview: landscapeInsets != nil,
+                    landscapeGutters: landscapeGutters,
                     onAudioStateChange: { playing in session.updateAudioPlaying(playing) },
                     onCardBackgroundColorChange: { color, isDark in
                         session.updateCardChrome(color: color, isDark: isDark)
@@ -289,7 +304,8 @@ struct ReviewCardArea: View {
                     reviewCardID: cardID?.rawValue,
                     onReviewTap: { fraction in
                         handleCardTap(tapFraction(fraction), cardID: cardID, isBack: isBack)
-                    }
+                    },
+                    appearance: appearance
                 )
                 .padding(.horizontal, landscapeInsets == nil ? 8 : 0)
             }

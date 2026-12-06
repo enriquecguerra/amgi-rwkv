@@ -19,12 +19,13 @@ import Observation
 @MainActor
 final class StudyLandingModel {
     var contentState: StudyLandingContent.State = .loading
+    private(set) var unfilteredSummary: StudySummaryData?
     @ObservationIgnored @Dependency(\.collectionStore) private var store
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     private var loadRevision = 0
 
-    func load() async {
+    func load(includeUnfiltered: Bool = false) async {
         loadRevision += 1
         let revision = loadRevision
         let generation = store.generation
@@ -32,6 +33,7 @@ final class StudyLandingModel {
             let tree = try await deckClient.fetchStudyTree()
             guard !Task.isCancelled, revision == loadRevision, store.generation == generation else { return }
             guard !tree.isEmpty else {
+                unfilteredSummary = nil
                 contentState = .empty
                 return
             }
@@ -48,7 +50,9 @@ final class StudyLandingModel {
             let deckCount = dueTopLevelDecks.count
 
             let today = try? await statsClient.fetchGraphs("", 1).today
+            let pool = includeUnfiltered ? (try? await store.tree()) : nil
             guard !Task.isCancelled, revision == loadRevision, store.generation == generation else { return }
+            unfilteredSummary = pool.map { Self.poolSummary($0, reviewedToday: today?.answerCount) }
 
             let summary = StudySummaryData(
                 totalDue: counts.total,
@@ -63,8 +67,25 @@ final class StudyLandingModel {
         } catch {
             guard !Task.isCancelled, revision == loadRevision, store.generation == generation else { return }
             Log.decks.error("Error loading: \(error)")
+            unfilteredSummary = nil
             contentState = .failed
         }
+    }
+
+    private static func poolSummary(_ tree: [DeckTreeNode], reviewedToday: Int?) -> StudySummaryData {
+        let counts = tree.reduce(into: DeckCounts.zero) { total, deck in
+            total.newCount += deck.counts.newCount
+            total.learnCount += deck.counts.learnCount
+            total.reviewCount += deck.counts.reviewCount
+        }
+        return StudySummaryData(
+            totalDue: counts.total,
+            newCount: counts.newCount,
+            learnCount: counts.learnCount,
+            reviewCount: counts.reviewCount,
+            deckCount: tree.count { $0.counts.total > 0 },
+            reviewedToday: reviewedToday
+        )
     }
 
     private static func dueBranches(_ decks: [DeckTreeNode]) -> [StudyDeckRowData] {
