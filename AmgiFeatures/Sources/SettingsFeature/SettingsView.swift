@@ -38,6 +38,7 @@ package struct SettingsView: View {
                 appearanceSection
                 accountSection
                 studySection
+                templatesSection
                 dashboardSection
                 maintenanceSection
                 aboutSection
@@ -116,7 +117,14 @@ package struct SettingsView: View {
                 ) {
                     ReviewSettingsView()
                 }
-                SettingsSeparator()
+            }
+        }
+    }
+
+    private var templatesSection: some View {
+        Group {
+            SettingsSectionHeader(title: "Card Templates")
+            SettingsGroup {
                 SettingsRowLink(
                     title: "Manage Templates",
                     systemImage: "doc.text",

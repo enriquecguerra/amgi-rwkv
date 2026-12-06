@@ -54,15 +54,6 @@ struct SyncSettingsView: View {
 
     @ViewBuilder
     private func configuredSections(endpoint: String) -> some View {
-        if syncMode == .official {
-            SettingsGroup {
-                AnkiMobileAttributionView()
-                    .padding(.horizontal, AmgiSpacing.lg)
-                    .padding(.vertical, AmgiSpacing.md)
-            }
-            .padding(.top, AmgiSpacing.lg)
-        }
-
         SettingsSectionHeader(title: "Server")
         SettingsGroup {
             SettingsValueRow(

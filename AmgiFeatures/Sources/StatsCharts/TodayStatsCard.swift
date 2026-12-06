@@ -27,9 +27,7 @@ public struct PeriodStatsCard: View {
         switch period {
         case .day: return "Today"
         case .week: return "Last 7 Days"
-        case .month: return "Last Month"
-        case .threeMonths: return "Last 3 Months"
-        case .year: return "Last Year"
+        case .month, .threeMonths, .year: return "Last \(period.days) Days"
         case .all: return "All Time"
         }
     }
@@ -95,7 +93,7 @@ public struct PeriodStatsCard: View {
 
             if period == .day {
                 HStack(spacing: AmgiSpacing.sm) {
-                    statItem(title: "Reviewed", value: "\(today.answerCount)", color: palette.textPrimary)
+                    statItem(title: "Reviewed", value: today.answerCount.formatted(), color: palette.textPrimary)
                     statItem(title: "Time", value: formatMillis(UInt64(today.answerMillis)), color: palette.textPrimary)
                     statItem(title: "Correct", value: todayAccuracy, color: palette.positive)
                     statItem(title: "Mature%", value: todayMatureAccuracy, color: palette.cardStateMature)
@@ -110,10 +108,8 @@ public struct PeriodStatsCard: View {
             } else {
                 let agg = aggregated
                 HStack(spacing: AmgiSpacing.sm) {
-                    statItem(title: "Reviewed", value: "\(agg.total)", color: palette.textPrimary)
+                    statItem(title: "Reviewed", value: agg.total.formatted(), color: palette.textPrimary)
                     statItem(title: "Time", value: formatMillis(agg.timeMillis), color: palette.textPrimary)
-                    statItem(title: "Young", value: "\(agg.young)", color: palette.cardStateLearning)
-                    statItem(title: "Mature", value: "\(agg.mature)", color: palette.cardStateMature)
                 }
                 Divider()
                 HStack(spacing: AmgiSpacing.sm) {

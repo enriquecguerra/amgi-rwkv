@@ -172,6 +172,7 @@ struct CardWebView {
         coordinator.onReviewTap = onReviewTap
         coordinator.onCardReady = onCardReady
         webView.overrideUserInterfaceStyle = isDarkMode ? .dark : .light
+        webView.scrollView.showsVerticalScrollIndicator = landscapeGutters != nil
 
         let pageChanged = coordinator.lastPageSignature != pageSignature
         let contentChanged = coordinator.lastContentSignature != contentSignature

@@ -16,6 +16,7 @@ public struct DeckHero: View {
     public let tone: Color
     public let deckName: String
     public let isFiltered: Bool
+    private let showsTitle: Bool
 
     @Environment(\.palette) private var palette
 
@@ -24,20 +25,26 @@ public struct DeckHero: View {
         subtitle: String,
         tone: Color,
         deckName: String,
-        isFiltered: Bool
+        isFiltered: Bool,
+        showsTitle: Bool = true
     ) {
         self.title = title
         self.subtitle = subtitle
         self.tone = tone
         self.deckName = deckName
         self.isFiltered = isFiltered
+        self.showsTitle = showsTitle
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            DeckHeroTile(tone: tone, deckName: deckName)
-                .padding(.bottom, 8)
-            titleRow
+            if showsTitle {
+                DeckHeroTile(tone: tone, deckName: deckName)
+                    .padding(.bottom, 8)
+                titleRow
+            } else if isFiltered {
+                customStudyChip
+            }
             subtitleText
         }
     }

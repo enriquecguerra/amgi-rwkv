@@ -293,6 +293,7 @@ struct AutoAdvanceSection: View {
                 Text("Show answer").tag(QuestionAction.showAnswer)
                 Text("Show reminder").tag(QuestionAction.showReminder)
             }
+            .disabled(secondsToShowQuestion == 0)
             Picker("After answer", selection: $answerAction) {
                 Text("Bury card").tag(AnswerAction.buryCard)
                 Text("Answer Again").tag(AnswerAction.answerAgain)
@@ -300,6 +301,10 @@ struct AutoAdvanceSection: View {
                 Text("Answer Good").tag(AnswerAction.answerGood)
                 Text("Show reminder").tag(AnswerAction.showReminder)
             }
+            .disabled(secondsToShowAnswer == 0)
+            Text("Set a delay above zero to enable the corresponding action.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 }

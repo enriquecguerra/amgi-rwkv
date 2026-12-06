@@ -77,13 +77,17 @@ package struct ReviewSettingsView: View {
 
     package var body: some View {
         SettingsPage {
-            reviewerBarsSection
-            barColorsSection
-            answerButtonsSection
-            linksAndAudioSection
-            if rwkv.isAvailable() {
-                rwkvSection
+            VStack(alignment: .leading, spacing: 0) {
+                reviewerBarsSection
+                barColorsSection
+                answerButtonsSection
+                linksAndAudioSection
+                if rwkv.isAvailable() {
+                    rwkvSection
+                }
             }
+            .frame(maxWidth: 630)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle("Review")
         .navigationBarTitleDisplayMode(.inline)
@@ -135,6 +139,9 @@ package struct ReviewSettingsView: View {
                     isOn: Binding($hideReviewStatusBar)
                 )
             }
+            if hideReviewerBars || hideTopReviewerBar {
+                SettingsFootnote("Top controls are already hidden with the top bar.")
+            }
         }
     }
 
@@ -170,6 +177,9 @@ package struct ReviewSettingsView: View {
                     )
                 )
                 .disabled(matchBothReviewerBars)
+            }
+            if matchBothReviewerBars {
+                SettingsFootnote("Turn off Match both bars to card to set each bar separately.")
             }
         }
     }
@@ -267,7 +277,17 @@ package struct ReviewSettingsView: View {
                         }
                     }
                 )
-                SettingsSeparator()
+            }
+            Text("Compact low-rank matches the Windows default for the Small models. Storage precision affects memory, disk use, and predictions. Changing it rebuilds the local model state from review history.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .lineSpacing(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, AmgiSpacing.md)
+                .padding(.horizontal, AmgiSpacing.lg * 2)
+            SettingsSectionHeader(title: "RWKV Maintenance")
+            SettingsGroup {
                 SettingsButtonRow(
                     title: "Reschedule All Decks with RWKV-Curve",
                     systemImage: "brain",
@@ -278,14 +298,7 @@ package struct ReviewSettingsView: View {
                 }
                 .disabled(rescheduling)
             }
-            Text("Compact low-rank matches the Windows default for the Small models. Storage precision affects memory, disk use, and predictions. Changing it rebuilds the local model state from review history.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.leading)
-                .lineSpacing(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, AmgiSpacing.md)
-                .padding(.horizontal, AmgiSpacing.lg * 2)
+            SettingsFootnote("This updates due dates for review cards in RWKV-Curve presets.")
         }
         .alert("Reschedule all decks with RWKV-Curve?", isPresented: $confirmRescheduleAll) {
             Button("Reschedule") {

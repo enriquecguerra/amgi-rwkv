@@ -202,6 +202,7 @@ private extension HeatmapChartOptimized {
                 ForEach(0..<7, id: \.self) { day in
                     Text(weekdayLabel(day))
                         .font(.system(size: 8))
+                        .fixedSize()
                         .foregroundStyle(palette.textSecondary)
                         .frame(width: weekdayLabelWidth, height: cellSize)
                 }

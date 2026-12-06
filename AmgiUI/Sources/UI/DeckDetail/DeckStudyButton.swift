@@ -17,6 +17,8 @@ public struct DeckStudyButton: View {
     public let onTap: () -> Void
 
     @Environment(\.palette) private var palette
+    @Environment(\.amgiThemeID) private var themeID
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(
         isDisabled: Bool,
@@ -39,7 +41,7 @@ public struct DeckStudyButton: View {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(palette.accent, in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
+            .background(buttonFill, in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
             .opacity(isDisabled ? 0.4 : 1.0)
             .shadow(
                 color: (isDisabled || palette.elevation == .ring) ? .clear : palette.accent.opacity(0.28),
@@ -50,6 +52,13 @@ public struct DeckStudyButton: View {
         .disabled(isDisabled)
         .accessibilityLabel("Study now")
         .accessibilityHint(isDisabled ? disabledHint : "Start a review session")
+    }
+
+    private var buttonFill: Color {
+        if themeID == .doomAnki && colorScheme == .dark {
+            return palette.accent.mix(with: .black, by: 0.55, in: .perceptual)
+        }
+        return palette.accent
     }
 }
 

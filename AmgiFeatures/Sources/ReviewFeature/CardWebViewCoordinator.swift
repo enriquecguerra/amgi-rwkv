@@ -164,7 +164,13 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
                 if let token = body["renderedCardToken"] as? String,
                    !token.isEmpty, token == reviewTapToken, token != lastReadyToken {
                     lastReadyToken = token
-                    if let currentWebView { appearance?.refresh(in: currentWebView, token: token) }
+                    if let currentWebView {
+                        appearance?.refresh(in: currentWebView, token: token)
+                        let scroll = currentWebView.scrollView
+                        if landscapeGutters != nil, scroll.contentSize.height > scroll.bounds.height {
+                            scroll.flashScrollIndicators()
+                        }
+                    }
                     onCardReady?()
                 }
             }

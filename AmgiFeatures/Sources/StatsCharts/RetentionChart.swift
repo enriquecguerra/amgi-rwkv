@@ -22,23 +22,21 @@ public struct RetentionChart: View {
     private struct RetentionRow: Identifiable {
         let id: String
         let label: String
-        let youngRate: Double
-        let matureRate: Double
-        let total: Int
+        let youngRate: Double?
+        let matureRate: Double?
     }
 
     private var rows: [RetentionRow] {
         func row(_ label: String, _ r: TrueRetentionStats.TrueRetention) -> RetentionRow {
             let youngTotal = r.youngPassed + r.youngFailed
             let matureTotal = r.maturePassed + r.matureFailed
-            let youngRate = youngTotal > 0 ? Double(r.youngPassed) / Double(youngTotal) : 0
-            let matureRate = matureTotal > 0 ? Double(r.maturePassed) / Double(matureTotal) : 0
+            let youngRate: Double? = youngTotal > 0 ? Double(r.youngPassed) / Double(youngTotal) : nil
+            let matureRate: Double? = matureTotal > 0 ? Double(r.maturePassed) / Double(matureTotal) : nil
             return RetentionRow(
                 id: label,
                 label: label,
                 youngRate: youngRate,
-                matureRate: matureRate,
-                total: Int(youngTotal + matureTotal)
+                matureRate: matureRate
             )
         }
         return [
@@ -80,25 +78,28 @@ public struct RetentionChart: View {
                         )
                     }
                 }
+                Text("A dash means no reviews. Green is 90% or higher, orange is 80% to under 90%, and red is below 80%.")
+                    .amgiFont(.micro)
+                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
 }
 
 private extension RetentionChart {
-    func retentionBadge(_ rate: Double) -> some View {
-        Text(rate > 0 ? "\(Int(rate * 100))%" : "---")
+    func retentionBadge(_ rate: Double?) -> some View {
+        Text(rate.map { "\(Int($0 * 100))%" } ?? "—")
             .amgiFont(.captionBold)
             .monospacedDigit()
             .foregroundStyle(retentionColor(rate))
     }
 
-    func retentionSpeech(_ rate: Double) -> String {
-        rate > 0 ? ChartSpeech.percent(rate * 100) : "no data"
+    func retentionSpeech(_ rate: Double?) -> String {
+        rate.map { ChartSpeech.percent($0 * 100) } ?? "no reviews"
     }
 
-    func retentionColor(_ rate: Double) -> Color {
-        if rate <= 0 { return palette.textSecondary }
+    func retentionColor(_ rate: Double?) -> Color {
+        guard let rate else { return palette.textSecondary }
         if rate >= 0.9 { return palette.positive }
         if rate >= 0.8 { return palette.warning }
         return palette.danger

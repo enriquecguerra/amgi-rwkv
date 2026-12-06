@@ -51,11 +51,11 @@ private struct CalibrationRequestView: View {
             switch state {
             case .notRequested:
                 if isTruncated {
-                    Button("Increase date range", action: onIncreaseDateRange)
+                    Button("Use a longer date range", action: onIncreaseDateRange)
                         .buttonStyle(.borderedProminent)
-                    Button("Show?", action: onShow)
+                    Button("Calculate chart", action: onShow)
                 } else {
-                    Button("Show?", action: onShow)
+                    Button("Calculate chart", action: onShow)
                         .buttonStyle(.borderedProminent)
                 }
             case .loading(let progress):

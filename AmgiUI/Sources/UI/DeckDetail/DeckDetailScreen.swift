@@ -59,7 +59,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
             .padding(.top, 6)
             .padding(.bottom, 32)
         }
-        .background(palette.background.ignoresSafeArea())
+        .amgiPageBackground()
     }
 
     // MARK: - Sections
@@ -76,7 +76,8 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
                 subtitle: data.subtitle,
                 tone: data.tone,
                 deckName: data.deckName,
-                isFiltered: data.isFiltered
+                isFiltered: data.isFiltered,
+                showsTitle: false
             )
         }
     }

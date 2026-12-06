@@ -36,7 +36,7 @@ public struct DeckCountBadges: View {
                 badge(reviewCount, color: palette.cardStateReview)
             }
             if total == 0 {
-                Text("\u{2713}")
+                Text("No cards due")
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -62,7 +62,7 @@ public struct DeckCountBadges: View {
     }
 
     private func badge(_ value: Int, color: Color) -> some View {
-        Text("\(value)")
+        Text(value.formatted())
             .amgiFont(size: 16, weight: .semibold, relativeTo: .callout)
             .foregroundStyle(color)
             .contentTransition(.numericText())

@@ -117,17 +117,17 @@ public struct MemorisedCard: View {
                     Text(message)
                         .amgiFont(.caption)
                         .foregroundStyle(palette.danger)
-                    Button("Show?", action: onShow)
+                    Button("Calculate memorised cards", action: onShow)
                 }
             case .hidden:
                 if truncated {
                     VStack(spacing: AmgiSpacing.sm) {
-                        Button("Increase date range", action: onIncreaseRange)
+                        Button("Use a longer date range", action: onIncreaseRange)
                             .buttonStyle(.borderedProminent)
-                        Button("Show?", action: onShow)
+                        Button("Calculate memorised cards", action: onShow)
                     }
                 } else {
-                    Button("Show?", action: onShow)
+                    Button("Calculate memorised cards", action: onShow)
                         .buttonStyle(.borderedProminent)
                 }
             }

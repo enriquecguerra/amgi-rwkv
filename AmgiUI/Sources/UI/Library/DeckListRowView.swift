@@ -79,8 +79,8 @@ public struct DeckListRowView: View {
     private var metaLine: String {
         switch (data.totalCount, data.subdeckCount) {
         case (0, _):           return "Up to date"
-        case (let n, 0):       return "\(n) due"
-        case (let n, let s):   return "\(n) due · \(s) subdeck\(s == 1 ? "" : "s")"
+        case (let n, 0):       return "\(n.formatted()) due"
+        case (let n, let s):   return "\(n.formatted()) due · \(s) subdeck\(s == 1 ? "" : "s")"
         }
     }
 

@@ -99,7 +99,7 @@ struct AddNoteContent: View {
                 }
             }
 
-            Section("Fields") {
+            Section {
                 ForEach(Array(model.fieldNames.enumerated()), id: \.element) { index, name in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(name)
@@ -108,6 +108,10 @@ struct AddNoteContent: View {
                         RichNoteFieldEditor(htmlText: $model[fieldAt: index])
                     }
                 }
+            } header: {
+                Text("Fields")
+            } footer: {
+                Text("Fill in at least one field to enable Add.")
             }
 
             Section("Tags") {

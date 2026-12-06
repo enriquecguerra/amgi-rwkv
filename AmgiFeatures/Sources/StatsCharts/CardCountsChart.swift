@@ -63,13 +63,14 @@ public struct CardCountsChart: View {
                     }
                     .frame(height: 200)
 
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 4) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 148), spacing: 8)], spacing: 4) {
                         ForEach(chartData, id: \.name) { item in
                             HStack(spacing: 4) {
                                 Circle().fill(item.color).frame(width: 8, height: 8)
                                 Text(item.name).amgiFont(.caption)
+                                    .fixedSize(horizontal: true, vertical: false)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                Text("\(item.count)").amgiFont(.captionBold).monospacedDigit()
+                                Text(item.count.formatted()).amgiFont(.captionBold).monospacedDigit()
                             }
                         }
                     }

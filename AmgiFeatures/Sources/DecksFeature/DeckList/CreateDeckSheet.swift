@@ -30,8 +30,10 @@ struct CreateDeckSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Deck name, use :: for subdecks", text: $name)
+                    TextField("Deck name", text: $name)
                         .autocorrectionDisabled()
+                } footer: {
+                    Text("Use :: between names to create a subdeck.")
                 }
             }
             .navigationTitle("New Deck")
