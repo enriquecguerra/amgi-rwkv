@@ -12,6 +12,8 @@ public import Theme
 
 public struct AmgiPrimaryButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
+    @Environment(\.amgiThemeID) private var themeID
+    @Environment(\.colorScheme) private var scheme
 
     public init() {}
 
@@ -21,7 +23,7 @@ public struct AmgiPrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(.white)
             .padding(.vertical, AmgiSpacing.sm)
             .padding(.horizontal, 20)
-            .background(palette.accent, in: Capsule())
+            .background(palette.filledActionBackground(themeID: themeID, scheme: scheme), in: Capsule())
             .amgiPressFeedback(configuration.isPressed)
     }
 }

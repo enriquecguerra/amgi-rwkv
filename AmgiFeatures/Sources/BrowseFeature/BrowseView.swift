@@ -274,6 +274,8 @@ package struct BrowseView: View {
 /// its own — so it renders in a `#Preview` from a seeded model.
 struct BrowseContent: View {
     @Environment(\.palette) private var palette
+    @Environment(\.amgiThemeID) private var themeID
+    @Environment(\.colorScheme) private var scheme
     @Bindable var model: BrowseModel
     @Binding var selectionState: BrowseSelectionState
     let onSwipeDelete: (NoteRecord) -> Void
@@ -468,7 +470,9 @@ private extension BrowseContent {
                 .amgiFont(small ? .caption : .body)
                 .padding(.horizontal, small ? 10 : 12)
                 .padding(.vertical, small ? 4 : 6)
-                .background(isSelected ? palette.accent : palette.surface)
+                .background(isSelected
+                    ? palette.filledActionBackground(themeID: themeID, scheme: scheme)
+                    : palette.surface)
                 .foregroundStyle(isSelected ? .white : palette.textPrimary)
                 .clipShape(Capsule())
         }
@@ -537,7 +541,7 @@ struct NoteRowView: View {
             Text(noteTitle)
                 .amgiFont(.body)
                 .lineLimit(1)
-            if let subtitle = composeNoteSubtitle(notetypeName: notetypeName, tags: String(note.tags.prefix(300))) {
+            if let subtitle = composeNoteSubtitle(notetypeName: notetypeName, tags: compactTagSummary(note.tags)) {
                 Text(subtitle)
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
@@ -546,6 +550,8 @@ struct NoteRowView: View {
             }
         }
         .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(note.tags)
     }
 }
 

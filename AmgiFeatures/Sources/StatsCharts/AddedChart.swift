@@ -71,7 +71,7 @@ public struct AddedChart: View {
                 }
 
                 HStack(spacing: 16) {
-                    footerItem("Total", value: "\(totalAdded)")
+                    footerItem("Total", value: totalAdded.formatted())
                     footerItem("Avg / active day", value: String(format: "%.1f", avgPerDay))
                 }
             }

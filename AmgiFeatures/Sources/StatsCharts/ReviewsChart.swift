@@ -107,7 +107,7 @@ public struct ReviewsChart: View {
                 }
 
                 HStack(spacing: 16) {
-                    footerItem("Total", value: "\(totalReviews(entries))")
+                    footerItem("Total", value: totalReviews(entries).formatted())
                     footerItem("Avg/day", value: String(format: "%.1f", avgPerDay(entries)))
                 }
             }

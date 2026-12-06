@@ -55,10 +55,7 @@ public struct DeckStudyButton: View {
     }
 
     private var buttonFill: Color {
-        if themeID == .doomAnki && colorScheme == .dark {
-            return palette.accent.mix(with: .black, by: 0.55, in: .perceptual)
-        }
-        return palette.accent
+        palette.filledActionBackground(themeID: themeID, scheme: colorScheme)
     }
 }
 

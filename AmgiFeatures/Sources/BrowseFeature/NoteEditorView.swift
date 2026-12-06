@@ -7,6 +7,7 @@
 
 package import SwiftUI
 package import AnkiKit
+import AmgiCardWeb
 import Theme
 
 /// Edit Note container: owns the toolbar and the transient "Saved" toast, and
@@ -90,7 +91,7 @@ struct NoteEditorContent: View {
                         Text(name)
                             .amgiFont(.caption)
                             .foregroundStyle(palette.textSecondary)
-                        RichNoteFieldEditor(htmlText: $model[fieldAt: index])
+                        StoredNoteField(html: $model[fieldAt: index])
                     }
                 }
             }
@@ -101,6 +102,56 @@ struct NoteEditorContent: View {
                     .textInputAutocapitalization(.never)
             }
         }
+    }
+}
+
+private struct StoredNoteField: View {
+    @Binding var html: String
+    @State private var preservesSource: Bool
+    @State private var showsSource = false
+    @Environment(\.palette) private var palette
+
+    init(html: Binding<String>) {
+        self._html = html
+        let current = html.wrappedValue
+        let hasMarkup = current.range(of: #"</?[A-Za-z][^>]*>"#, options: .regularExpression) != nil
+        _preservesSource = State(initialValue: hasMarkup || current.contains("[sound:") || current.contains("{{c"))
+    }
+
+    var body: some View {
+        if preservesSource {
+            let preview = CardText.plainTextForTTS(html)
+            let hasAudio = !CardText.soundFilenames(in: html).isEmpty
+            let hasImage = html.range(of: "<img", options: .caseInsensitive) != nil
+            if !preview.isEmpty {
+                Text(preview)
+                    .amgiFont(.body)
+                    .lineLimit(4)
+            }
+            if hasAudio || hasImage {
+                HStack(spacing: AmgiSpacing.sm) {
+                    if hasAudio { mediaLabel("Audio", icon: "waveform") }
+                    if hasImage { mediaLabel("Image", icon: "photo") }
+                }
+            }
+            DisclosureGroup("Edit source", isExpanded: $showsSource) {
+                Text("Edit the text here to keep the surrounding formatting, clozes, and media references.")
+                    .amgiFont(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                RichNoteFieldEditor(htmlText: $html, preservesSourceHTML: true)
+            }
+        } else {
+            RichNoteFieldEditor(htmlText: $html)
+        }
+    }
+
+    private func mediaLabel(_ title: String, icon: String) -> some View {
+        Label(title, systemImage: icon)
+            .amgiFont(.caption)
+            .foregroundStyle(palette.textSecondary)
+            .padding(.horizontal, AmgiSpacing.xs)
+            .padding(.vertical, AmgiSpacing.xxs)
+            .background(palette.surfaceElevated, in: Capsule())
     }
 }
 

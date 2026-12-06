@@ -137,7 +137,7 @@ private extension PeriodStatsCard {
 
     func statBadge(_ title: String, count: Int, color: Color) -> some View {
         VStack(spacing: AmgiSpacing.xxs) {
-            Text("\(count)").amgiFont(.bodyEmphasis).foregroundStyle(color)
+            Text(count.formatted()).amgiFont(.bodyEmphasis).foregroundStyle(color)
             Text(title).amgiFont(.micro).foregroundStyle(palette.textSecondary)
         }
         .frame(maxWidth: .infinity)

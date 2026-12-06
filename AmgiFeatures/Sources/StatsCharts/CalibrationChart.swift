@@ -51,12 +51,15 @@ private struct CalibrationRequestView: View {
             switch state {
             case .notRequested:
                 if isTruncated {
-                    Button("Use a longer date range", action: onIncreaseDateRange)
-                        .buttonStyle(.borderedProminent)
-                    Button("Calculate chart", action: onShow)
+                    Text("Choose All Time for a full-history comparison, or calculate this period.")
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                    Button("Use All Time", action: onIncreaseDateRange)
+                        .buttonStyle(AmgiPrimaryButtonStyle())
+                    Button("Calculate This Period", action: onShow)
                 } else {
                     Button("Calculate chart", action: onShow)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(AmgiPrimaryButtonStyle())
                 }
             case .loading(let progress):
                 ProgressView()
@@ -81,7 +84,8 @@ private struct CalibrationRequestView: View {
                 EmptyView()
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 180)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AmgiSpacing.sm)
     }
 }
 

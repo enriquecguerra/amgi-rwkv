@@ -97,10 +97,10 @@ public struct FutureDueChart: View {
                 }
 
                 let items = [
-                    (label: "Total", value: "\(totalDue(filteredData))"),
+                    (label: "Total", value: totalDue(filteredData).formatted()),
                     (label: "Avg / calendar day", value: String(format: "%.1f", avgPerDay(filteredData))),
-                    (label: "Tomorrow", value: "\(dueTomorrow(filteredData))"),
-                    (label: "Daily Load", value: "\(futureDue.dailyLoad)"),
+                    (label: "Tomorrow", value: dueTomorrow(filteredData).formatted()),
+                    (label: "Daily Load", value: futureDue.dailyLoad.formatted()),
                 ]
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AmgiSpacing.lg) {

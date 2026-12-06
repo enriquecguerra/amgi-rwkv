@@ -175,10 +175,7 @@ public struct StudyLandingContent: View {
     }
 
     private var studyButtonFill: Color {
-        if themeID == .doomAnki && colorScheme == .dark {
-            return palette.accent.mix(with: .black, by: 0.55, in: .perceptual)
-        }
-        return palette.accent
+        palette.filledActionBackground(themeID: themeID, scheme: colorScheme)
     }
 
     // MARK: - Up Next

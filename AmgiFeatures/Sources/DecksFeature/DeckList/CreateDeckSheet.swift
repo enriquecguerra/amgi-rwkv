@@ -33,7 +33,7 @@ struct CreateDeckSheet: View {
                     TextField("Deck name", text: $name)
                         .autocorrectionDisabled()
                 } footer: {
-                    Text("Use :: between names to create a subdeck.")
+                    Text("Use :: between names to create a subdeck, such as Medicine::Boards.")
                 }
             }
             .navigationTitle("New Deck")

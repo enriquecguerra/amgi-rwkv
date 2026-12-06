@@ -77,6 +77,9 @@ package struct AddNoteView: View {
 struct AddNoteContent: View {
     @Environment(\.palette) private var palette
     @Bindable var model: AddNoteModel
+    @State private var showsExtraFields = false
+
+    private var primaryFieldCount: Int { model.fieldNames.count > 4 ? 2 : model.fieldNames.count }
 
     var body: some View {
         Form {
@@ -100,12 +103,14 @@ struct AddNoteContent: View {
             }
 
             Section {
-                ForEach(Array(model.fieldNames.enumerated()), id: \.element) { index, name in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(name)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                        RichNoteFieldEditor(htmlText: $model[fieldAt: index])
+                ForEach(0..<primaryFieldCount, id: \.self) { index in
+                    fieldEditor(index)
+                }
+                if primaryFieldCount < model.fieldNames.count {
+                    DisclosureGroup("More fields", isExpanded: $showsExtraFields) {
+                        ForEach(primaryFieldCount..<model.fieldNames.count, id: \.self) { index in
+                            fieldEditor(index)
+                        }
                     }
                 }
             } header: {
@@ -127,6 +132,16 @@ struct AddNoteContent: View {
                         .amgiFont(.caption)
                 }
             }
+        }
+    }
+
+    private func fieldEditor(_ index: Int) -> some View {
+        VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
+            Text(model.fieldNames[index])
+                .amgiFont(.caption)
+                .foregroundStyle(palette.textSecondary)
+            RichNoteFieldEditor(htmlText: $model[fieldAt: index])
+                .accessibilityLabel(model.fieldNames[index])
         }
     }
 }

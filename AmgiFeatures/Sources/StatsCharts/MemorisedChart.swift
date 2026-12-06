@@ -122,17 +122,21 @@ public struct MemorisedCard: View {
             case .hidden:
                 if truncated {
                     VStack(spacing: AmgiSpacing.sm) {
-                        Button("Use a longer date range", action: onIncreaseRange)
-                            .buttonStyle(.borderedProminent)
-                        Button("Calculate memorised cards", action: onShow)
+                        Text("Choose All Time to replay your full review history, or calculate this period.")
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                        Button("Use All Time", action: onIncreaseRange)
+                            .buttonStyle(AmgiPrimaryButtonStyle())
+                        Button("Calculate This Period", action: onShow)
                     }
                 } else {
                     Button("Calculate memorised cards", action: onShow)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(AmgiPrimaryButtonStyle())
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 180)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AmgiSpacing.sm)
     }
 
     // MARK: - Graph

@@ -12,6 +12,13 @@ public extension EnvironmentValues {
     @Entry var amgiThemeID: ThemeID = .minimal
 }
 
+public extension Palette {
+    func filledActionBackground(themeID: ThemeID, scheme: ColorScheme) -> Color {
+        guard themeID == .doomAnki && scheme == .dark else { return accent }
+        return accent.mix(with: .black, by: 0.55, in: .perceptual)
+    }
+}
+
 public extension View {
     /// Apply at the app's root view. Reads `ThemeManager` and writes the resolved
     /// `Palette` into the environment plus applies `.preferredColorScheme(...)`

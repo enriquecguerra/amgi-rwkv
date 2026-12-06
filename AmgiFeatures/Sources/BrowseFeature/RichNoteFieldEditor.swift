@@ -32,7 +32,7 @@ struct RichNoteFieldEditor: UIViewRepresentable {
     private let clearFormatTitle = "Clear formatting"
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(htmlText: $htmlText)
+        Coordinator(htmlText: $htmlText, preservesSourceHTML: preservesSourceHTML)
     }
 
     func makeUIView(context: Context) -> UITextView {
@@ -86,9 +86,11 @@ struct RichNoteFieldEditor: UIViewRepresentable {
         var lastRenderedValue: String = ""
         var lastPlainText: String = ""
         var isEditing = false
+        private let preservesSourceHTML: Bool
 
-        init(htmlText: Binding<String>) {
+        init(htmlText: Binding<String>, preservesSourceHTML: Bool = false) {
             self._htmlText = htmlText
+            self.preservesSourceHTML = preservesSourceHTML
         }
 
         func attach(textView: UITextView) {
@@ -238,8 +240,8 @@ struct RichNoteFieldEditor: UIViewRepresentable {
 
 private extension RichNoteFieldEditor {
     func displayText(for html: String) -> String {
-        let normalized = Coordinator.normalizedStoredHTML(from: html)
-        return preservesSourceHTML ? normalized : Coordinator.plainText(from: normalized)
+        if preservesSourceHTML { return html }
+        return Coordinator.plainText(from: Coordinator.normalizedStoredHTML(from: html))
     }
 
     // MARK: - Toolbar
@@ -396,7 +398,8 @@ private extension RichNoteFieldEditor {
 
 private extension RichNoteFieldEditor.Coordinator {
     func commit(_ plain: String) {
-        let normalized = Self.normalizedStoredHTML(from: plain)
+        guard plain != lastPlainText else { return }
+        let normalized = preservesSourceHTML ? plain : Self.normalizedStoredHTML(from: plain)
         lastPlainText = plain
         lastRenderedValue = normalized
         htmlText = normalized

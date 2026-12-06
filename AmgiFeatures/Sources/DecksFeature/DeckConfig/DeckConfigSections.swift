@@ -362,7 +362,13 @@ struct SchedulerSection: View {
 
     var body: some View {
         Section {
-            Toggle("Enable FSRS collection-wide", isOn: $fsrsEnabled)
+            Toggle("Enable FSRS", isOn: $fsrsEnabled)
+        } header: {
+            Text("Collection scheduling")
+        } footer: {
+            Text("Applies to the entire collection. When off, Anki uses legacy scheduling for presets that don’t use RWKV.")
+        }
+        Section {
             DeckOptionMenu("Review scheduler", selection: Binding(
                 get: { scheduler },
                 set: { onSelectScheduler($0) }
@@ -373,23 +379,24 @@ struct SchedulerSection: View {
                     set: { onSelectDueDateScheduler($0) }
                 ), options: Self.choices(SchedulerChoice.dueDateChoices, showing: dueDateScheduler).map { ($0, $0.title) })
             }
-            if canApplyToAllPresets {
+        } header: {
+            Text("This preset")
+        } footer: {
+            if scheduler == .rwkvInstant {
+                Text("RWKV-Instant prioritizes reviews. \(dueDateScheduler.title) supplies due dates for this preset.")
+            } else {
+                Text("\(scheduler.title) supplies the review schedule for this preset. Choosing a scheduler enables FSRS collection-wide.")
+            }
+        }
+        if canApplyToAllPresets {
+            Section("All presets") {
                 Button {
                     onApplyToAllPresets()
                 } label: {
                     Label("Apply Schedule to All Presets…", systemImage: "doc.on.doc")
                 }
             }
-        } header: {
-            Text("Scheduler")
-        } footer: {
-            Text(footerText)
         }
-    }
-
-    private var footerText: String {
-        "This switch controls FSRS across the collection. Turning it off uses legacy scheduling where an RWKV scheduler does not apply. "
-            + "Selecting a scheduler or fallback here turns FSRS back on. RWKV-Instant queue selection and RWKV-Curve intervals have separate preset settings."
     }
 
     /// Legacy FSRS-4/5 presets keep showing their current value.

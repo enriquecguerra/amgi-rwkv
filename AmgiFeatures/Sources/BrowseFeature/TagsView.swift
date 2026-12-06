@@ -32,6 +32,8 @@ package struct TagsView: View {
 
     @State private var model = TagsModel()
     @State private var destination: TagsDestination?
+    @State private var expandedTagPaths: Set<String> = []
+    @State private var tagSearch = ""
 
     package init(targetNoteIDs: [NoteID] = [], noteMode: NoteMode = .manage) {
         self.targetNoteIDs = targetNoteIDs
@@ -127,11 +129,12 @@ package struct TagsView: View {
             }
 
             Section(isNoteMode ? "Available Tags" : "All Tags") {
-                ForEach(model.allTags, id: \.self) { tag in
-                    tagRow(tag)
+                ForEach(visibleTags) { entry in
+                    tagRow(entry)
                 }
             }
         }
+        .searchable(text: $tagSearch, prompt: "Search tag paths")
         .scrollContentBackground(.hidden)
         .amgiPageBackground()
         .listStyle(.insetGrouped)
@@ -264,39 +267,92 @@ package struct TagsView: View {
     // MARK: - Actions
 }
 
+private struct TagOutlineRow: Identifiable {
+    let path: String
+    let depth: Int
+    let hasChildren: Bool
+    let isStored: Bool
+
+    var id: String { path }
+    var leaf: String { path.components(separatedBy: "::").last ?? path }
+    var breadcrumb: String { path.components(separatedBy: "::").dropLast().joined(separator: " › ") }
+}
+
 private extension TagsView {
-    @ViewBuilder
-    func tagRow(_ tag: String) -> some View {
-        Button {
-            if isNoteMode {
-                switch noteMode {
-                case .addToNotes:
-                    Task { await applyTag(tag) }
-                case .removeFromNotes:
-                    Task { await removeTagFromSelectedNotes(tag) }
-                case .manage:
-                    destination = .noteAction(tag)
-                }
-            }
-        } label: {
-            HStack {
-                Label(tag, systemImage: "tag.fill")
-                    .foregroundStyle(palette.accent)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if model.isApplying && pendingNoteActionTag == tag {
-                    ProgressView()
-                        .scaleEffect(0.8)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textTertiary)
-                }
-            }
-            .contentShape(Rectangle())
+    var visibleTags: [TagOutlineRow] {
+        let query = tagSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tags = Set(model.allTags)
+        if !query.isEmpty {
+            return sortedTags(tags.filter { $0.localizedCaseInsensitiveContains(query) })
+                .map { TagOutlineRow(path: $0, depth: 0, hasChildren: false, isStored: true) }
         }
-        .buttonStyle(.pressScale)
+
+        var children: [String: Set<String>] = [:]
+        for tag in tags {
+            var parent = ""
+            for name in tag.components(separatedBy: "::") {
+                let child = parent.isEmpty ? name : parent + "::" + name
+                guard !child.isEmpty else { continue }
+                children[parent, default: []].insert(child)
+                parent = child
+            }
+        }
+
+        func collect(_ parent: String, depth: Int) -> [TagOutlineRow] {
+            sortedTags(children[parent, default: []]).flatMap { path in
+                let hasChildren = !children[path, default: []].isEmpty
+                let row = TagOutlineRow(path: path, depth: depth, hasChildren: hasChildren, isStored: tags.contains(path))
+                return hasChildren && expandedTagPaths.contains(path)
+                    ? [row] + collect(path, depth: depth + 1)
+                    : [row]
+            }
+        }
+        return collect("", depth: 0)
+    }
+
+    func sortedTags(_ tags: Set<String>) -> [String] {
+        tags.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    @ViewBuilder
+    func tagRow(_ entry: TagOutlineRow) -> some View {
+        let tag = entry.path
+        HStack(spacing: AmgiSpacing.xs) {
+            if entry.hasChildren {
+                let expanded = expandedTagPaths.contains(tag)
+                Button {
+                    if expanded { expandedTagPaths.remove(tag) }
+                    else { expandedTagPaths.insert(tag) }
+                } label: {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.forward")
+                        .amgiFont(.caption)
+                        .frame(width: 36, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(expanded ? "Collapse \(tag)" : "Expand \(tag)")
+            }
+            if isNoteMode && entry.isStored {
+                Button {
+                    switch noteMode {
+                    case .addToNotes:
+                        Task { await applyTag(tag) }
+                    case .removeFromNotes:
+                        Task { await removeTagFromSelectedNotes(tag) }
+                    case .manage:
+                        destination = .noteAction(tag)
+                    }
+                } label: {
+                    tagLabel(entry)
+                }
+                .buttonStyle(.plain)
+            } else {
+                tagLabel(entry)
+            }
+        }
+        .padding(.leading, CGFloat(min(entry.depth, 4)) * AmgiSpacing.sm)
         .swipeActions(edge: .trailing) {
-            if isNoteMode {
+            if entry.isStored && isNoteMode {
                 Button {
                     Task { await removeTagFromSelectedNotes(tag) }
                 } label: {
@@ -310,7 +366,7 @@ private extension TagsView {
                     Label("Apply", systemImage: "tag")
                 }
                 .tint(palette.accent)
-            } else {
+            } else if entry.isStored {
                 Button(role: .destructive) {
                     destination = .deleteTag(tag)
                 } label: {
@@ -325,6 +381,33 @@ private extension TagsView {
                 .tint(palette.accent)
             }
         }
+    }
+
+    func tagLabel(_ entry: TagOutlineRow) -> some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
+                    Text(entry.leaf).lineLimit(1)
+                    if !entry.breadcrumb.isEmpty {
+                        Text(entry.breadcrumb)
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
+                }
+            } icon: {
+                Image(systemName: entry.isStored ? "tag.fill" : "folder")
+            }
+            .foregroundStyle(palette.accent)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if model.isApplying && pendingNoteActionTag == entry.path {
+                ProgressView().scaleEffect(0.8)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(entry.path)
     }
 
     // Thin delegators to the model: do the engine work, then reset the
