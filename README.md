@@ -1,3 +1,6 @@
+> [!NOTE]
+> **iOS 17 Support Branch (`ios17-support`):** This is an isolated compatibility branch of Amgi RWKV targeting **iOS 17.0+** (the main branch targets iOS 18+). The Rust/RWKV core already targeted iOS 17.0, and the small number of iOS 18 SwiftUI APIs (`Tab(...)`, `Color.mix`, `.toolbarVisibility`, `.onScrollGeometryChange`, `.searchFocused`) have been shimmed with iOS 17 fallbacks. This branch is CI-verified to compile cleanly for iOS 17.0; on-device iOS 17 testing relies on community feedback.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="Documentation/amgi-rwkv-logo-dark.png">
@@ -13,7 +16,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&amp;logoColor=white" alt="Swift 6.2">
-  <img src="https://img.shields.io/badge/iOS-18%2B-000000?logo=apple&amp;logoColor=white" alt="iOS 18+">
+  <img src="https://img.shields.io/badge/iOS-17%2B-000000?logo=apple&amp;logoColor=white" alt="iOS 17+">
   <img src="https://img.shields.io/badge/Rust-FFI-DEA584?logo=rust&amp;logoColor=white" alt="Rust FFI">
   <img src="https://img.shields.io/badge/License-AGPL--3.0--or--later-blue" alt="AGPL-3.0-or-later">
 </p>
@@ -26,7 +29,7 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
-**v0.2 Build 2**
+**v0.2 Build 3**
 
 ## Purpose of this fork
 
@@ -53,17 +56,17 @@ Amgi RWKV uses [JSchoreels’ Anki Rust backend, Build 118 (`26.11b1+fsrs7`)](ht
 
 ## Reviewer and study
 
-In portrait, swipe right from the left edge to leave a review or swipe left from the right edge to open Review settings. Review settings let you hide the reviewer bars, match them to the card background, and choose whether to show counts, the status bar, or the Show Answer button.
+In portrait and landscape, swipe right from the left edge to leave a review or swipe left from the right edge to open Review settings. Review settings let you hide the reviewer bars, match them to the card background, choose whether to show counts, the status bar, or the Show Answer button, and configure **Card Appearance** defaults (`Card template default`, `Remember last used`, or `Always use defaults`) along with per-deck OLED and Compact presets that inherit down subdecks.
 
-On iPhone, the reviewer also supports landscape with the front camera on the left. Card content uses the center two-thirds of the screen. The left third handles Undo or Again, and the right two-thirds handle Show Answer or Good. Tap the upper-left corner to reveal Back and Review Settings, or the upper-right corner to reveal the card actions menu. When enabled, grade feedback appears just to the left of the menu.
+Tap the upper-left corner zone to open the reviewer controls (horizontal bar in portrait; vertical column in landscape with Back first, followed by Review Settings, Card Actions, OLED, and Compact). Controls match the card background seamlessly, and tapping outside dismisses them without flipping or grading the card. On iPhone in landscape (front camera on the left), card content uses the center two-thirds of the screen while the left third handles Undo/Again and the right two-thirds handle Show Answer/Good.
 
-In dark mode, the Settings and other app page backgrounds use OLED black. Card content and controls keep their own colors.
+OLED (`#000000` background) and Compact mode (auto-collapsing extra fields after the primary answer) work across note types rather than only specific templates. In dark mode, Settings and app page backgrounds use OLED black while card content and controls keep their own colors.
 
 Browse shows notes below compact deck filters. **Collection actions** on Decks opens Browse Notes, Add Note, New Deck, and Import Deck.
 
 ## Screenshots
 
-Build 33 with the **Doom Anki** theme and the 48-card Astronomy demo deck.
+v0.2 Build 3 with the **Doom Anki** theme and the 48-card Astronomy demo deck.
 
 <p align="center">
   <a href="Documentation/screenshots/today.png"><img src="Documentation/screenshots/today.png" width="30%" alt="Today screen with the due count and upcoming decks"></a>
@@ -86,7 +89,7 @@ For further information, see the [dataset license](https://huggingface.co/datase
 To build the app for personal use, clone this repository with its submodules:
 
 ```bash
-git clone --recurse-submodules --branch amgi-rwkv https://github.com/enriquecguerra/amgi-rwkv.git amgi
+git clone --recurse-submodules --branch ios17-support https://github.com/enriquecguerra/amgi-rwkv.git amgi
 cd amgi
 ```
 
@@ -104,18 +107,20 @@ Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xc
 ## Roadmap
 
 - Keep the JSchoreels Anki backend pinned to Build 118.
-- Tidy the About page and add credit links for DreamAfar’s Amgi fork, the [original Anki engine](https://github.com/ankitects/anki), and the [FSRS scheduling models](https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler).
-- Fix the Statistics page and make it more useful for evaluating RWKV scheduling, with an emphasis on RWKV-Instant review queue prioritization.
-- Verify Today’s Due Now count with RWKV-Instant. Compare each top-level deck’s new, learning, and review counts with its live reviewer queue, including nested decks, daily limits, and the due-date fallback when model scores are unavailable.
-- Keep the 10-minute study-count refresh on Today and Decks, and apply the timed reviewer queue refresh after the next grade.
+- **iPad support & optimization:** Enable native iPad availability and optimize layouts across Today, Decks, Reviewer, Browse, Statistics, Settings, and Split View / multitasking.
+- **Bluetooth game controller support:** Add controller mapping (e.g., 8BitDo) for reviewing cards.
+- **Deck hierarchy badge palette:** Refine the depth-tier badge color sequence across `Up Next` and `Decks` to follow `purple → blue → green → yellow → orange → red`.
+- **RWKV-Instant queue parity edge cases:** Targeted verification across RWKV-Instant daily limits, sibling burying, and the due-date fallback when model scores are unavailable.
+- **Housekeeping & verification:** Run another full UX & device audit pass, including an on-device round-trip verification of `Edit Note` on structured/cloze/media notes.
 
-### v0.2 Build 1
+### Latest: v0.2 Build 3
 
-- **Reviewer:** Use a top-left tap area in portrait and landscape to open the reviewer controls. The trigger and controls consume their own taps. Leave tap-to-grade active elsewhere. Add the landscape edge swipes for Back and Review Settings. Let supported note templates expose their OLED and compact controls through the top-left menu while retaining their existing state and behavior in other clients.
-- **Decks:** Use a collapsible deck tree. The chevron expands or collapses children, and the row opens the deck detail and its menu. Remove Due Today and Activity from Decks and keep the heatmap in Statistics. Add a compact workload summary below the tree, with due-card categories and estimated study time, inspired by [More Decks Stats and Time Left](https://github.com/cjdduarte/MDS_Time_Left). Check the new layout at rest and while scrolling.
-- **Today:** Add the Amgi logo below Up Next. Offer independent settings for the ring or Due Today card and for filtered or unfiltered counts. Default to the ring and the filtered study queue. Label the selected count clearly and keep Begin session tied to the actual study queue.
-- **Toolbar:** Show three controls in order. **Sync** synchronizes the collection, **Refresh** recalculates the study queue, and the **Profile** icon opens the profile picker.
-- **Statistics settings:** Let the user choose a fixed default period or Resume Last Used. Default to Resume Last Used and verify that it survives restarting the app.
+- **Note-type-independent OLED & Compact mode + Settings presets:** Generic OLED (`#000000` even in Light Mode and on native cards) and generic Compact mode across note types, plus **Review Settings → Card Appearance** (`Card template default`, `Remember last used`, `Always use defaults`, OLED & Compact defaults, and per-deck presets inheriting down `::` subdecks).
+- **Reviewer top-left controls & seamless tap zones:** Kept the horizontal bar in portrait and switched to a single vertical column in landscape (`Back` first, then `Settings`, `Card Actions`, `OLED`, `Compact`) with seamless card-background styling, refined corner tap zones, and a full-screen dismiss backdrop that does not flip or grade the card.
+- **Landscape Reviewer ↔ Review Settings swipe fix:** Eliminated the safe-area gap and `Today` bleed-through during landscape edge swipes.
+- **Hierarchy depth-tier badge colors:** Updated `Up Next` and `Decks` (List & Grid) badges to color by deck hierarchy depth.
+- **Reviewer update-queue resilience:** Fixed an invalid `#1by1-btns` CSS selector on cards with empty `Extra` fields, made the card update queue self-healing, and applied per-card CSS atomically inside the DOM update.
+- **Also shipped in v0.2 Builds 1–2:** Collapsible deck tree with workload summary and estimated study time, Today Ring/Card and filtered/unfiltered count settings, unified Sync/Refresh/Profile toolbar, Statistics `Resume Last Used` period and improved charts/axes, and separated Card Templates settings.
 
 ## Contributing
 
