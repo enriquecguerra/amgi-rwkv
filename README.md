@@ -41,6 +41,8 @@ RWKV-Instant supports review queue prioritization, while RWKV-Curve estimates fo
 
 Amgi RWKV uses [JSchoreels’ Anki Rust backend, Build 118 (`26.11b1+fsrs7`)](https://github.com/JSchoreels/anki/releases/tag/26.11b1%2Bfsrs7.build.118). The same backend includes **FSRS-6 and FSRS-7**, which are available as review schedulers or as due-date fallbacks for Instant.
 
+Rather than chasing every incremental upstream release, this fork aims to stay on a backend build that matches the latest relevant RWKV weights and needed features, updating as needed when new model weights or meaningful backend changes land.
+
 | Bundled configuration | Setting |
 | --- | --- |
 | Model size | Small only |
@@ -106,8 +108,7 @@ Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xc
 
 ## Roadmap
 
-- Keep the JSchoreels Anki backend pinned to Build 118.
-- **iPad support & optimization:** Enable native iPad availability and optimize layouts across Today, Decks, Reviewer, Browse, Statistics, Settings, and Split View / multitasking.
+- **iPad & iPhone Duo support:** Enable native iPad and iPhone Duo availability and optimize layouts across Today, Decks, Reviewer, Browse, Statistics, Settings, and Split View / multitasking.
 - **Bluetooth game controller support:** Add controller mapping (e.g., 8BitDo) for reviewing cards.
 - **Deck hierarchy badge palette:** Refine the depth-tier badge color sequence across `Up Next` and `Decks` to follow `purple → blue → green → yellow → orange → red`.
 - **RWKV-Instant queue parity edge cases:** Targeted verification across RWKV-Instant daily limits, sibling burying, and the due-date fallback when model scores are unavailable.
