@@ -97,7 +97,7 @@ public struct DeckHeroTile: View {
     }
 
     private func mixed(_ lhs: Color, with rhs: Color, by fraction: Double) -> Color {
-        lhs.mix(with: rhs, by: fraction, in: .perceptual)
+        lhs.amgiMix(with: rhs, by: fraction)
     }
 }
 

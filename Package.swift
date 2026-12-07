@@ -63,7 +63,7 @@ let interopSwiftSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "AnkiBridge",
-    platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
+    platforms: [.iOS(.v17), .macOS(.v15), .watchOS(.v11)],
     products: [
         .library(name: "AnkiKit", targets: ["AnkiKit"]),
         .library(name: "AnkiBackend", targets: ["AnkiBackend"]),

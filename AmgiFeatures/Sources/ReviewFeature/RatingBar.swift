@@ -69,7 +69,7 @@ struct RatingBar: View {
     private func ratingCard(_ choice: Choice) -> some View {
         let tone = choice.rating == .hard ? palette.cardStateLearning : choice.rating.reviewColor(in: palette)
         let fill = themeID == .doomAnki
-            ? tone.mix(with: palette.surfaceElevated, by: colorScheme == .dark ? 0.18 : 0, in: .perceptual)
+            ? tone.amgiMix(with: palette.surfaceElevated, by: colorScheme == .dark ? 0.18 : 0)
             : choice.rating.reviewButtonFill
         return ratingCard(choice.rating, label: choice.rating.reviewLabel, color: fill)
             .keyboardShortcut(

@@ -46,7 +46,7 @@ package struct BrowseView: View {
         @Bindable var model = model
         decoratedContent
             .searchable(text: $model.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search notes...")
-            .searchFocused($searchFocused)
+            .modifier(BrowseSearchFocusModifier(isFocused: $searchFocused))
             .task { await model.loadInitial() }
             // Keyed on the assembled query so text and deck changes
             // restart one search — SwiftUI cancels the previous run, which is
@@ -588,3 +588,15 @@ struct NoteRowView: View {
     }
 }
 #endif
+
+private struct BrowseSearchFocusModifier: ViewModifier {
+    var isFocused: FocusState<Bool>.Binding
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.searchFocused(isFocused)
+        } else {
+            content
+        }
+    }
+}

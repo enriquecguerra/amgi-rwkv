@@ -54,8 +54,8 @@ public struct StreakCard: View {
     private var flameDisc: some View {
         let gradientColors: [Color] = colorScheme == .light
             ? [
-                palette.cardStateRelearn.mix(with: palette.surfaceElevated, by: 0.28, in: .perceptual),
-                palette.cardStateLearning.mix(with: palette.surfaceElevated, by: 0.32, in: .perceptual),
+                palette.cardStateRelearn.amgiMix(with: palette.surfaceElevated, by: 0.28),
+                palette.cardStateLearning.amgiMix(with: palette.surfaceElevated, by: 0.32),
             ]
             : [palette.cardStateRelearn, palette.cardStateLearning]
         return Circle()

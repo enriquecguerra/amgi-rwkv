@@ -172,13 +172,7 @@ private extension HeatmapChartOptimized {
                             .id("heatmapContent")
                         }
                         .defaultScrollAnchor(.trailing)
-                        .onScrollGeometryChange(
-                            for: CGFloat.self,
-                            of: { geometry in geometry.contentOffset.x },
-                            action: { _, newValue in
-                                handleScroll(offset: newValue)
-                            }
-                        )
+                        .modifier(HeatmapScrollOffsetModifier(onChange: handleScroll(offset:)))
                     }
                 }
 
@@ -353,3 +347,21 @@ private extension HeatmapChartOptimized {
         .padding()
 }
 #endif
+
+private struct HeatmapScrollOffsetModifier: ViewModifier {
+    let onChange: (CGFloat) -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, macOS 15, watchOS 11, *) {
+            content.onScrollGeometryChange(
+                for: CGFloat.self,
+                of: { geometry in geometry.contentOffset.x },
+                action: { _, newValue in
+                    onChange(newValue)
+                }
+            )
+        } else {
+            content
+        }
+    }
+}

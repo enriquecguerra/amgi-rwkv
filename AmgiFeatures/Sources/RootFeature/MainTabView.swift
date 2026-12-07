@@ -52,28 +52,31 @@ struct MainTabView: View {
         let backgroundTravel = reduceMotion ? 0 : -0.20 * coverage
         ZStack {
             TabView(selection: $selection) {
-                Tab("Today", systemImage: "graduationcap", value: MainTab.today) {
-                    tabPage {
-                        StudyLandingView(onSelectDeck: openReviewer)
-                            .toolbarRole(.editor)
-                    }
+                tabPage {
+                    StudyLandingView(onSelectDeck: openReviewer)
+                        .toolbarRole(.editor)
                 }
-                Tab("Decks", systemImage: "rectangle.stack", value: MainTab.library) {
-                    tabPage {
-                        DeckListView(onStartReview: openReviewer, onImport: onImport)
-                            .toolbarRole(.editor)
-                    }
+                .tabItem { Label("Today", systemImage: "graduationcap") }
+                .tag(MainTab.today)
+
+                tabPage {
+                    DeckListView(onStartReview: openReviewer, onImport: onImport)
+                        .toolbarRole(.editor)
                 }
-                Tab("Stats", systemImage: "chart.bar", value: MainTab.stats) {
-                    tabPage {
-                        StatsDashboardView(refreshID: refreshID)
-                    }
+                .tabItem { Label("Decks", systemImage: "rectangle.stack") }
+                .tag(MainTab.library)
+
+                tabPage {
+                    StatsDashboardView(refreshID: refreshID)
                 }
-                Tab("Settings", systemImage: "gearshape", value: MainTab.settings) {
-                    tabPage {
-                        SettingsView(onSwitchProfile: { await switchProfile(to: $0) })
-                    }
+                .tabItem { Label("Stats", systemImage: "chart.bar") }
+                .tag(MainTab.stats)
+
+                tabPage {
+                    SettingsView(onSwitchProfile: { await switchProfile(to: $0) })
                 }
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(MainTab.settings)
             }
             .visualEffect { content, geometry in
                 content.offset(x: geometry.size.width * backgroundTravel)

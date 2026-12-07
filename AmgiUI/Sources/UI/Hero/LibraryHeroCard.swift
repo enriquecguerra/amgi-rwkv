@@ -76,8 +76,8 @@ public struct LibraryHeroCard: View {
     private var heroGradient: AmgiCardBackground {
         if themeID == .doomAnki {
             return .gradient(
-                start: palette.accent.mix(with: .black, by: 0.75, in: .perceptual),
-                end: palette.cardStateMature.mix(with: .black, by: 0.68, in: .perceptual),
+                start: palette.accent.amgiMix(with: .black, by: 0.75),
+                end: palette.cardStateMature.amgiMix(with: .black, by: 0.68),
                 angle: .degrees(155)
             )
         }

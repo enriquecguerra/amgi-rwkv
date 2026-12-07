@@ -12,10 +12,29 @@ public extension EnvironmentValues {
     @Entry var amgiThemeID: ThemeID = .minimal
 }
 
+public extension Color {
+    /// Cross-OS color blending: uses perceptual `.mix(with:by:in:)` on iOS 18+ / macOS 15+ / watchOS 11+,
+    /// and falls back to linear sRGB interpolation via `resolve(in:)` on iOS 17.
+    func amgiMix(with other: Color, by fraction: Double) -> Color {
+        if #available(iOS 18, macOS 15, watchOS 11, *) {
+            return self.mix(with: other, by: fraction, in: .perceptual)
+        }
+        let env = EnvironmentValues()
+        let a = self.resolve(in: env)
+        let b = other.resolve(in: env)
+        let t = Float(min(max(fraction, 0), 1))
+        let r = Double(a.linearRed * (1 - t) + b.linearRed * t)
+        let g = Double(a.linearGreen * (1 - t) + b.linearGreen * t)
+        let bl = Double(a.linearBlue * (1 - t) + b.linearBlue * t)
+        let op = Double(a.opacity * (1 - t) + b.opacity * t)
+        return Color(.sRGBLinear, red: r, green: g, blue: bl, opacity: op)
+    }
+}
+
 public extension Palette {
     func filledActionBackground(themeID: ThemeID, scheme: ColorScheme) -> Color {
         guard themeID == .doomAnki && scheme == .dark else { return accent }
-        return accent.mix(with: .black, by: 0.55, in: .perceptual)
+        return accent.amgiMix(with: .black, by: 0.55)
     }
 }
 
