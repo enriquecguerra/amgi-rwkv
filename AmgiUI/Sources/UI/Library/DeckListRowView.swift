@@ -33,9 +33,10 @@ public struct DeckListRowView: View {
     }
 
     public var body: some View {
-        Button(action: onTap) {
+        let depth = DeckTileGlyph.hierarchyDepth(of: data.fullName)
+        return Button(action: onTap) {
             HStack(spacing: 12) {
-                DeckTile(name: data.name, isFiltered: data.isFiltered)
+                DeckTile(name: data.name, depth: depth, isFiltered: data.isFiltered)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(data.name)
                         .amgiFont(.body)
@@ -103,12 +104,13 @@ public struct DeckListRowView: View {
 
 struct DeckTile: View {
     let name: String
+    var depth: Int? = nil
     let isFiltered: Bool
     var size: CGFloat = 40
     @Environment(\.palette) private var palette
 
     var body: some View {
-        let resolved = DeckTileGlyph.resolve(deckName: name, palette: palette)
+        let resolved = DeckTileGlyph.resolve(deckName: name, depth: depth, palette: palette)
         let fill: Color
         let glyphColor: Color
         switch resolved.mode {

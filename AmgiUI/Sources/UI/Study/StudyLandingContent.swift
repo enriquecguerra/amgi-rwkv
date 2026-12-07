@@ -260,7 +260,7 @@ public struct StudyLandingContent: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(expanded ? "Collapse \(deck.name)" : "Expand \(deck.name)")
             }
-            StudyDeckRow(data: deck) { onSelectDeck(deck.id) }
+            StudyDeckRow(data: deck, depth: row.depth) { onSelectDeck(deck.id) }
                 .disabled(deck.totalDue == 0)
         }
         .padding(.leading, CGFloat(min(row.depth, 4)) * AmgiSpacing.sm)

@@ -20,6 +20,7 @@ struct NativeCardView: View {
     let isAnswerSide: Bool
     let mediaFolder: URL?
     var compactTopInset = false
+    var oledEnabled = false
 
     @Environment(\.palette) private var palette
 
@@ -30,7 +31,7 @@ struct NativeCardView: View {
     var body: some View {
         ScrollView {
             AmgiCard(
-                background: .surface,
+                background: oledEnabled ? .solid(.black) : .surface,
                 cornerRadius: AmgiRadius.card,
                 contentInsets: EdgeInsets(top: compactTopInset ? 12 : 40, leading: 24, bottom: 40, trailing: 24)
             ) {
@@ -69,7 +70,7 @@ struct NativeCardView: View {
                 ))
                 .minimumScaleFactor(isFirst ? 0.5 : 1)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(palette.textPrimary)
+                .foregroundStyle(oledEnabled ? .white : palette.textPrimary)
         case .image(let filename):
             // Decoded and downsampled off the main thread — a full-resolution
             // decode here lands squarely in the answer-reveal frame.

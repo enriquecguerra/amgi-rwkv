@@ -86,7 +86,7 @@ public struct DeckGridCardView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: AmgiSpacing.sm) {
-            DeckTile(name: data.name, isFiltered: data.isFiltered)
+            DeckTile(name: data.name, depth: DeckTileGlyph.hierarchyDepth(of: data.fullName), isFiltered: data.isFiltered)
             Spacer(minLength: 0)
             if data.totalCount == 0 {
                 Image(systemName: "checkmark")

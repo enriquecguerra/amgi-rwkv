@@ -35,11 +35,6 @@ __AMGI_BASE_TAG__
         margin-left: var(--amgi-review-gutter-left);
         margin-right: var(--amgi-review-gutter-right);
     }
-    html.amgi-native-card-appearance #qa .note-oled-toggle,
-    html.amgi-native-card-appearance #qa .note-appearance-options,
-    html.amgi-native-card-appearance #qa .note-appearance-dismiss {
-        display: none !important;
-    }
     body.amgi-centered { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 40px); }
     body.amgi-centered.amgi-anchored { display: flow-root; }
     body.amgi-centered.amgi-anchored #qa { margin-block-start: var(--amgi-card-anchor, 0px); }
@@ -143,6 +138,55 @@ __AMGI_BASE_TAG__
     .night_mode a, .night_mode a:visited, .night_mode a:active { color: #8fb8ff; }
 </style>
 <style id="amgi-card-css"></style>
+<style id="amgi-appearance-css">
+    /* Always hide legacy template mobile appearance controls inside Amgi */
+    #qa .note-oled-toggle,
+    #qa .note-appearance-options,
+    #qa .note-appearance-dismiss {
+        display: none !important;
+    }
+    /* Generic note-type-independent OLED true-black surface */
+    html.amgi-oled.amgi-oled,
+    html.amgi-oled.amgi-oled body,
+    html.amgi-oled.amgi-oled body.card,
+    html.amgi-oled.amgi-oled .card {
+        background-color: #000000 !important;
+        background-image: none !important;
+        --rem-base: #000000;
+    }
+    html.amgi-oled.amgi-oled #qa {
+        background-color: transparent !important;
+    }
+    html.amgi-oled.amgi-oled .remnesis-card .remnesis-extra {
+        background-color: transparent !important;
+    }
+    /* Generic note-type-independent Compact first-field disclosure */
+    [data-amgi-compact-hidden="1"] {
+        display: none !important;
+    }
+    button.amgi-compact-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 12px auto 6px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(128, 128, 128, 0.34);
+        background: rgba(128, 128, 128, 0.14);
+        color: inherit;
+        font: 600 14px/1.2 -apple-system, system-ui, sans-serif;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    button.amgi-compact-toggle:active {
+        opacity: 0.72;
+    }
+    html.amgi-oled button.amgi-compact-toggle {
+        border-color: rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.08);
+    }
+</style>
 <script>
 // ── Globals ──────────────────────────────────────────────────────────
 var PLAY_ICON_HTML = __AMGI_PLAY_ICON_LITERAL__;
@@ -192,69 +236,264 @@ function amgiSetReviewGutters(left, right) {
     }
 }
 
-var AMGI_UNIFIED_APPEARANCE_THEMES = ['anking-oled', 'remnesis-oled'];
+window.__amgiAppearance = { oled: false, compact: null };
 
-function amgiSyncUnifiedAppearanceState(oled, compact, activeType) {
-    var states = window.noteOLEDState || (window.noteOLEDState = Object.create(null));
-    var themes = AMGI_UNIFIED_APPEARANCE_THEMES.slice();
-    if (activeType && themes.indexOf(activeType) === -1) {
-        themes.push(activeType);
-    }
-    for (var i = 0; i < themes.length; i++) {
-        var theme = themes[i];
-        if (typeof oled === 'boolean') {
-            states[theme + '-mobile-oled'] = oled;
-        }
-        if (typeof compact === 'boolean') {
-            states[theme + '-mobile-inline'] = !compact;
-        }
+function amgiEnsureAppearanceStyleLast() {
+    var style = document.getElementById('amgi-appearance-css');
+    if (style && style.parentNode === document.head && document.head.lastElementChild !== style) {
+        document.head.appendChild(style);
     }
 }
 
-function amgiSeedUnifiedAppearance(persistedOled, persistedCompact) {
-    amgiSyncUnifiedAppearanceState(persistedOled, persistedCompact, null);
+function amgiApplyOLED(oled) {
+    var enabled = !!oled;
+    document.documentElement.classList.toggle('amgi-oled', enabled);
+    document.documentElement.classList.remove('anking-oled', 'remnesis-oled');
+    amgiEnsureAppearanceStyleLast();
 }
 
-function amgiReviewAppearance(token, action, persistedOled, persistedCompact) {
+function amgiHasVisibleContent(el) {
+    if (!el) return false;
+    if ((el.textContent || '').trim().length > 0) return true;
+    return Boolean(el.querySelector && el.querySelector('img, video, audio, svg, table, iframe, canvas, mjx-container'));
+}
+
+function amgiIsCompactBoilerplate(el) {
+    if (!el || el.nodeType !== 1) return true;
+    var tag = el.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'BR' || tag === 'HR') return true;
+    if (el.hidden || el.getAttribute('aria-hidden') === 'true') return true;
+    if (el.matches && el.matches('.timer, #tags-container, .remnesis-tags, .remnesis-deck, .ankihub-view-note, #popup-container, .banner-ome, #one-by-one, #1by1-btns, #pic, .hintBtn, .amgi-compact-toggle, .note-oled-toggle, .note-appearance-options, .note-appearance-dismiss')) {
+        return true;
+    }
+    var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if (style && style.display === 'none') return true;
+    return !amgiHasVisibleContent(el);
+}
+
+function amgiCleanupCompact(qa) {
+    if (!qa) return;
+    qa.querySelectorAll('button.amgi-compact-toggle[data-amgi-compact-toggle="1"]').forEach(function(btn) {
+        btn.remove();
+    });
+    qa.querySelectorAll('[data-amgi-compact-hidden="1"]').forEach(function(el) {
+        el.removeAttribute('data-amgi-compact-hidden');
+    });
+    qa.querySelectorAll('.amgi-compact-wrap[data-amgi-compact-wrap="1"]').forEach(function(wrap) {
+        while (wrap.firstChild) {
+            wrap.parentNode.insertBefore(wrap.firstChild, wrap);
+        }
+        wrap.remove();
+    });
+    qa.querySelectorAll('.hintBtn[data-amgi-compact-hint="1"]').forEach(function(hint) {
+        hint.removeAttribute('data-amgi-compact-hint');
+        var btn = hint.querySelector('button');
+        var panel = hint.querySelector('div');
+        if (btn && panel && (panel.style.display === 'none' || panel.hidden)) {
+            btn.click();
+        }
+    });
+}
+
+function amgiInsertCompactToggle(target, label) {
+    if (!target || !target.parentNode) return;
+    target.setAttribute('data-amgi-compact-hidden', '1');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'amgi-compact-toggle';
+    btn.setAttribute('data-amgi-compact-toggle', '1');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = label || 'Extra';
+    btn.addEventListener('click', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var hidden = target.getAttribute('data-amgi-compact-hidden') === '1';
+        if (hidden) {
+            target.removeAttribute('data-amgi-compact-hidden');
+            btn.setAttribute('aria-expanded', 'true');
+        } else {
+            target.setAttribute('data-amgi-compact-hidden', '1');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    });
+    target.parentNode.insertBefore(btn, target);
+}
+
+function amgiFindGenericCompactTarget(qa) {
+    // Unwrap a single outer container (e.g., .card-frame) if present
+    var container = qa;
+    while (container) {
+        var elementChildren = Array.from(container.children).filter(function(c) {
+            return c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && c.tagName !== 'LINK';
+        });
+        if (elementChildren.length === 1 && elementChildren[0].tagName === 'DIV' && !elementChildren[0].classList.contains('cloze')) {
+            container = elementChildren[0];
+        } else {
+            break;
+        }
+    }
+
+    var children = Array.from(container.children);
+    var clozeNode = container.querySelector('.cloze, .cloze-inactive');
+
+    // Cloze card: first non-boilerplate block after the block containing the cloze
+    if (clozeNode) {
+        var clozeBlock = clozeNode;
+        while (clozeBlock && clozeBlock.parentNode !== container) {
+            clozeBlock = clozeBlock.parentNode;
+        }
+        var clozeIdx = children.indexOf(clozeBlock);
+        if (clozeIdx >= 0) {
+            for (var i = clozeIdx + 1; i < children.length; i++) {
+                if (!amgiIsCompactBoilerplate(children[i])) {
+                    var lbl = children[i].classList.contains('mycomments') ? 'Comment' : 'Extra';
+                    return { element: children[i], label: lbl };
+                }
+            }
+        }
+        // Built-in Cloze fallback: raw inline nodes after <hr> or <br> following the last cloze
+        var allClozes = container.querySelectorAll('.cloze, .cloze-inactive');
+        var lastCloze = allClozes.length ? allClozes[allClozes.length - 1] : null;
+        if (lastCloze && lastCloze.parentNode === container) {
+            var nodes = Array.from(container.childNodes);
+            var startIdx = nodes.indexOf(lastCloze);
+            var splitIdx = -1;
+            for (var j = startIdx + 1; j < nodes.length; j++) {
+                var n = nodes[j];
+                if (n.nodeType === 1 && (n.tagName === 'BR' || n.tagName === 'HR')) {
+                    splitIdx = j;
+                    break;
+                }
+            }
+            if (splitIdx >= 0) {
+                var trailing = [];
+                for (var k = splitIdx + 1; k < nodes.length; k++) {
+                    var tn = nodes[k];
+                    if (tn.nodeType === 1 && (tn.tagName === 'SCRIPT' || tn.tagName === 'STYLE')) continue;
+                    if (tn.nodeType === 3 && !(tn.nodeValue || '').trim()) {
+                        if (trailing.length) trailing.push(tn);
+                        continue;
+                    }
+                    trailing.push(tn);
+                }
+                if (trailing.length > 0) {
+                    var wrap = document.createElement('div');
+                    wrap.className = 'amgi-compact-wrap';
+                    wrap.setAttribute('data-amgi-compact-wrap', '1');
+                    container.insertBefore(wrap, trailing[0]);
+                    trailing.forEach(function(item) { wrap.appendChild(item); });
+                    if (amgiHasVisibleContent(wrap)) {
+                        return { element: wrap, label: 'Extra' };
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // Non-cloze card with <hr id="answer">: protect the 1st block (the Answer) and collapse the 2nd block
+    var answerHr = container.querySelector(':scope > hr#answer') || container.querySelector('hr#answer');
+    if (answerHr && answerHr.parentNode === container) {
+        var hrIdx = children.indexOf(answerHr);
+        var visibleAfter = [];
+        for (var a = hrIdx + 1; a < children.length; a++) {
+            if (!amgiIsCompactBoilerplate(children[a])) visibleAfter.push(children[a]);
+        }
+        if (visibleAfter.length >= 2) {
+            return { element: visibleAfter[1], label: 'Extra' };
+        }
+        return null;
+    }
+
+    // Non-cloze card with plain <hr> (e.g., Sketchy where Q+A are above <hr> and Extra is below)
+    var firstHr = container.querySelector(':scope > hr');
+    if (firstHr) {
+        var plainIdx = children.indexOf(firstHr);
+        for (var p = plainIdx + 1; p < children.length; p++) {
+            if (!amgiIsCompactBoilerplate(children[p])) {
+                return { element: children[p], label: 'Extra' };
+            }
+        }
+    }
+    return null;
+}
+
+function amgiApplyCompact(qa, isAnswerSide, compact) {
+    if (!qa) return;
+    amgiCleanupCompact(qa);
+    if (!isAnswerSide || typeof compact !== 'boolean') return;
+
+    // Tier 1a: Canonical #extra (AnKing, AnKing BLS/ACLS; skip if already inside a .hintBtn like AnKing IO)
+    var extra = qa.querySelector('#extra');
+    if (extra && !extra.closest('.hintBtn')) {
+        if (compact && amgiHasVisibleContent(extra)) {
+            var target = extra.closest('#anking-extra-content') || extra;
+            amgiInsertCompactToggle(target, 'Extra');
+        }
+        return;
+    }
+
+    // Tier 1b: Remnesis-style pre-collapsed first-field panel (#remnesis-extra + #remnesis-extra-button)
+    var remExtra = qa.querySelector('#remnesis-extra');
+    var remBtn = qa.querySelector('#remnesis-extra-button');
+    if (remExtra && remBtn) {
+        var hasExtra = remBtn.dataset && remBtn.dataset.hasExtra === 'true';
+        var buttonsRow = qa.querySelector('.remnesis-resource-buttons');
+        if (!compact && hasExtra) {
+            remExtra.classList.add('remnesis-extra-direct');
+            remExtra.hidden = false;
+            remBtn.hidden = true;
+            remBtn.setAttribute('aria-expanded', 'true');
+            if (buttonsRow && buttonsRow.parentNode && remExtra.nextSibling !== buttonsRow) {
+                buttonsRow.parentNode.insertBefore(remExtra, buttonsRow);
+            }
+        } else {
+            remExtra.classList.remove('remnesis-extra-direct');
+            remExtra.hidden = true;
+            remBtn.hidden = false;
+            remBtn.setAttribute('aria-expanded', 'false');
+            if (buttonsRow && buttonsRow.parentNode && buttonsRow.nextSibling !== remExtra) {
+                buttonsRow.parentNode.insertBefore(remExtra, buttonsRow.nextSibling);
+            }
+        }
+        return;
+    }
+
+    // Tier 1c: Auto-expanded first .hintBtn (e.g., Brands "Info", leaving #back untouched)
+    var hints = Array.from(qa.querySelectorAll('.hintBtn'));
+    for (var h = 0; h < hints.length; h++) {
+        var hint = hints[h];
+        var hintBtn = hint.querySelector('button');
+        var hintPanel = hint.querySelector('div');
+        if (!hintBtn || !hintPanel) continue;
+        var panelStyle = window.getComputedStyle ? window.getComputedStyle(hintPanel) : null;
+        var isExpanded = !hintPanel.hidden && (!panelStyle || panelStyle.display !== 'none') && amgiHasVisibleContent(hintPanel);
+        if (isExpanded) {
+            if (compact) {
+                hint.setAttribute('data-amgi-compact-hint', '1');
+                hintBtn.click();
+            }
+            return;
+        }
+    }
+
+    // Tier 2: Generic structural fallback (USPSTF, Sketchy, built-in Cloze, 3-field Basic)
+    if (!compact) return;
+    var match = amgiFindGenericCompactTarget(qa);
+    if (match && match.element) {
+        amgiInsertCompactToggle(match.element, match.label);
+    }
+}
+
+function amgiSetAppearance(oled, compact) {
+    var normalizedCompact = typeof compact === 'boolean' ? compact : null;
+    window.__amgiAppearance = { oled: !!oled, compact: normalizedCompact };
+    amgiApplyOLED(window.__amgiAppearance.oled);
     var qa = document.getElementById('qa');
-    if (!qa || qa.dataset.amgiReviewTap !== token) return null;
-    var controls = qa.querySelector('#note-appearance-options');
-    var oled = controls && controls.querySelector('button.note-appearance-oled');
-    var compact = controls && controls.querySelector('button.note-appearance-inline');
-    var supported = Boolean(oled && compact &&
-        oled.hasAttribute('aria-pressed') && compact.hasAttribute('aria-pressed'));
-    document.documentElement.classList.toggle('amgi-native-card-appearance', supported);
-    if (!supported) return null;
-
-    var toggleButton = qa.querySelector('.note-oled-toggle');
-    var activeType = (toggleButton && toggleButton.dataset) ? toggleButton.dataset.oledTheme : null;
-
-    if (action === 'oled') {
-        oled.click();
-    } else if (action === 'compact') {
-        compact.click();
-    } else {
-        var currentOled = oled.getAttribute('aria-pressed') === 'true';
-        var currentCompact = compact.getAttribute('aria-pressed') === 'true';
-        if (typeof persistedOled === 'boolean' && currentOled !== persistedOled) {
-            oled.click();
-        }
-        if (typeof persistedCompact === 'boolean' && currentCompact !== persistedCompact) {
-            compact.click();
-        }
+    if (qa) {
+        amgiApplyCompact(qa, amgiIsAnswerSide(), window.__amgiAppearance.compact);
     }
-
-    var finalOled = oled.getAttribute('aria-pressed') === 'true';
-    var finalCompact = compact.getAttribute('aria-pressed') === 'true';
-    var syncOled = action === 'oled' ? finalOled : (typeof persistedOled === 'boolean' ? persistedOled : null);
-    var syncCompact = action === 'compact' ? finalCompact : (typeof persistedCompact === 'boolean' ? persistedCompact : null);
-    amgiSyncUnifiedAppearanceState(syncOled, syncCompact, activeType);
-
-    return {
-        oled: finalOled,
-        compact: finalCompact,
-        compactLabel: compact.getAttribute('aria-label') || 'Compact field'
-    };
+    amgiReportCardTheme();
 }
 
 function amgiSetCardCSS(cssText) {
@@ -564,6 +803,7 @@ function amgiHoistDynamicHeadResources(element) {
         document.head.appendChild(clone);
         resource.remove();
     });
+    amgiEnsureAppearanceStyleLast();
 }
 async function amgiSetInnerHTML(element, html) {
     // Pause & drain video elements first (mirrors upstream setInnerHTML)
@@ -1201,6 +1441,8 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
 
         amgiSetupImageOcclusion();
         await amgiRunHooks(window.onShownHook);
+        amgiApplyOLED(window.__amgiAppearance.oled);
+        amgiApplyCompact(qa, !!(state && state.isAnswerSide), window.__amgiAppearance.compact);
         amgiAnchorCenteredCard(qa, state, previousAnchor);
         if (previousScrollY !== null) window.scrollTo(0, previousScrollY);
         if (state && state.reviewTapToken) qa.dataset.amgiReviewTap = state.reviewTapToken;

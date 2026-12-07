@@ -12,19 +12,21 @@ import Theme
 /// the deck name, and a trailing card count.
 public struct StudyDeckRow: View {
     public let data: StudyDeckRowData
+    public let depth: Int
     public let onTap: () -> Void
 
     @Environment(\.palette) private var palette
 
-    public init(data: StudyDeckRowData, onTap: @escaping () -> Void) {
+    public init(data: StudyDeckRowData, depth: Int = 0, onTap: @escaping () -> Void) {
         self.data = data
+        self.depth = depth
         self.onTap = onTap
     }
 
     public var body: some View {
         Button(action: onTap) {
             HStack(spacing: 12) {
-                StudyDeckTile(name: data.name, isFiltered: data.isFiltered)
+                StudyDeckTile(name: data.name, depth: depth, isFiltered: data.isFiltered)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(data.name)
                         .amgiFont(.body)
@@ -57,11 +59,12 @@ public struct StudyDeckRow: View {
 /// to avoid premature abstraction — promote when a third call site appears.
 private struct StudyDeckTile: View {
     let name: String
+    let depth: Int
     let isFiltered: Bool
     @Environment(\.palette) private var palette
 
     var body: some View {
-        let resolved = DeckTileGlyph.resolve(deckName: name, palette: palette)
+        let resolved = DeckTileGlyph.resolve(deckName: name, depth: depth, palette: palette)
         let fill: Color
         let glyphColor: Color
         switch resolved.mode {

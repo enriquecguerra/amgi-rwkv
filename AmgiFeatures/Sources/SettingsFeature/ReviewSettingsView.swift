@@ -63,6 +63,24 @@ package struct ReviewSettingsView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.playAudioInSilentMode))
     private var playAudioInSilentMode: Bool = false
 
+    @Shared(.appStorage(ReviewPreferences.Keys.cardAppearanceStartMode))
+    private var cardAppearanceStartModeRaw: String = CardAppearanceStartMode.cardDefault.rawValue
+
+    @Shared(.appStorage(ReviewPreferences.Keys.cardAppearanceDefaultOLED))
+    private var cardAppearanceDefaultOLED: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.cardAppearanceDefaultCompact))
+    private var cardAppearanceDefaultCompact: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.cardAppearanceOLED))
+    private var cardAppearanceOLED: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.cardAppearanceCompact))
+    private var cardAppearanceCompact: Bool = false
+
+    @Shared(.appStorage(ReviewPreferences.Keys.cardAppearanceDeckPresets))
+    private var cardAppearanceDeckPresetsRaw: String = "{}"
+
     @Shared(.appStorage(RwkvEnvironment.precisionKey))
     private var rwkvStatePrecision: String = RwkvEnvironment.defaultPrecision
 
@@ -78,6 +96,7 @@ package struct ReviewSettingsView: View {
     package var body: some View {
         SettingsPage {
             VStack(alignment: .leading, spacing: 0) {
+                cardAppearanceSection
                 reviewerBarsSection
                 barColorsSection
                 answerButtonsSection
@@ -94,6 +113,86 @@ package struct ReviewSettingsView: View {
         .task {
             let stored: Bool? = try? backend.getConfigJSONValue(for: fuzzDeltaConfigKey)
             showFuzzDelta = stored ?? false
+        }
+    }
+
+    private var cardAppearanceStartMode: CardAppearanceStartMode {
+        CardAppearanceStartMode(rawValue: cardAppearanceStartModeRaw) ?? .cardDefault
+    }
+
+    private var cardAppearanceSection: some View {
+        let mode = cardAppearanceStartMode
+        let presetCount = CardAppearancePresets.decode(cardAppearanceDeckPresetsRaw).count
+        return Group {
+            SettingsSectionHeader(title: "Card Appearance")
+            SettingsGroup {
+                SettingsMenuRow(
+                    title: "Session behavior",
+                    systemImage: "sparkles",
+                    tone: .accent,
+                    selection: Binding(
+                        get: { mode },
+                        set: { newMode in
+                            $cardAppearanceStartModeRaw.withLock { $0 = newMode.rawValue }
+                        }
+                    ),
+                    choices: CardAppearanceStartMode.allCases,
+                    optionTitle: { $0.displayName }
+                )
+                if mode != .cardDefault {
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "OLED black background",
+                        systemImage: "circle.lefthalf.filled",
+                        tone: .neutral,
+                        isOn: Binding(
+                            get: { mode == .rememberLast ? cardAppearanceOLED : cardAppearanceDefaultOLED },
+                            set: { value in
+                                $cardAppearanceDefaultOLED.withLock { $0 = value }
+                                if mode == .rememberLast {
+                                    $cardAppearanceOLED.withLock { $0 = value }
+                                }
+                            }
+                        )
+                    )
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "Compact extra field",
+                        systemImage: "rectangle.compress.vertical",
+                        tone: .accent,
+                        isOn: Binding(
+                            get: { mode == .rememberLast ? cardAppearanceCompact : cardAppearanceDefaultCompact },
+                            set: { value in
+                                $cardAppearanceDefaultCompact.withLock { $0 = value }
+                                if mode == .rememberLast {
+                                    $cardAppearanceCompact.withLock { $0 = value }
+                                }
+                            }
+                        )
+                    )
+                }
+                SettingsSeparator()
+                SettingsRowLink(
+                    title: "Deck presets",
+                    systemImage: "folder",
+                    tone: .mature,
+                    detail: presetCount == 0 ? "None" : "\(presetCount)"
+                ) {
+                    CardAppearanceDeckPresetsView()
+                }
+            }
+            SettingsFootnote(cardAppearanceFootnote(for: mode))
+        }
+    }
+
+    private func cardAppearanceFootnote(for mode: CardAppearanceStartMode) -> String {
+        switch mode {
+        case .cardDefault:
+            return "Starts from each card template's default and resets after every review session. Deck presets override this for a deck and its subdecks."
+        case .rememberLast:
+            return "Carries over your last OLED and Compact toggles across review sessions and app launches. Deck presets override this for a deck and its subdecks."
+        case .alwaysCustom:
+            return "Starts every review session with the OLED and Compact defaults above, regardless of temporary toggles during review. Deck presets override this for a deck and its subdecks."
         }
     }
 
@@ -278,14 +377,7 @@ package struct ReviewSettingsView: View {
                     }
                 )
             }
-            Text("Compact low-rank matches the Windows default for the Small models. Storage precision affects memory, disk use, and predictions. Changing it rebuilds the local model state from review history.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.leading)
-                .lineSpacing(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, AmgiSpacing.md)
-                .padding(.horizontal, AmgiSpacing.lg * 2)
+            SettingsFootnote("Compact low-rank matches the Windows default for the Small models. Storage precision affects memory, disk use, and predictions. Changing it rebuilds the local model state from review history.")
             SettingsSectionHeader(title: "RWKV Maintenance")
             SettingsGroup {
                 SettingsButtonRow(
@@ -339,6 +431,145 @@ package struct ReviewSettingsView: View {
         }
     }
 
+}
+
+private struct CardAppearanceDeckPresetsView: View {
+    @Shared(.appStorage(ReviewPreferences.Keys.cardAppearanceDeckPresets))
+    private var presetsRaw: String = "{}"
+
+    @Dependency(\.deckClient) private var deckClient
+    @Environment(\.palette) private var palette
+    @State private var decks: [DeckInfo] = []
+
+    private var presets: [String: CardAppearanceDeckPreset] {
+        CardAppearancePresets.decode(presetsRaw)
+    }
+
+    private var sortedPresetKeys: [String] {
+        presets.keys.sorted()
+    }
+
+    private var availableDecksToAdd: [DeckInfo] {
+        let existing = Set(presets.keys)
+        return decks.filter { !existing.contains($0.name) }
+    }
+
+    var body: some View {
+        SettingsPage {
+            VStack(alignment: .leading, spacing: 0) {
+                if !availableDecksToAdd.isEmpty {
+                    SettingsSectionHeader(title: "Add Deck Preset")
+                    SettingsGroup {
+                        Menu {
+                            ForEach(availableDecksToAdd) { deck in
+                                Button(deck.name) {
+                                    addPreset(for: deck.name)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: AmgiSpacing.md) {
+                                SettingsIconTile(systemImage: "plus", tone: .accent)
+                                Text("Choose a deck…")
+                                    .amgiFont(.body)
+                                    .foregroundStyle(palette.textPrimary)
+                                Spacer(minLength: AmgiSpacing.sm)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .amgiFont(.micro)
+                                    .foregroundStyle(palette.textTertiary)
+                            }
+                            .padding(.horizontal, AmgiSpacing.lg)
+                            .padding(.vertical, AmgiSpacing.md)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    SettingsFootnote("A preset on a parent deck also applies to its subdecks unless a subdeck defines its own preset.")
+                }
+
+                if sortedPresetKeys.isEmpty {
+                    SettingsSectionHeader(title: "Active Presets")
+                    SettingsGroup {
+                        Text("No deck presets yet. Add a deck above to pin OLED or Compact behavior for that deck.")
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, AmgiSpacing.lg)
+                            .padding(.vertical, AmgiSpacing.md)
+                    }
+                } else {
+                    ForEach(sortedPresetKeys, id: \.self) { deckName in
+                        if let preset = presets[deckName] {
+                            SettingsSectionHeader(title: deckName)
+                            SettingsGroup {
+                                SettingsToggleRow(
+                                    title: "OLED black background",
+                                    systemImage: "circle.lefthalf.filled",
+                                    tone: .neutral,
+                                    isOn: Binding(
+                                        get: { preset.oled },
+                                        set: { updatePreset(for: deckName, oled: $0, compact: preset.compact) }
+                                    )
+                                )
+                                SettingsSeparator()
+                                SettingsToggleRow(
+                                    title: "Compact extra field",
+                                    systemImage: "rectangle.compress.vertical",
+                                    tone: .accent,
+                                    isOn: Binding(
+                                        get: { preset.compact },
+                                        set: { updatePreset(for: deckName, oled: preset.oled, compact: $0) }
+                                    )
+                                )
+                                SettingsSeparator()
+                                Button(role: .destructive) {
+                                    removePreset(for: deckName)
+                                } label: {
+                                    HStack(spacing: AmgiSpacing.md) {
+                                        SettingsIconTile(systemImage: "trash", tone: .danger)
+                                        Text("Remove preset")
+                                            .amgiFont(.body)
+                                            .foregroundStyle(palette.danger)
+                                        Spacer(minLength: AmgiSpacing.sm)
+                                    }
+                                    .padding(.horizontal, AmgiSpacing.lg)
+                                    .padding(.vertical, AmgiSpacing.md)
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: 630)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle("Deck Presets")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            decks = (try? await deckClient.fetchAll()) ?? []
+        }
+    }
+
+    private func addPreset(for deckName: String) {
+        var next = presets
+        next[deckName] = CardAppearanceDeckPreset(oled: true, compact: true)
+        $presetsRaw.withLock { $0 = CardAppearancePresets.encode(next) }
+    }
+
+    private func updatePreset(for deckName: String, oled: Bool, compact: Bool) {
+        var next = presets
+        next[deckName] = CardAppearanceDeckPreset(oled: oled, compact: compact)
+        $presetsRaw.withLock { $0 = CardAppearancePresets.encode(next) }
+    }
+
+    private func removePreset(for deckName: String) {
+        var next = presets
+        next.removeValue(forKey: deckName)
+        $presetsRaw.withLock { $0 = CardAppearancePresets.encode(next) }
+    }
 }
 
 #if DEBUG

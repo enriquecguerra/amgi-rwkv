@@ -23,46 +23,104 @@ private final class TTSUtterance: AVSpeechUtterance {
 @Observable
 @MainActor
 final class ReviewCardAppearance {
-    struct Options: Equatable {
-        let oled: Bool
-        let compact: Bool
-        let compactLabel: String
-    }
-
-    private(set) var options: Options?
+    private(set) var oled: Bool = false
+    private(set) var compactOverride: Bool? = nil
     @ObservationIgnored private weak var webView: WKWebView?
-    @ObservationIgnored private var token = ""
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var configuredDeckName: String?
+    @ObservationIgnored private var userToggledInSession = false
+
+    var isCompactActive: Bool { compactOverride ?? false }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        loadGlobalInitialState()
     }
 
-    private var persistedOLED: Bool? {
-        get {
-            guard defaults.object(forKey: ReviewPreferences.Keys.cardAppearanceOLED) != nil else { return nil }
-            return defaults.bool(forKey: ReviewPreferences.Keys.cardAppearanceOLED)
-        }
-        set {
-            if let newValue {
-                defaults.set(newValue, forKey: ReviewPreferences.Keys.cardAppearanceOLED)
+    private var startMode: CardAppearanceStartMode {
+        guard let raw = defaults.string(forKey: ReviewPreferences.Keys.cardAppearanceStartMode),
+              let mode = CardAppearanceStartMode(rawValue: raw)
+        else { return .cardDefault }
+        return mode
+    }
+
+    private func loadGlobalInitialState() {
+        switch startMode {
+        case .cardDefault:
+            oled = false
+            compactOverride = nil
+        case .alwaysCustom:
+            oled = defaults.bool(forKey: ReviewPreferences.Keys.cardAppearanceDefaultOLED)
+            compactOverride = defaults.bool(forKey: ReviewPreferences.Keys.cardAppearanceDefaultCompact)
+        case .rememberLast:
+            if defaults.object(forKey: ReviewPreferences.Keys.cardAppearanceOLED) != nil {
+                oled = defaults.bool(forKey: ReviewPreferences.Keys.cardAppearanceOLED)
             } else {
-                defaults.removeObject(forKey: ReviewPreferences.Keys.cardAppearanceOLED)
+                oled = defaults.bool(forKey: ReviewPreferences.Keys.cardAppearanceDefaultOLED)
+            }
+            if defaults.object(forKey: ReviewPreferences.Keys.cardAppearanceCompact) != nil {
+                compactOverride = defaults.bool(forKey: ReviewPreferences.Keys.cardAppearanceCompact)
+            } else {
+                compactOverride = defaults.bool(forKey: ReviewPreferences.Keys.cardAppearanceDefaultCompact)
             }
         }
     }
 
-    private var persistedCompact: Bool? {
-        get {
-            guard defaults.object(forKey: ReviewPreferences.Keys.cardAppearanceCompact) != nil else { return nil }
-            return defaults.bool(forKey: ReviewPreferences.Keys.cardAppearanceCompact)
+    func configure(forDeckFullName deckFullName: String) {
+        guard !deckFullName.isEmpty, configuredDeckName != deckFullName, !userToggledInSession else { return }
+        configuredDeckName = deckFullName
+        let rawPresets = defaults.string(forKey: ReviewPreferences.Keys.cardAppearanceDeckPresets) ?? "{}"
+        let presets = CardAppearancePresets.decode(rawPresets)
+        if let preset = CardAppearancePresets.resolve(forDeckFullName: deckFullName, in: presets) {
+            oled = preset.oled
+            compactOverride = preset.compact
+        } else {
+            loadGlobalInitialState()
         }
-        set {
-            if let newValue {
-                defaults.set(newValue, forKey: ReviewPreferences.Keys.cardAppearanceCompact)
-            } else {
-                defaults.removeObject(forKey: ReviewPreferences.Keys.cardAppearanceCompact)
+        if let webView {
+            apply(to: webView)
+        }
+    }
+
+    func reloadFromPreferences() {
+        userToggledInSession = false
+        let previousDeck = configuredDeckName
+        configuredDeckName = nil
+        if let previousDeck, !previousDeck.isEmpty {
+            configure(forDeckFullName: previousDeck)
+        } else {
+            loadGlobalInitialState()
+            if let webView {
+                apply(to: webView)
             }
+        }
+    }
+
+    func attach(to webView: WKWebView) {
+        self.webView = webView
+        apply(to: webView)
+    }
+
+    func toggleOLED() {
+        userToggledInSession = true
+        oled.toggle()
+        if startMode == .rememberLast {
+            defaults.set(oled, forKey: ReviewPreferences.Keys.cardAppearanceOLED)
+        }
+        if let webView {
+            apply(to: webView)
+        }
+    }
+
+    func toggleCompact() {
+        userToggledInSession = true
+        let next = !(compactOverride ?? false)
+        compactOverride = next
+        if startMode == .rememberLast {
+            defaults.set(next, forKey: ReviewPreferences.Keys.cardAppearanceCompact)
+        }
+        if let webView {
+            apply(to: webView)
         }
     }
 
@@ -71,42 +129,10 @@ final class ReviewCardAppearance {
         return value ? "true" : "false"
     }
 
-    func seed(in webView: WKWebView) {
-        let oledArg = jsBoolOrNull(persistedOLED)
-        let compactArg = jsBoolOrNull(persistedCompact)
-        guard oledArg != "null" || compactArg != "null" else { return }
-        webView.evaluateJavaScript("amgiSeedUnifiedAppearance(\(oledArg), \(compactArg));")
-    }
-
-    func refresh(in webView: WKWebView, token: String) {
-        self.webView = webView
-        self.token = token
-        evaluate("")
-    }
-
-    func toggleOLED() { evaluate("oled") }
-    func toggleCompact() { evaluate("compact") }
-
-    private func evaluate(_ action: String) {
-        guard let webView, !token.isEmpty else { return }
-        let token = self.token
-        let oledArg = jsBoolOrNull(persistedOLED)
-        let compactArg = jsBoolOrNull(persistedCompact)
-        webView.evaluateJavaScript("amgiReviewAppearance('\(token)', '\(action)', \(oledArg), \(compactArg))") { [weak self, weak webView] value, _ in
-            guard let self, self.webView === webView, self.token == token else { return }
-            guard let values = value as? [String: Any],
-                  let oled = values["oled"] as? Bool, let compact = values["compact"] as? Bool,
-                  let label = values["compactLabel"] as? String else {
-                options = nil
-                return
-            }
-            if action == "oled" {
-                persistedOLED = oled
-            } else if action == "compact" {
-                persistedCompact = compact
-            }
-            options = Options(oled: oled, compact: compact, compactLabel: label)
-        }
+    func apply(to webView: WKWebView) {
+        let oledArg = oled ? "true" : "false"
+        let compactArg = jsBoolOrNull(compactOverride)
+        webView.evaluateJavaScript("amgiSetAppearance(\(oledArg), \(compactArg));")
     }
 }
 
@@ -217,7 +243,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
                    !token.isEmpty, token == reviewTapToken, token != lastReadyToken {
                     lastReadyToken = token
                     if let currentWebView {
-                        appearance?.refresh(in: currentWebView, token: token)
+                        appearance?.attach(to: currentWebView)
                     }
                     onCardReady?()
                 }
@@ -356,7 +382,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         isPageLoaded = true
         applyReviewLayout(to: webView)
-        appearance?.seed(in: webView)
+        appearance?.attach(to: webView)
 
         guard let pendingUpdateScript else { return }
         self.pendingUpdateScript = nil

@@ -23,8 +23,9 @@ enum DeckTileGlyph {
         }
     }
 
-    static func resolve(deckName: String, palette: Palette) -> Resolved {
+    static func resolve(deckName: String, depth: Int? = nil, palette: Palette) -> Resolved {
         let trimmed = deckName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedTint = depth.map { tint(forDepth: $0, palette: palette) } ?? tint(for: trimmed, palette: palette)
         if palette.deckGlyph == .monogram {
             // Strip a leading emoji (and following space) so "📚 Books" → "B".
             var name = trimmed
@@ -33,7 +34,7 @@ enum DeckTileGlyph {
             }
             return Resolved(
                 display: abbreviation(from: name),
-                mode: .monogram(tint: tint(for: trimmed, palette: palette))
+                mode: .monogram(tint: resolvedTint)
             )
         }
         if let firstChar = trimmed.first, isEmojiPresentation(firstChar) {
@@ -41,8 +42,34 @@ enum DeckTileGlyph {
         }
         return Resolved(
             display: abbreviation(from: trimmed),
-            mode: .letter(tint: tint(for: trimmed, palette: palette))
+            mode: .letter(tint: resolvedTint)
         )
+    }
+
+    static func hierarchyDepth(of fullName: String) -> Int {
+        var depth = 0
+        var index = fullName.startIndex
+        while index < fullName.endIndex {
+            let next = fullName.index(after: index)
+            if next < fullName.endIndex, fullName[index] == ":", fullName[next] == ":" {
+                depth += 1
+                index = fullName.index(after: next)
+            } else {
+                index = next
+            }
+        }
+        return depth
+    }
+
+    private static func tint(forDepth depth: Int, palette: Palette) -> Color {
+        let tiers: [Color] = [
+            palette.cardStateNew,
+            palette.cardStateMature,
+            palette.cardStateReview,
+            palette.cardStateLearning,
+            palette.cardStateRelearn
+        ]
+        return tiers[max(0, depth) % tiers.count]
     }
 
     private static func isEmojiPresentation(_ c: Character) -> Bool {

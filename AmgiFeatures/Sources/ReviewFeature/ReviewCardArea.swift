@@ -270,7 +270,8 @@ struct ReviewCardArea: View {
                     content: isBack ? back : front,
                     isAnswerSide: isBack,
                     mediaFolder: mediaFolder,
-                    compactTopInset: compactTopInset
+                    compactTopInset: compactTopInset,
+                    oledEnabled: appearance.oled
                 )
                 .contentShape(Rectangle())
                 .simultaneousGesture(
@@ -282,6 +283,7 @@ struct ReviewCardArea: View {
             }
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         case .html:
+            let _ = appearance.oled
             VStack(spacing: 0) {
                 CardWebView(
                     html: isBack ? session.backHTML : session.frontHTML,

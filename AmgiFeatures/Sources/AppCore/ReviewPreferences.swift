@@ -28,8 +28,68 @@ public enum ReviewPreferences {
         public static let hideReviewerTopControls = "review_pref_hide_reviewer_top_controls"
         public static let hideReviewStatusBar = "review_pref_hide_review_status_bar"
         public static let showRevealButton = "review_pref_show_reveal_button"
+        public static let cardAppearanceStartMode = "review_pref_card_appearance_start_mode"
+        public static let cardAppearanceDefaultOLED = "review_pref_card_appearance_default_oled"
+        public static let cardAppearanceDefaultCompact = "review_pref_card_appearance_default_compact"
         public static let cardAppearanceOLED = "review_pref_card_appearance_oled"
         public static let cardAppearanceCompact = "review_pref_card_appearance_compact"
+        public static let cardAppearanceDeckPresets = "review_pref_card_appearance_deck_presets"
+    }
+}
+
+public enum CardAppearanceStartMode: String, CaseIterable, Identifiable, Sendable {
+    case cardDefault
+    case rememberLast
+    case alwaysCustom
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .cardDefault: "Card template default"
+        case .rememberLast: "Remember last used"
+        case .alwaysCustom: "Always use defaults"
+        }
+    }
+}
+
+public struct CardAppearanceDeckPreset: Codable, Equatable, Sendable {
+    public var oled: Bool
+    public var compact: Bool
+
+    public init(oled: Bool, compact: Bool) {
+        self.oled = oled
+        self.compact = compact
+    }
+}
+
+public enum CardAppearancePresets {
+    public static func decode(_ raw: String) -> [String: CardAppearanceDeckPreset] {
+        guard let data = raw.data(using: .utf8),
+              let dict = try? JSONDecoder().decode([String: CardAppearanceDeckPreset].self, from: data)
+        else { return [:] }
+        return dict
+    }
+
+    public static func encode(_ presets: [String: CardAppearanceDeckPreset]) -> String {
+        guard let data = try? JSONEncoder().encode(presets),
+              let str = String(data: data, encoding: .utf8)
+        else { return "{}" }
+        return str
+    }
+
+    /// Resolves the nearest preset matching `deckFullName` or any parent deck in its "::" hierarchy.
+    public static func resolve(
+        forDeckFullName deckFullName: String,
+        in presets: [String: CardAppearanceDeckPreset]
+    ) -> CardAppearanceDeckPreset? {
+        guard !deckFullName.isEmpty, !presets.isEmpty else { return nil }
+        var candidate = deckFullName
+        while true {
+            if let hit = presets[candidate] { return hit }
+            guard let range = candidate.range(of: "::", options: .backwards) else { return nil }
+            candidate = String(candidate[..<range.lowerBound])
+        }
     }
 }
 

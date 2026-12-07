@@ -144,4 +144,16 @@ import Theme
         // The tile resolves against the palette; the DTO must not pre-bake a glyph.
         #expect(data.deckName == "📚 Books")
     }
+
+    @Test func depthTierTintUsesHierarchyColorsWithoutSuspendedGray() {
+        let minimal = ThemeRegistry.shared.palette(id: .minimal, scheme: .dark)
+        let d0 = DeckTileGlyph.resolve(deckName: "Medicine", depth: 0, palette: minimal)
+        let d1 = DeckTileGlyph.resolve(deckName: "Boards", depth: 1, palette: minimal)
+        let d2 = DeckTileGlyph.resolve(deckName: "AnKing", depth: 2, palette: minimal)
+        #expect(d0.mode == .monogram(tint: minimal.cardStateNew))
+        #expect(d1.mode == .monogram(tint: minimal.cardStateMature))
+        #expect(d2.mode == .monogram(tint: minimal.cardStateReview))
+        #expect(DeckTileGlyph.hierarchyDepth(of: "Medicine") == 0)
+        #expect(DeckTileGlyph.hierarchyDepth(of: "Medicine::Boards::AnKing") == 2)
+    }
 }

@@ -150,7 +150,7 @@ struct CardWebView {
     }
 
     func updateWebView(_ webView: WKWebView, coordinator: CardWebViewCoordinator) {
-        let isDarkMode = colorScheme == .dark
+        let isDarkMode = colorScheme == .dark || (appearance?.oled ?? false)
         let alignTop = contentAlignment == .top
 
         // Both signatures are derived from the *inputs*, never from the
