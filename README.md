@@ -133,16 +133,7 @@ Amgi application development tracks original Amgi. See [Upstream synchronization
 
 ## Credits and license
 
-Amgi RWKV is based on [Ivan Melck’s FSRS-7 / RWKV fork](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv) of [Vladimir Gusev’s original Amgi](https://github.com/antigluten/amgi). [DreamAfar’s Amgi fork](https://github.com/DreamAfar/Amgi) contributed features including image occlusion and template editing. The Anki project developed the [original Anki Rust engine](https://github.com/ankitects/anki), [JSchoreels](https://github.com/JSchoreels/anki) maintains the engine fork and [RWKV models](https://github.com/JSchoreels/anki-rwkv) used here, and Open Spaced Repetition maintains the [FSRS scheduling models](https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler).
-
-- [Amgi RWKV fork](https://github.com/enriquecguerra/amgi-rwkv)
-- [Ivan Melck’s FSRS-7 / RWKV fork](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv)
-- [Original Amgi by Vladimir Gusev](https://github.com/antigluten/amgi)
-- [DreamAfar’s Amgi fork](https://github.com/DreamAfar/Amgi)
-- [Original Anki engine](https://github.com/ankitects/anki)
-- [JSchoreels’ Anki engine fork](https://github.com/JSchoreels/anki)
-- [JSchoreels’ RWKV models](https://github.com/JSchoreels/anki-rwkv)
-- [FSRS scheduling models](https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler)
+[Amgi RWKV](https://github.com/enriquecguerra/amgi-rwkv) is based on [Ivan Melck’s FSRS-7 / RWKV fork](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv) of [Vladimir Gusev’s original Amgi](https://github.com/antigluten/amgi). [DreamAfar’s Amgi fork](https://github.com/DreamAfar/Amgi) contributed features including image occlusion and template editing. The Anki project developed the [original Anki Rust engine](https://github.com/ankitects/anki), JSchoreels maintains the [Anki engine fork](https://github.com/JSchoreels/anki) and [RWKV models](https://github.com/JSchoreels/anki-rwkv) used here, and Open Spaced Repetition maintains the [FSRS scheduling models](https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler).
 
 Purchasing AnkiMobile, the official iPhone and iPad app, helps fund Anki development and keep AnkiWeb running. [AnkiMobile on the App Store](https://apps.apple.com/app/id373493387)
 
