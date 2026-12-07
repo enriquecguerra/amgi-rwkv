@@ -28,6 +28,8 @@ public enum ReviewPreferences {
         public static let hideReviewerTopControls = "review_pref_hide_reviewer_top_controls"
         public static let hideReviewStatusBar = "review_pref_hide_review_status_bar"
         public static let showRevealButton = "review_pref_show_reveal_button"
+        public static let cardAppearanceOLED = "review_pref_card_appearance_oled"
+        public static let cardAppearanceCompact = "review_pref_card_appearance_compact"
     }
 }
 

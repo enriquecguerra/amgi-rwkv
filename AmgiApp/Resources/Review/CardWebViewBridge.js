@@ -192,7 +192,30 @@ function amgiSetReviewGutters(left, right) {
     }
 }
 
-function amgiReviewAppearance(token, action) {
+var AMGI_UNIFIED_APPEARANCE_THEMES = ['anking-oled', 'remnesis-oled'];
+
+function amgiSyncUnifiedAppearanceState(oled, compact, activeType) {
+    var states = window.noteOLEDState || (window.noteOLEDState = Object.create(null));
+    var themes = AMGI_UNIFIED_APPEARANCE_THEMES.slice();
+    if (activeType && themes.indexOf(activeType) === -1) {
+        themes.push(activeType);
+    }
+    for (var i = 0; i < themes.length; i++) {
+        var theme = themes[i];
+        if (typeof oled === 'boolean') {
+            states[theme + '-mobile-oled'] = oled;
+        }
+        if (typeof compact === 'boolean') {
+            states[theme + '-mobile-inline'] = !compact;
+        }
+    }
+}
+
+function amgiSeedUnifiedAppearance(persistedOled, persistedCompact) {
+    amgiSyncUnifiedAppearanceState(persistedOled, persistedCompact, null);
+}
+
+function amgiReviewAppearance(token, action, persistedOled, persistedCompact) {
     var qa = document.getElementById('qa');
     if (!qa || qa.dataset.amgiReviewTap !== token) return null;
     var controls = qa.querySelector('#note-appearance-options');
@@ -202,11 +225,34 @@ function amgiReviewAppearance(token, action) {
         oled.hasAttribute('aria-pressed') && compact.hasAttribute('aria-pressed'));
     document.documentElement.classList.toggle('amgi-native-card-appearance', supported);
     if (!supported) return null;
-    if (action === 'oled') oled.click();
-    if (action === 'compact') compact.click();
+
+    var toggleButton = qa.querySelector('.note-oled-toggle');
+    var activeType = (toggleButton && toggleButton.dataset) ? toggleButton.dataset.oledTheme : null;
+
+    if (action === 'oled') {
+        oled.click();
+    } else if (action === 'compact') {
+        compact.click();
+    } else {
+        var currentOled = oled.getAttribute('aria-pressed') === 'true';
+        var currentCompact = compact.getAttribute('aria-pressed') === 'true';
+        if (typeof persistedOled === 'boolean' && currentOled !== persistedOled) {
+            oled.click();
+        }
+        if (typeof persistedCompact === 'boolean' && currentCompact !== persistedCompact) {
+            compact.click();
+        }
+    }
+
+    var finalOled = oled.getAttribute('aria-pressed') === 'true';
+    var finalCompact = compact.getAttribute('aria-pressed') === 'true';
+    var syncOled = action === 'oled' ? finalOled : (typeof persistedOled === 'boolean' ? persistedOled : null);
+    var syncCompact = action === 'compact' ? finalCompact : (typeof persistedCompact === 'boolean' ? persistedCompact : null);
+    amgiSyncUnifiedAppearanceState(syncOled, syncCompact, activeType);
+
     return {
-        oled: oled.getAttribute('aria-pressed') === 'true',
-        compact: compact.getAttribute('aria-pressed') === 'true',
+        oled: finalOled,
+        compact: finalCompact,
         compactLabel: compact.getAttribute('aria-label') || 'Compact field'
     };
 }

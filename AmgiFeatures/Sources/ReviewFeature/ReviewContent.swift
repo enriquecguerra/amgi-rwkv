@@ -58,6 +58,7 @@ struct ReviewContent: View {
     @State private var mountsReviewSettings = false
     @State private var showHiddenMenu = false
     @State private var hiddenMenuPresented = false
+    @State private var hiddenMenuInteractionID = 0
     @State private var appearance = ReviewCardAppearance()
     @Shared(.appStorage(ReviewPreferences.Keys.matchBothReviewerBars))
     private var matchBothReviewerBars = false
@@ -91,10 +92,6 @@ struct ReviewContent: View {
             if !topBarHidden {
                 reviewerBar
                     .frame(height: visibleTopBarHeight)
-            } else if showHiddenMenu && !landscape {
-                cardBackground
-                    .frame(height: 52)
-                    .transition(.opacity)
             }
 
             if let startError = session.startError {
@@ -122,7 +119,7 @@ struct ReviewContent: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topLeading) {
             if session.currentCardId != nil {
-                reviewerControls(landscape: landscape)
+                reviewerControls(landscape: landscape, insets: insets)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -133,9 +130,9 @@ struct ReviewContent: View {
                     .padding(.trailing, landscape ? 56 : 12)
             }
         }
-        .task(id: showHiddenMenu && !hiddenMenuPresented) {
+        .task(id: showHiddenMenu && !hiddenMenuPresented ? hiddenMenuInteractionID + 1 : 0) {
             guard showHiddenMenu, !hiddenMenuPresented else { return }
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            do { try await Task.sleep(for: .milliseconds(3500)) } catch { return }
             if !hiddenMenuPresented {
                 withAnimation(AmgiMotion.quick) { showHiddenMenu = false }
             }
@@ -155,17 +152,28 @@ struct ReviewContent: View {
     }
 
     private func reviewerPages(_ geometry: GeometryProxy, landscape: Bool) -> some View {
-        let width = geometry.size.width + (landscape ? geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing : 0)
+        let safeLeading = landscape ? geometry.safeAreaInsets.leading : 0
+        let safeTrailing = landscape ? geometry.safeAreaInsets.trailing : 0
+        let width = geometry.size.width + safeLeading + safeTrailing
+        let settingsVisible = mountsReviewSettings || settingsProgress > 0 || showReviewSettings
         return ZStack(alignment: .leading) {
+            if settingsVisible {
+                palette.pageBackground(for: colorScheme)
+                    .padding(.leading, -safeLeading)
+                    .padding(.trailing, -safeTrailing)
+                    .ignoresSafeArea(.container, edges: .all)
+            }
             reviewerSurface(landscape: landscape, insets: geometry.safeAreaInsets)
                 .background {
-                    // Keep the safe-area fills attached to the moving page.
+                    // Keep the safe-area fills attached to the moving page across full landscape width.
                     VStack(spacing: 0) {
                         topBackground.frame(height: geometry.safeAreaInsets.top)
                         cardBackground
                         bottomBackground.frame(height: geometry.safeAreaInsets.bottom)
                     }
-                    .ignoresSafeArea(.container, edges: landscape ? .all : .vertical)
+                    .padding(.leading, -safeLeading)
+                    .padding(.trailing, -safeTrailing)
+                    .ignoresSafeArea(.container, edges: .vertical)
                 }
                 .visualEffect { content, _ in
                     content.offset(x: -settingsProgress * width)
@@ -187,7 +195,12 @@ struct ReviewContent: View {
                             }
                         }
                 }
-                .background(palette.pageBackground(for: colorScheme).ignoresSafeArea(.container, edges: landscape ? .all : .vertical))
+                .background {
+                    palette.pageBackground(for: colorScheme)
+                        .padding(.leading, -safeLeading)
+                        .padding(.trailing, -safeTrailing)
+                        .ignoresSafeArea(.container, edges: .vertical)
+                }
                 .visualEffect { content, _ in
                     content.offset(x: (1 - settingsProgress) * width)
                 }
@@ -343,55 +356,60 @@ struct ReviewContent: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Back")
         .disabled(session.isAdvancing)
     }
 
+    @ViewBuilder
     private var reviewerNavigation: some View {
-        HStack(spacing: 0) {
-            reviewerBackButton
-            if reviewerSettingsContent != nil {
-                Button {
-                    settleSettingsPage(at: 1)
-                } label: {
-                    Image(systemName: "gearshape")
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Review settings")
-                .disabled(!keyboardActive || session.isAdvancing)
+        reviewerBackButton
+        if reviewerSettingsContent != nil {
+            Button {
+                settleSettingsPage(at: 1)
+            } label: {
+                Image(systemName: "gearshape")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Review settings")
+            .disabled(!keyboardActive || session.isAdvancing)
         }
-        .buttonStyle(.plain)
     }
 
-    private func reviewerControls(landscape: Bool) -> some View {
+    private func reviewerControls(landscape: Bool, insets: EdgeInsets) -> some View {
         GeometryReader { geometry in
+            let safeLeading = landscape ? insets.leading : 0
+            let cornerWidth = landscape
+                ? 84 + safeLeading
+                : min(72, geometry.size.width / 4)
+            let cornerHeight: CGFloat = landscape
+                ? 68
+                : (topBarHidden ? 64 : visibleTopBarHeight)
             ZStack(alignment: .topLeading) {
                 if keyboardActive {
                     Button {
                         withAnimation(AmgiMotion.quick) { showHiddenMenu.toggle() }
                     } label: {
                         ZStack(alignment: .leading) {
-                            Color.clear.frame(
-                                width: min(112, geometry.size.width / 3),
-                                height: landscape || topBarHidden ? 72 : visibleTopBarHeight
-                            )
+                            Color.clear.frame(width: cornerWidth, height: cornerHeight)
                             if !topBarHidden && !hideReviewerTopControls && !showHiddenMenu {
                                 Image(systemName: "ellipsis")
                                     .frame(width: 44, height: 44)
-                                    .padding(.leading, 8)
+                                    .padding(.leading, safeLeading + AmgiSpacing.sm)
                             }
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .padding(.leading, -safeLeading)
                     .foregroundStyle(palette.textPrimary)
                     .accessibilityLabel(showHiddenMenu ? "Hide reviewer controls" : "Show reviewer controls")
                 }
 
                 if showHiddenMenu {
-                    let controlsContent = Group {
+                    VStack(spacing: AmgiSpacing.xs) {
                         reviewerNavigation
                         CardActionsMenu(
                             session: session,
@@ -404,25 +422,27 @@ struct ReviewContent: View {
                         if case .html = session.resolvedMode, let options = appearance.options {
                             appearanceButton(
                                 "OLED black", symbol: "circle.lefthalf.filled",
-                                active: options.oled, action: appearance.toggleOLED
-                            )
+                                active: options.oled
+                            ) {
+                                hiddenMenuInteractionID += 1
+                                appearance.toggleOLED()
+                            }
                             appearanceButton(
                                 options.compactLabel, symbol: "rectangle.compress.vertical",
-                                active: options.compact, action: appearance.toggleCompact
-                            )
+                                active: options.compact
+                            ) {
+                                hiddenMenuInteractionID += 1
+                                appearance.toggleCompact()
+                            }
                         }
                     }
-                    Group {
-                        if landscape {
-                            VStack(spacing: 0) { controlsContent }
-                        } else {
-                            HStack(spacing: 0) { controlsContent }
-                        }
-                    }
+                    .padding(.vertical, AmgiSpacing.sm)
+                    .padding(.horizontal, AmgiSpacing.xxs)
                     .foregroundStyle(palette.textPrimary)
                     .background(palette.surfaceElevated, in: Capsule())
-                    .padding(.leading, 8)
-                    .padding(.top, landscape ? 8 : 4)
+                    .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+                    .padding(.leading, AmgiSpacing.sm)
+                    .padding(.top, landscape || topBarHidden ? AmgiSpacing.sm : AmgiSpacing.xs)
                     .transition(.opacity)
                 }
             }
