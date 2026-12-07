@@ -32,7 +32,7 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 This fork makes RWKV-based scheduling available on iOS, allowing users to experiment with memory models and evaluate their behavior in everyday study. It uses the same RWKV model family as supported desktop Anki builds, with compatible state precision options and synchronization of review history and deck settings.
 
-RWKV-Instant supports review queue prioritization, while RWKV-Curve estimates forgetting curves and schedules future reviews. They can be used together or configured separately. Traditional schedulers—including **SM-2**, **FSRS-6**, and **FSRS-7**—are also available as alternative schedulers or fallbacks.
+RWKV-Instant supports review queue prioritization, while RWKV-Curve estimates forgetting curves and schedules future reviews. They can be used together or configured separately. Traditional schedulers (including **SM-2**, **FSRS-6**, and **FSRS-7**) are also available as alternative schedulers or fallbacks.
 
 ## RWKV and FSRS
 
