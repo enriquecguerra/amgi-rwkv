@@ -263,7 +263,7 @@ function amgiIsCompactBoilerplate(el) {
     var tag = el.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'BR' || tag === 'HR') return true;
     if (el.hidden || el.getAttribute('aria-hidden') === 'true') return true;
-    if (el.matches && el.matches('.timer, #tags-container, .remnesis-tags, .remnesis-deck, .ankihub-view-note, #popup-container, .banner-ome, #one-by-one, #1by1-btns, #pic, .hintBtn, .amgi-compact-toggle, .note-oled-toggle, .note-appearance-options, .note-appearance-dismiss')) {
+    if (el.matches && el.matches('.timer, #tags-container, .remnesis-tags, .remnesis-deck, .ankihub-view-note, #popup-container, .banner-ome, #one-by-one, [id="1by1-btns"], #pic, .hintBtn, .amgi-compact-toggle, .note-oled-toggle, .note-appearance-options, .note-appearance-dismiss')) {
         return true;
     }
     var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
@@ -432,6 +432,10 @@ function amgiApplyCompact(qa, isAnswerSide, compact) {
         }
         return;
     }
+    // AnKing card with empty Extra field: do not fall through to Tier 2
+    if (qa.querySelector('#anking-extra-panel, #anking-extra-normal, .anking-question-glow')) {
+        return;
+    }
 
     // Tier 1b: Remnesis-style pre-collapsed first-field panel (#remnesis-extra + #remnesis-extra-button)
     var remExtra = qa.querySelector('#remnesis-extra');
@@ -488,10 +492,14 @@ function amgiApplyCompact(qa, isAnswerSide, compact) {
 function amgiSetAppearance(oled, compact) {
     var normalizedCompact = typeof compact === 'boolean' ? compact : null;
     window.__amgiAppearance = { oled: !!oled, compact: normalizedCompact };
-    amgiApplyOLED(window.__amgiAppearance.oled);
-    var qa = document.getElementById('qa');
-    if (qa) {
-        amgiApplyCompact(qa, amgiIsAnswerSide(), window.__amgiAppearance.compact);
+    try {
+        amgiApplyOLED(window.__amgiAppearance.oled);
+        var qa = document.getElementById('qa');
+        if (qa) {
+            amgiApplyCompact(qa, amgiIsAnswerSide(), window.__amgiAppearance.compact);
+        }
+    } catch (e) {
+        console.error('amgiSetAppearance failed', e);
     }
     amgiReportCardTheme();
 }
@@ -1387,6 +1395,9 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
         // hide right before swapping the DOM to avoid blank-frame flashes.
         qa.style.transition = 'none';
         qa.style.opacity = '0';
+        if (state && typeof state.cardCSS === 'string') {
+            amgiSetCardCSS(state.cardCSS);
+        }
         amgiApplyCardState(state || {});
 
         try { await amgiSetInnerHTML(qa, normalizedHTML); }
@@ -1441,8 +1452,12 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
 
         amgiSetupImageOcclusion();
         await amgiRunHooks(window.onShownHook);
-        amgiApplyOLED(window.__amgiAppearance.oled);
-        amgiApplyCompact(qa, !!(state && state.isAnswerSide), window.__amgiAppearance.compact);
+        try {
+            amgiApplyOLED(window.__amgiAppearance.oled);
+            amgiApplyCompact(qa, !!(state && state.isAnswerSide), window.__amgiAppearance.compact);
+        } catch (e) {
+            console.error('amgiAppearance update failed', e);
+        }
         amgiAnchorCenteredCard(qa, state, previousAnchor);
         if (previousScrollY !== null) window.scrollTo(0, previousScrollY);
         if (state && state.reviewTapToken) qa.dataset.amgiReviewTap = state.reviewTapToken;
@@ -1457,17 +1472,21 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
 
 // ── Serial queue (mirrors upstream _queueAction) ─────────────────────
 function amgiQueueAction(action) {
-    window.__amgiUpdateQueue = (window.__amgiUpdateQueue || Promise.resolve()).then(action);
+    window.__amgiUpdateQueue = (window.__amgiUpdateQueue || Promise.resolve())
+        .catch(function() {})
+        .then(action)
+        .catch(function(e) { console.error('amgiUpdateQA failed', e); });
 }
 
 // ── Public API called from Swift via evaluateJavaScript ───────────────
-function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alignTop, bodyPaddingBottom, cardPaddingBottom, reviewTapToken) {
+function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alignTop, bodyPaddingBottom, cardPaddingBottom, reviewTapToken, cardCSS) {
     amgiQueueAction(function() {
         return amgiUpdateQA(
             html,
             {
                 isAnswerSide: false,
                 reviewTapToken: reviewTapToken,
+                cardCSS: typeof cardCSS === 'string' ? cardCSS : null,
                 bodyClass: bodyclass,
                 autoplayEnabled: !!autoplay,
                 replayMode: replayMode || 'question',
@@ -1502,13 +1521,14 @@ function _showQuestion(html, prefetchHTML, bodyclass, autoplay, replayMode, alig
     });
 }
 
-function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, bodyPaddingBottom, cardPaddingBottom, reviewTapToken) {
+function _showAnswer(html, bodyclass, autoplay, replayMode, alignTop, bodyPaddingBottom, cardPaddingBottom, reviewTapToken, cardCSS) {
     amgiQueueAction(function() {
         return amgiUpdateQA(
             html,
             {
                 isAnswerSide: true,
                 reviewTapToken: reviewTapToken,
+                cardCSS: typeof cardCSS === 'string' ? cardCSS : null,
                 bodyClass: bodyclass,
                 autoplayEnabled: !!autoplay,
                 replayMode: replayMode || 'answerOnly',

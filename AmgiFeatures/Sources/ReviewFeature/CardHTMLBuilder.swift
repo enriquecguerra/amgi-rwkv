@@ -82,14 +82,13 @@ extension CardWebView {
         let cssLit = jsStringLiteral(cardCSS)
         let autoplay = autoplayEnabled ? "true" : "false"
         let alignTopStr = alignTop ? "true" : "false"
-        let applyCSS = "amgiSetCardCSS(\(cssLit));"
         let tapToken = jsStringLiteral(reviewTapToken)
 
         if isAnswerSide {
-            return applyCSS + "_showAnswer(\(htmlLit),\(jsStringLiteral(bodyClass)),\(autoplay),\(jsStringLiteral(replayMode)),\(alignTopStr),\(bodyPaddingBottom),\(cardPaddingBottom),\(tapToken));"
+            return "_showAnswer(\(htmlLit),\(jsStringLiteral(bodyClass)),\(autoplay),\(jsStringLiteral(replayMode)),\(alignTopStr),\(bodyPaddingBottom),\(cardPaddingBottom),\(tapToken),\(cssLit));"
         } else {
             let prefetchLit = jsStringLiteral(prefetchHTML ?? "")
-            return applyCSS + "_showQuestion(\(htmlLit),\(prefetchLit),\(jsStringLiteral(bodyClass)),\(autoplay),\(jsStringLiteral(replayMode)),\(alignTopStr),\(bodyPaddingBottom),\(cardPaddingBottom),\(tapToken));"
+            return "_showQuestion(\(htmlLit),\(prefetchLit),\(jsStringLiteral(bodyClass)),\(autoplay),\(jsStringLiteral(replayMode)),\(alignTopStr),\(bodyPaddingBottom),\(cardPaddingBottom),\(tapToken),\(cssLit));"
         }
     }
 
