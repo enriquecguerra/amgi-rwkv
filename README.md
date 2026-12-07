@@ -32,7 +32,7 @@ AnkiWeb sync is technically supported through the integration inherited from Amg
 
 This fork makes RWKV-based scheduling available on iOS, allowing users to experiment with memory models and evaluate their behavior in everyday study. It uses the same RWKV model family as supported desktop Anki builds, with compatible state precision options and synchronization of review history and deck settings.
 
-RWKV-Instant supports review queue prioritization, while RWKV-Curve estimates forgetting curves and schedules future reviews. They can be used together or configured separately. FSRS-6 and FSRS-7 are also supported as alternative schedulers and fallbacks. The iOS and desktop implementations can produce different results, for example when replaying review history after a sync.
+RWKV-Instant supports review queue prioritization, while RWKV-Curve estimates forgetting curves and schedules future reviews. They can be used together or configured separately. FSRS-6 and FSRS-7 are also supported as alternative schedulers and fallbacks.
 
 ## RWKV and FSRS
 
@@ -106,6 +106,7 @@ Follow the [local build guide](Documentation/BUILDING.md) to build the app in Xc
 ## Roadmap
 
 - **iPad & iPhone Duo support:** Enable native iPad and iPhone Duo availability and optimize layouts across Today, Decks, Reviewer, Browse, Statistics, Settings, and Split View / multitasking.
+- **watchOS support:** Build out and verify the Apple Watch companion experience.
 - **Bluetooth game controller support:** Add controller mapping (e.g., 8BitDo) for reviewing cards.
 - **Deck hierarchy badge palette:** Refine the depth-tier badge color sequence across `Up Next` and `Decks` to follow `purple → blue → green → yellow → orange → red`.
 - **RWKV-Instant queue parity edge cases:** Targeted verification across RWKV-Instant daily limits, sibling burying, and the due-date fallback when model scores are unavailable.
