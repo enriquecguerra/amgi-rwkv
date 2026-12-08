@@ -7,6 +7,11 @@
 
 public import AppIntents
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 /// "Study Korean in Amgi" — opens the app straight into the reviewer.
 public struct StudyDeckIntent: AppIntent {
@@ -26,10 +31,19 @@ public struct StudyDeckIntent: AppIntent {
         Summary("Study \(\.$deck)")
     }
 
-    public func perform() async throws -> some IntentResult & OpensIntent {
+    public func perform() async throws -> some IntentResult {
         guard let deckId = deck.deckId,
               let url = URL(string: "amgi://review?deckId=\(deckId)")
         else { throw AmgiIntentError.badDeckId }
-        return .result(opensIntent: OpenURLIntent(url))
+        #if canImport(UIKit)
+        await MainActor.run {
+            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        }
+        #elseif canImport(AppKit)
+        await MainActor.run {
+            NSWorkspace.shared.open(url)
+        }
+        #endif
+        return .result()
     }
 }
