@@ -269,10 +269,18 @@ struct ReviewContent: View {
                     else if keyboardActive && !session.isAdvancing { onDismiss() }
                 }
                 #if canImport(UIKit)
-                .gesture(ReviewEdgePan(edge: .right, isEnabled: keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil) {
+                .modifier(ReviewEdgePanModifier(
+                    edge: .right,
+                    width: geometry.size.width,
+                    isEnabled: keyboardActive && !session.isAdvancing && reviewerSettingsContent != nil
+                ) {
                     progress, settled in applySettingsPan(progress, settled: settled)
                 })
-                .gesture(ReviewEdgePan(edge: .left, isEnabled: showReviewSettings || (keyboardActive && !session.isAdvancing)) {
+                .modifier(ReviewEdgePanModifier(
+                    edge: .left,
+                    width: geometry.size.width,
+                    isEnabled: showReviewSettings || (keyboardActive && !session.isAdvancing)
+                ) {
                     progress, settled in
                     if showReviewSettings {
                         applySettingsPan(1 - progress, settled: settled)
