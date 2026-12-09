@@ -170,7 +170,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AnkiServicesTests",
-            dependencies: ["AnkiServices"],
+            dependencies: ["AnkiServices", "AnkiSync", "AnkiKit"],
             swiftSettings: sharedSwiftSettings
         ),
     ],

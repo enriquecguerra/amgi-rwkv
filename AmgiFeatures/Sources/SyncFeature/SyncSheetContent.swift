@@ -27,7 +27,6 @@ struct SyncSheetContent: View {
     let endpoint: String?
     let username: String?
     let syncMode: SyncMode
-    let isAnkiWeb: Bool
     let logEntries: [SyncLogEntry]
     let lastSyncedLabel: String
     let footerError: String?
@@ -59,11 +58,6 @@ struct SyncSheetContent: View {
             VStack(spacing: 20) {
                 serverConfigSection
                     .padding(.top)
-
-                if isAnkiWeb {
-                    AnkiMobileAttributionView()
-                        .padding(.horizontal)
-                }
 
                 Spacer()
                 stateView

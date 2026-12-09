@@ -1,8 +1,15 @@
 # Contributors
 
-Thank you to everyone who has contributed to Amgi.
+Thank you to everyone who has contributed to Amgi and Amgi RWKV.
 
-## Maintainer
+## Amgi RWKV Fork
+
+- **Enrique Guerra** ([@enriquecguerra](https://github.com/enriquecguerra)): maintainer of the Amgi RWKV fork, UI and reviewer improvements, and self-hosted sync compliance updates.
+- **Ivan Melck** ([@Ivan-Melck](https://github.com/Ivan-Melck)): creator of the [amgi-fsrs7-rwkv](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv) fork that brought FSRS-7 and RWKV scheduling support into Amgi.
+- **JSchoreels** ([@JSchoreels](https://github.com/JSchoreels)): maintainer of the [JSchoreels/anki](https://github.com/JSchoreels/anki) Rust backend fork and [JSchoreels/anki-rwkv](https://github.com/JSchoreels/anki-rwkv) model releases.
+- **Open Spaced Repetition** ([open-spaced-repetition](https://github.com/open-spaced-repetition)): maintainers of the FSRS scheduling models.
+
+## Upstream Amgi Maintainer
 
 - **Vladimir Gusev** ([@antigluten](https://github.com/antigluten)) — project lead
 

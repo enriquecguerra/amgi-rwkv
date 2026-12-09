@@ -41,7 +41,7 @@ struct ServerSetupSheet: View {
                 } header: {
                     Text("Sync Server")
                 } footer: {
-                    Text("Enter the URL of your Anki sync server (e.g. https://sync.example.com).")
+                    Text("Enter the URL of your self-hosted Anki-compatible sync server (e.g. https://sync.example.com).")
                 }
 
                 Section {
@@ -90,7 +90,6 @@ extension ServerSetupSheet {
         endpoint: "https://sync.example.com",
         username: "vlad",
         syncMode: .custom,
-        isAnkiWeb: false,
         logEntries: [],
         lastSyncedLabel: "Last synced 2 minutes ago",
         footerError: nil,
@@ -111,7 +110,6 @@ extension ServerSetupSheet {
         endpoint: nil,
         username: nil,
         syncMode: .local,
-        isAnkiWeb: false,
         logEntries: [],
         lastSyncedLabel: "Never synced",
         footerError: nil,
@@ -132,7 +130,6 @@ extension ServerSetupSheet {
         endpoint: "https://sync.example.com",
         username: "vlad",
         syncMode: .custom,
-        isAnkiWeb: false,
         logEntries: [],
         lastSyncedLabel: "Last synced yesterday",
         footerError: "Previous sync failed",

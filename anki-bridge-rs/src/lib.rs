@@ -10,6 +10,7 @@ use anki::backend::{init_backend, Backend};
 
 mod aux;
 mod rwkv;
+mod sync_guard;
 
 /// Create a new Anki backend instance.
 ///
@@ -93,6 +94,11 @@ pub unsafe extern "C" fn anki_run_method(
                 1
             }
         };
+    }
+
+    if let Err(err_bytes) = sync_guard::check_sync_call(service, method, input) {
+        set_output(err_bytes, out_data, out_len);
+        return 1;
     }
 
     match backend.run_service_method(service, method, input) {

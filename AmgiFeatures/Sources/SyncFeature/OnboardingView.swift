@@ -54,7 +54,10 @@ package struct OnboardingView: View {
             VStack(spacing: AmgiSpacing.md) {
                 if showServerSetup {
                     VStack(spacing: AmgiSpacing.md) {
-                        AnkiMobileAttributionView()
+                        Text("Enter the URL of your self-hosted Anki-compatible sync server.")
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                            .multilineTextAlignment(.center)
                             .padding(.horizontal)
 
                         TextField("Server URL", text: $serverURL)
@@ -88,7 +91,7 @@ package struct OnboardingView: View {
                         Button {
                             withAnimation(AmgiMotion.standard) { showServerSetup = true }
                         } label: {
-                            Label("Custom Server", systemImage: "server.rack")
+                            Label("Self-Hosted Server", systemImage: "server.rack")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(AmgiPrimaryButtonStyle())

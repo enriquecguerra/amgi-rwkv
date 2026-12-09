@@ -33,7 +33,7 @@ What Amgi does today. For how it is put together, see [ARCHITECTURE.md](ARCHITEC
 
 ## Sync and accounts
 
-- **Any compatible sync server** — AnkiWeb or self-hosted: login, incremental sync, full upload/download, media sync, and bidirectional review sync.
+- **Self-hosted sync server**: login, incremental sync, full upload/download, media sync, and bidirectional review sync with any self-hosted Anki-compatible sync server. Official AnkiWeb servers are not supported in this fork.
 - **Safe sync merge** — when local and server collections diverge, merge them (keeping cards from both sides) instead of being forced to overwrite one. Destructive choices require explicit confirmation.
 - **Multi-profile accounts** — isolated collections per profile, a fast picker in the Library toolbar, and per-profile sync credentials and review history.
 - **Offline-first** — everything works offline; sync when you have a connection.

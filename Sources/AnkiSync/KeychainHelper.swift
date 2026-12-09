@@ -84,11 +84,11 @@ public enum KeychainHelper: Sendable {
 
     // MARK: - Current Endpoint
     //
-    // Last shard URL the sync server redirected us to. AnkiWeb pins
-    // upload/download to a specific shard (e.g. sync5.ankiweb.net) and only
-    // emits the redirect on the meta path, so subsequent FullUploadOrDownload
-    // calls must already point at the shard. Kept separate from the
-    // user-configured endpoint so changing servers can reset it cleanly.
+    // Last shard URL the sync server redirected us to. Some compatible sync
+    // servers pin upload/download to a specific shard and only emit the
+    // redirect on the meta path, so subsequent FullUploadOrDownload calls
+    // must already point at the shard. Kept separate from the user-configured
+    // endpoint so changing servers can reset it cleanly.
 
     public static func saveCurrentEndpoint(_ url: String) throws {
         try save(account: currentEndpointAccount, value: url)

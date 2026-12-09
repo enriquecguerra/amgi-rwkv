@@ -65,6 +65,14 @@ private func sweepStaleMergeBackups(in folder: URL) {
     }
 }
 
+private func validatedClientEndpoint(_ raw: String) throws -> String {
+    do {
+        return try SyncEndpoint.normalized(raw)
+    } catch {
+        throw SyncError(message: error.localizedDescription)
+    }
+}
+
 extension SyncClient: DependencyKey {
     public static let liveValue: Self = {
         @Dependency(\.syncService) var syncService
@@ -74,14 +82,16 @@ extension SyncClient: DependencyKey {
             sync: {
                 let hostKey = KeychainHelper.loadHostKey() ?? ""
                 guard !hostKey.isEmpty else { throw SyncError.authFailed }
-                let endpoint = KeychainHelper.loadCurrentEndpoint() ?? KeychainHelper.loadEndpoint() ?? ""
+                let rawEndpoint = KeychainHelper.loadCurrentEndpoint() ?? KeychainHelper.loadEndpoint() ?? ""
+                let endpoint = try validatedClientEndpoint(rawEndpoint)
                 logger.info("Starting sync")
                 return try await syncService.sync(endpoint, hostKey)
             },
             fullSync: { direction in
                 let hostKey = KeychainHelper.loadHostKey() ?? ""
                 guard !hostKey.isEmpty else { throw SyncError.authFailed }
-                let endpoint = KeychainHelper.loadCurrentEndpoint() ?? KeychainHelper.loadEndpoint() ?? ""
+                let rawEndpoint = KeychainHelper.loadCurrentEndpoint() ?? KeychainHelper.loadEndpoint() ?? ""
+                let endpoint = try validatedClientEndpoint(rawEndpoint)
                 try await syncService.fullSync(endpoint, hostKey, direction, true)
             },
             mediaSyncStatus: { try await syncService.mediaSyncStatus() },
@@ -90,7 +100,8 @@ extension SyncClient: DependencyKey {
             merge: { progress in
                 let hostKey = KeychainHelper.loadHostKey() ?? ""
                 guard !hostKey.isEmpty else { throw SyncError.authFailed }
-                let endpoint = KeychainHelper.loadCurrentEndpoint() ?? KeychainHelper.loadEndpoint() ?? ""
+                let rawEndpoint = KeychainHelper.loadCurrentEndpoint() ?? KeychainHelper.loadEndpoint() ?? ""
+                let endpoint = try validatedClientEndpoint(rawEndpoint)
 
                 let backupURL = try makeMergeBackupURL()
                 let backupPath = backupURL.path
@@ -153,7 +164,8 @@ extension SyncClient: DependencyKey {
         @Dependency(\.syncService) var syncService
 
         logger.info("Logging in as \(username)")
-        let endpoint = KeychainHelper.loadEndpoint() ?? ""
+        let rawEndpoint = KeychainHelper.loadEndpoint() ?? ""
+        let endpoint = try validatedClientEndpoint(rawEndpoint)
         let hostKey = try await syncService.login(endpoint, username, password)
         try KeychainHelper.saveHostKey(hostKey)
         try KeychainHelper.saveUsername(username)

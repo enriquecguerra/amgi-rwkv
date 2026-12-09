@@ -76,23 +76,31 @@ public struct WatchLoginView: View {
                 }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(username.isEmpty || password.isEmpty || isSubmitting)
+            .disabled(
+                endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    || username.isEmpty
+                    || password.isEmpty
+                    || isSubmitting
+            )
         }
     }
     private func login() async {
         submission = .submitting
-        // Persist endpoint if provided
-        let ep = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !ep.isEmpty {
-            // Ignore errors here; login flow should still proceed
-            try? KeychainHelper.saveEndpoint(ep)
-        }
         do {
+            let normalizedEndpoint = try SyncEndpoint.normalized(endpoint)
+            try KeychainHelper.saveEndpoint(normalizedEndpoint)
+            KeychainHelper.deleteCurrentEndpoint()
             _ = try await SyncClient.login(username: username, password: password)
             // Initial sync to get the collection
             _ = try await syncClient.sync()
             submission = .idle
             onLoginSuccess()
+        } catch let validationError as SyncEndpoint.ValidationError {
+            logger.error("Endpoint rejected: \(validationError.localizedDescription)")
+            submission = .failed(validationError.localizedDescription)
+        } catch let syncError as SyncError where syncError != .authFailed {
+            logger.error("Login failed: \(syncError.localizedDescription)")
+            submission = .failed(syncError.localizedDescription)
         } catch {
             logger.error("Login failed: \(error)")
             submission = .failed("Login failed. Check your credentials.")

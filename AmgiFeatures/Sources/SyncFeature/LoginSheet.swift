@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Theme
+import AnkiKit
 import AnkiClients
 import AnkiSync
 
@@ -70,6 +71,10 @@ private extension LoginSheet {
             _ = try await SyncClient.login(username: username, password: password)
             isPresented = false
             onSuccess()
+        } catch let syncError as SyncError where syncError != .authFailed {
+            errorMessage = syncError.localizedDescription
+        } catch let validationError as SyncEndpoint.ValidationError {
+            errorMessage = validationError.localizedDescription
         } catch {
             errorMessage = "Login failed. Check your username and password."
         }
