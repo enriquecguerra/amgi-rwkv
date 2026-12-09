@@ -160,7 +160,7 @@ struct SyncSettingsView: View {
             }
         }
         .padding(.top, AmgiSpacing.lg)
-        SettingsFootnote("Amgi works fully offline. Add a server only if you want to sync with AnkiWeb or a self-hosted instance.")
+        SettingsFootnote("Amgi RWKV works fully offline. Add a server only if you want to sync with a self-hosted Anki-compatible sync server.")
     }
 }
 
@@ -220,7 +220,7 @@ private struct ServerSetupView: View {
                         .padding(.vertical, AmgiSpacing.md)
                         .frame(minHeight: 44)
                 }
-                SettingsFootnote(endpointError ?? "Enter the URL of your Anki-compatible sync server.")
+                SettingsFootnote(endpointError ?? "Enter the URL of your self-hosted Anki-compatible sync server.")
 
                 SettingsGroup {
                     SettingsButtonRow(

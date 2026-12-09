@@ -16,6 +16,14 @@ import Logging
 
 private let logger = Logger(label: "com.ankiapp.sync.service")
 
+private func validatedSyncEndpoint(_ raw: String) throws -> String {
+    do {
+        return try SyncEndpoint.normalized(raw)
+    } catch {
+        throw SyncError(message: error.localizedDescription)
+    }
+}
+
 @DependencyClient
 public struct SyncService: Sendable {
     public var sync: @Sendable (_ endpoint: String, _ hostKey: String) async throws -> SyncSummary
@@ -31,18 +39,19 @@ extension SyncService: DependencyKey {
         @Dependency(\.ankiBackend) var backend
         return Self(
             sync: { endpoint, hostKey in
-                var auth = SyncAuth(hkey: hostKey, endpoint: endpoint)
+                let validatedEndpoint = try validatedSyncEndpoint(endpoint)
+                var auth = SyncAuth(hkey: hostKey, endpoint: validatedEndpoint)
 
                 do {
                     let result = try await backend.invoke(.syncCollection(auth: auth, syncMedia: true))
                     logger.info("SyncCollection: required=\(result.required), message='\(result.serverMessage)'")
 
                     if let newEndpoint = result.newEndpoint {
-                        auth = SyncAuth(hkey: auth.hkey, endpoint: newEndpoint)
-                        // AnkiWeb pins upload/download to a specific shard and
-                        // only emits the redirect here — persist it so later
-                        // FullUploadOrDownload calls hit the shard directly.
-                        try KeychainHelper.saveCurrentEndpoint(newEndpoint)
+                        let validatedRedirect = try validatedSyncEndpoint(newEndpoint)
+                        auth = SyncAuth(hkey: auth.hkey, endpoint: validatedRedirect)
+                        // Persist shard redirects emitted on the meta path so
+                        // later FullUploadOrDownload calls hit the shard directly.
+                        try KeychainHelper.saveCurrentEndpoint(validatedRedirect)
                     }
 
                     switch result.required {
@@ -81,12 +90,13 @@ extension SyncService: DependencyKey {
                 }
             },
             fullSync: { endpoint, hostKey, direction, syncMedia in
-                let auth = SyncAuth(hkey: hostKey, endpoint: endpoint)
+                let validatedEndpoint = try validatedSyncEndpoint(endpoint)
+                let auth = SyncAuth(hkey: hostKey, endpoint: validatedEndpoint)
                 do {
                     try await backend.invoke(.fullUploadOrDownload(
                         auth: auth, upload: direction == .upload, serverUsn: nil
                     ))
-                    // serverUsn 0 would claim a known media version; SyncMedia fetches the real one.
+                    // serverUsn 0 would claim a known media version, so SyncMedia fetches the real one.
                     if syncMedia { try await backend.invoke(.syncMedia(auth: auth)) }
                 } catch let error as BackendError {
                     if error.isSyncAuthError { throw SyncError.authFailed }
@@ -115,9 +125,10 @@ extension SyncService: DependencyKey {
                 }
             },
             login: { endpoint, username, password in
+                let validatedEndpoint = try validatedSyncEndpoint(endpoint)
                 do {
                     let hkey = try await backend.invoke(.syncLogin(
-                        endpoint: endpoint, username: username, password: password
+                        endpoint: validatedEndpoint, username: username, password: password
                     ))
                     logger.info("Login successful for \(username)")
                     return hkey

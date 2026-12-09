@@ -68,16 +68,14 @@ struct SyncSheet: View {
     }
 
     var body: some View {
-        // Read the endpoint once per render — `body` re-evaluates on every
-        // sync-log line (coordinator.logEntries), and isAnkiWeb derives from
-        // the same value, so we avoid the extra keychain lookups.
+        // Read the endpoint once per render so we avoid extra keychain lookups
+        // when body re-evaluates on sync-log updates.
         let endpoint = KeychainHelper.loadEndpoint()
         return SyncSheetContent(
             state: syncState,
             endpoint: endpoint,
             username: KeychainHelper.loadUsername(),
             syncMode: syncMode,
-            isAnkiWeb: endpoint?.contains("ankiweb") ?? false,
             logEntries: coordinator.logEntries,
             lastSyncedLabel: lastSyncedLabel,
             footerError: footerError,
@@ -122,8 +120,15 @@ struct SyncSheet: View {
 
 private extension SyncSheet {
     func startSync() async {
-        guard KeychainHelper.loadEndpoint() != nil else {
+        guard let savedEndpoint = KeychainHelper.loadEndpoint() else {
             syncState = .noServer
+            return
+        }
+
+        do {
+            _ = try SyncEndpoint.normalized(savedEndpoint)
+        } catch {
+            syncState = .error(error.localizedDescription)
             return
         }
 

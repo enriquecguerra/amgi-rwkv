@@ -1,10 +1,31 @@
-Amgi - Anki-compatible iOS flashcard client
-Copyright (C) 2026 Vladimir Gusev (antigluten)
+Amgi RWKV - Anki-compatible iOS flashcard client with RWKV scheduling
+Modified work Copyright (C) 2026 Enrique Guerra (enriquecguerra) and contributors
+
+This project is a modified fork of:
+  antigluten/amgi (https://github.com/antigluten/amgi)
+  Copyright (C) 2026 Vladimir Gusev (antigluten)
+  Licensed under AGPL-3.0-or-later
+
+  Ivan-Melck/amgi-fsrs7-rwkv (https://github.com/Ivan-Melck/amgi-fsrs7-rwkv)
+  Copyright (C) 2026 Ivan Melck
+  Licensed under AGPL-3.0-or-later
+
+  DreamAfar/Amgi (https://github.com/DreamAfar/Amgi)
+  Copyright (C) 2026 DreamAfar
+  Licensed under AGPL-3.0-or-later
 
 This project incorporates code from:
   ankitects/anki (https://github.com/ankitects/anki)
   Copyright (C) Ankitects Pty Ltd and contributors
   Licensed under AGPL-3.0
+
+  JSchoreels/anki (https://github.com/JSchoreels/anki)
+  Copyright (C) JSchoreels and contributors
+  Licensed under AGPL-3.0
+
+  open-spaced-repetition/free-spaced-repetition-scheduler
+  (https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler)
+  Copyright (C) Open Spaced Repetition contributors
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published

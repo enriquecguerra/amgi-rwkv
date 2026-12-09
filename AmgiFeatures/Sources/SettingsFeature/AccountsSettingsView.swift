@@ -277,7 +277,7 @@ private extension AccountsSettingsView {
             // Credentials are keyed by profile slug, and the slug is derived
             // from the display name — so recreating a profile with the same
             // name would otherwise silently re-adopt the deleted account's
-            // AnkiWeb login. Remove them with the profile.
+            // Sync server login. Remove them with the profile.
             KeychainHelper.deleteAll(forProfile: account.id)
             destination = nil
         } catch {

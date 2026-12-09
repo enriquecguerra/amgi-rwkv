@@ -22,7 +22,8 @@
 
 Amgi RWKV is an unofficial iOS fork of Amgi, developed for personal research and experimentation with on-device RWKV scheduling. It provides a compact review interface, supports offline study, and can synchronize with compatible self-hosted Anki sync servers.
 
-AnkiWeb sync is technically supported through the integration inherited from Amgi. However, it's still unclear whether the arrangement made with AnkiWeb also extends to independently maintained forks, or whether they would need separate approval. Until that's clarified, using a self-hosted sync server is the endorsed safer option.
+> [!IMPORTANT]
+> In the latest commit, AnkiWeb server access has been removed from this fork. Although AnkiWeb sync support exists in earlier commits and in the upstream `antigluten/amgi` repository, re-enabling AnkiWeb access is not supported or endorsed here because this project has not received explicit permission from AnkiWeb's operators (Ankitects and AnkiHub). This fork only supports self-hosted Anki-compatible sync servers.
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
@@ -57,7 +58,7 @@ Rather than chasing every incremental upstream release, this fork aims to stay o
 
 In portrait and landscape, swipe right from the left edge to leave a review or swipe left from the right edge to open Review settings. Review settings let you hide the reviewer bars, match them to the card background, choose whether to show counts, the status bar, or the Show Answer button, and configure **Card Appearance** defaults (`Card template default`, `Remember last used`, or `Always use defaults`) along with per-deck OLED and Compact presets that inherit down subdecks.
 
-Tap the upper-left corner zone to open the reviewer controls (horizontal bar in portrait; vertical column in landscape with Back first, followed by Review Settings, Card Actions, OLED, and Compact). Controls match the card background seamlessly, and tapping outside dismisses them without flipping or grading the card. On iPhone in landscape (front camera on the left), card content uses the center two-thirds of the screen while the left third handles Undo/Again and the right two-thirds handle Show Answer/Good.
+Tap the upper-left corner zone to open the reviewer controls (horizontal bar in portrait, vertical column in landscape with Back first, followed by Review Settings, Card Actions, OLED, and Compact). Controls match the card background seamlessly, and tapping outside dismisses them without flipping or grading the card. On iPhone in landscape (front camera on the left), card content uses the center two-thirds of the screen while the left third handles Undo/Again and the right two-thirds handle Show Answer/Good.
 
 OLED (`#000000` background) and Compact mode (auto-collapsing extra fields after the primary answer) work across note types rather than only specific templates. In dark mode, Settings and app page backgrounds use OLED black while card content and controls keep their own colors.
 
@@ -132,6 +133,6 @@ Amgi application development tracks original Amgi. See [Upstream synchronization
 
 [Amgi RWKV](https://github.com/enriquecguerra/amgi-rwkv) is based on [Ivan Melck’s FSRS-7 / RWKV fork](https://github.com/Ivan-Melck/amgi-fsrs7-rwkv) of [Vladimir Gusev’s original Amgi](https://github.com/antigluten/amgi). [DreamAfar’s Amgi fork](https://github.com/DreamAfar/Amgi) contributed features including image occlusion and template editing. The Anki project developed the [original Anki Rust engine](https://github.com/ankitects/anki), JSchoreels maintains the [Anki engine fork](https://github.com/JSchoreels/anki) and [RWKV models](https://github.com/JSchoreels/anki-rwkv) used here, and Open Spaced Repetition maintains the [FSRS scheduling models](https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler).
 
-Purchasing AnkiMobile, the official iPhone and iPad app, helps fund Anki development and keep AnkiWeb running. [AnkiMobile on the App Store](https://apps.apple.com/app/id373493387)
+Purchasing AnkiMobile, the official iPhone and iPad app, helps fund ongoing Anki development. [AnkiMobile on the App Store](https://apps.apple.com/app/id373493387)
 
 The RWKV model weights are subject to terms separate from the application code license. [Model weight terms](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-28)
