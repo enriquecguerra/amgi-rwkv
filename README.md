@@ -27,8 +27,6 @@ Amgi RWKV is an unofficial iOS fork of Amgi, developed for personal research and
 
 [Upstream discussion](https://github.com/antigluten/amgi/issues/12)
 
-**v0.2 Build 3**
-
 ## Purpose of this fork
 
 This fork makes RWKV-based scheduling available on iOS, allowing users to experiment with memory models and evaluate their behavior in everyday study. It uses the same RWKV model family as supported desktop Anki builds, with compatible state precision options and synchronization of review history and deck settings.
