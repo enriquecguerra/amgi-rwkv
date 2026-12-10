@@ -4,6 +4,7 @@
 //! adapted for C ABI (Swift interop via XCFramework).
 
 use std::os::raw::c_int;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::slice;
 
 use anki::backend::{init_backend, Backend};
@@ -44,14 +45,17 @@ pub unsafe extern "C" fn anki_open_backend(
         init_bytes
     };
 
-    match init_backend(bytes_to_use) {
-        Ok(backend) => {
+    // A panic must not unwind across this C boundary: since Rust 1.81 that
+    // aborts the whole app. Report it as an ordinary open failure instead.
+    match catch_unwind(AssertUnwindSafe(|| init_backend(bytes_to_use))) {
+        Ok(Ok(backend)) => {
             let boxed = Box::new(backend);
             let ptr = Box::into_raw(boxed) as i64;
             unsafe { *out_ptr = ptr };
             0
         }
-        Err(_e) => -1,
+        // A backend error or a caught panic.
+        _ => -1,
     }
 }
 
@@ -83,25 +87,25 @@ pub unsafe extern "C" fn anki_run_method(
         unsafe { slice::from_raw_parts(input_data, input_len) }
     };
 
-    if service == aux::SERVICE {
-        return match aux::dispatch(backend, method, input) {
-            Ok(output) => {
-                set_output(output, out_data, out_len);
-                0
-            }
-            Err(err_bytes) => {
-                set_output(err_bytes, out_data, out_len);
-                1
-            }
-        };
-    }
+    // A panic anywhere below (rslib, the RWKV scheduler, the aux methods) must
+    // not unwind across this C boundary: since Rust 1.81 that aborts the whole
+    // app, and because RWKV is prepared in the background on every launch, one
+    // panic there would stop Amgi from ever opening again. Catch it and hand
+    // it back as an ordinary backend error, which Swift already throws.
+    let result = catch_unwind(AssertUnwindSafe(|| dispatch_method(backend, service, method, input)))
+        .unwrap_or_else(|payload| {
+            let detail = payload
+                .downcast_ref::<&str>()
+                .map(|s| s.to_string())
+                .or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_else(|| "unknown panic".to_string());
+            Err(aux::error(
+                aux::ErrorKind::InvalidInput,
+                format!("Rust panic in service {service} method {method}: {detail}"),
+            ))
+        });
 
-    if let Err(err_bytes) = sync_guard::check_sync_call(service, method, input) {
-        set_output(err_bytes, out_data, out_len);
-        return 1;
-    }
-
-    match backend.run_service_method(service, method, input) {
+    match result {
         Ok(output) => {
             set_output(output, out_data, out_len);
             0 // success
@@ -111,6 +115,19 @@ pub unsafe extern "C" fn anki_run_method(
             1 // backend error (response contains error protobuf)
         }
     }
+}
+
+fn dispatch_method(
+    backend: &Backend,
+    service: u32,
+    method: u32,
+    input: &[u8],
+) -> Result<Vec<u8>, Vec<u8>> {
+    if service == aux::SERVICE {
+        return aux::dispatch(backend, method, input);
+    }
+    sync_guard::check_sync_call(service, method, input)?;
+    backend.run_service_method(service, method, input)
 }
 
 /// Free a response buffer allocated by `anki_run_method`.
