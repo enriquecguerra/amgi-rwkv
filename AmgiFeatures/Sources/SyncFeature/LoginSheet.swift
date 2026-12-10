@@ -25,32 +25,37 @@ struct LoginSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Username", text: $username)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                    SecureField("Password", text: $password)
-                }
-                if let errorMessage {
+                Group {
                     Section {
-                        Text(errorMessage)
-                            .foregroundStyle(palette.danger)
-                            .amgiFont(.caption)
+                        TextField("Username", text: $username)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        SecureField("Password", text: $password)
                     }
-                }
-                Section {
-                    Button {
-                        Task { await login() }
-                    } label: {
-                        if isLoading {
-                            ProgressView().frame(maxWidth: .infinity)
-                        } else {
-                            Text("Sign In").frame(maxWidth: .infinity)
+                    if let errorMessage {
+                        Section {
+                            Text(errorMessage)
+                                .foregroundStyle(palette.danger)
+                                .amgiFont(.caption)
                         }
                     }
-                    .disabled(username.isEmpty || password.isEmpty || isLoading)
+                    Section {
+                        Button {
+                            Task { await login() }
+                        } label: {
+                            if isLoading {
+                                ProgressView().frame(maxWidth: .infinity)
+                            } else {
+                                Text("Sign In").frame(maxWidth: .infinity)
+                            }
+                        }
+                        .disabled(username.isEmpty || password.isEmpty || isLoading)
+                    }
                 }
+                .amgiFormRowBackground()
             }
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
             .navigationTitle("Login")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

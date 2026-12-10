@@ -193,10 +193,12 @@ public struct StudyLandingContent: View {
             VStack(alignment: .leading, spacing: 0) {
                 sectionHeader("Up Next")
                     .padding(.bottom, 4)
+                // A grouped list, so it uses the same outline-free shape as Settings.
                 AmgiCard(
                     background: .surface,
-                    cornerRadius: AmgiRadius.inset,
-                    contentInsets: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
+                    cornerRadius: AmgiRadius.groupedSection,
+                    contentInsets: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0),
+                    showsOutline: false
                 ) {
                     VStack(spacing: 0) {
                         ForEach(rows) { row in

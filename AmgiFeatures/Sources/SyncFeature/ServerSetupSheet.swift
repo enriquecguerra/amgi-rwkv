@@ -29,28 +29,33 @@ struct ServerSetupSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Server URL", text: $serverURL)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.URL)
-                    if let endpointError {
-                        Text(endpointError)
-                            .amgiStatusText(.danger, font: .caption)
+                Group {
+                    Section {
+                        TextField("Server URL", text: $serverURL)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .keyboardType(.URL)
+                        if let endpointError {
+                            Text(endpointError)
+                                .amgiStatusText(.danger, font: .caption)
+                        }
+                    } header: {
+                        Text("Sync Server")
+                    } footer: {
+                        Text("Enter the URL of your self-hosted Anki-compatible sync server (e.g. https://sync.example.com).")
                     }
-                } header: {
-                    Text("Sync Server")
-                } footer: {
-                    Text("Enter the URL of your self-hosted Anki-compatible sync server (e.g. https://sync.example.com).")
-                }
 
-                Section {
-                    Button("Save") {
-                        save()
+                    Section {
+                        Button("Save") {
+                            save()
+                        }
+                        .disabled(serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
-                    .disabled(serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+                .amgiFormRowBackground()
             }
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
             .navigationTitle("Server Setup")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

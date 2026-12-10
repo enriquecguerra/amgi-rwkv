@@ -29,13 +29,18 @@ struct CreateDeckSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Deck name", text: $name)
-                        .autocorrectionDisabled()
-                } footer: {
-                    Text("Use :: between names to create a subdeck, such as Medicine::Boards.")
+                Group {
+                    Section {
+                        TextField("Deck name", text: $name)
+                            .autocorrectionDisabled()
+                    } footer: {
+                        Text("Use :: between names to create a subdeck, such as Medicine::Boards.")
+                    }
                 }
+                .amgiFormRowBackground()
             }
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
             .navigationTitle("New Deck")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

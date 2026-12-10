@@ -27,50 +27,55 @@ struct OptimizationComparisonSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    FsrsTable {
-                        GridRow {
-                            FsrsTableHeader("Metric")
-                            FsrsTableHeader("Current")
-                            FsrsTableHeader("Optimized")
-                            FsrsTableHeader("Delta")
+                Group {
+                    Section {
+                        FsrsTable {
+                            GridRow {
+                                FsrsTableHeader("Metric")
+                                FsrsTableHeader("Current")
+                                FsrsTableHeader("Optimized")
+                                FsrsTableHeader("Delta")
+                            }
+                            metricRow(
+                                "Log loss",
+                                current: comparison.current.logLoss,
+                                optimized: comparison.optimized.logLoss,
+                                delta: comparison.logLossDelta,
+                                deltaPercent: comparison.logLossDeltaPercent
+                            )
+                            metricRow(
+                                "RMSE (bins)",
+                                current: comparison.current.rmseBins,
+                                optimized: comparison.optimized.rmseBins,
+                                delta: comparison.rmseDelta,
+                                deltaPercent: comparison.rmseDeltaPercent
+                            )
                         }
-                        metricRow(
-                            "Log loss",
-                            current: comparison.current.logLoss,
-                            optimized: comparison.optimized.logLoss,
-                            delta: comparison.logLossDelta,
-                            deltaPercent: comparison.logLossDeltaPercent
-                        )
-                        metricRow(
-                            "RMSE (bins)",
-                            current: comparison.current.rmseBins,
-                            optimized: comparison.optimized.rmseBins,
-                            delta: comparison.rmseDelta,
-                            deltaPercent: comparison.rmseDeltaPercent
-                        )
+                    } footer: {
+                        if let notice = comparison.notice {
+                            Text(notice)
+                        }
                     }
-                } footer: {
-                    if let notice = comparison.notice {
-                        Text(notice)
-                    }
-                }
 
-                Section {
-                    Button(decayButtonTitle) {
-                        Task { await loadDecayTable() }
-                    }
-                    .disabled(isLoadingDecayTable || !comparison.supportsCustomDecayTable)
-                    if let decayTableError {
-                        Text(decayTableError)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.danger)
-                    }
-                    if !decayRows.isEmpty {
-                        decayTable
+                    Section {
+                        Button(decayButtonTitle) {
+                            Task { await loadDecayTable() }
+                        }
+                        .disabled(isLoadingDecayTable || !comparison.supportsCustomDecayTable)
+                        if let decayTableError {
+                            Text(decayTableError)
+                                .amgiFont(.caption)
+                                .foregroundStyle(palette.danger)
+                        }
+                        if !decayRows.isEmpty {
+                            decayTable
+                        }
                     }
                 }
+                .amgiFormRowBackground()
             }
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
             .navigationTitle("Optimization Result")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -155,37 +160,42 @@ struct SameDayDecisionSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    FsrsTable {
-                        GridRow {
-                            FsrsTableHeader("Candidate")
-                            FsrsTableHeader("Training targets")
-                            FsrsTableHeader("All log loss")
-                            FsrsTableHeader("All RMSE")
-                            FsrsTableHeader("Long-term log loss")
-                            FsrsTableHeader("Long-term RMSE")
-                        }
-                        ForEach(comparison.rows, id: \.label) { row in
-                            let other = comparison.other(than: row)
+                Group {
+                    Section {
+                        FsrsTable {
                             GridRow {
-                                Text(row.label).fontWeight(.semibold)
-                                Text("\(row.fsrsItems)")
-                                metricCell(row.allTargets.logLoss, other: other.allTargets.logLoss)
-                                metricCell(row.allTargets.rmseBins, other: other.allTargets.rmseBins)
-                                metricCell(row.longTermTargets.logLoss, other: other.longTermTargets.logLoss)
-                                metricCell(row.longTermTargets.rmseBins, other: other.longTermTargets.rmseBins)
+                                FsrsTableHeader("Candidate")
+                                FsrsTableHeader("Training targets")
+                                FsrsTableHeader("All log loss")
+                                FsrsTableHeader("All RMSE")
+                                FsrsTableHeader("Long-term log loss")
+                                FsrsTableHeader("Long-term RMSE")
+                            }
+                            ForEach(comparison.rows, id: \.label) { row in
+                                let other = comparison.other(than: row)
+                                GridRow {
+                                    Text(row.label).fontWeight(.semibold)
+                                    Text("\(row.fsrsItems)")
+                                    metricCell(row.allTargets.logLoss, other: other.allTargets.logLoss)
+                                    metricCell(row.allTargets.rmseBins, other: other.allTargets.rmseBins)
+                                    metricCell(row.longTermTargets.logLoss, other: other.longTermTargets.logLoss)
+                                    metricCell(row.longTermTargets.rmseBins, other: other.longTermTargets.rmseBins)
+                                }
                             }
                         }
                     }
-                }
 
-                Section {
-                    let recommendation = comparison.recommendation
-                    Text(recommendation.text)
-                        .foregroundStyle(fsrsDeltaColor(recommendation.tone, palette: palette))
-                        .fontWeight(recommendation.tone == .equal ? .regular : .semibold)
+                    Section {
+                        let recommendation = comparison.recommendation
+                        Text(recommendation.text)
+                            .foregroundStyle(fsrsDeltaColor(recommendation.tone, palette: palette))
+                            .fontWeight(recommendation.tone == .equal ? .regular : .semibold)
+                    }
                 }
+                .amgiFormRowBackground()
             }
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
             .navigationTitle("Same-Day Review Comparison")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

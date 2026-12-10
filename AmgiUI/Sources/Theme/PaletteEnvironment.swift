@@ -50,6 +50,21 @@ public extension View {
     func amgiPageBackground() -> some View {
         modifier(AmgiPageBackground())
     }
+
+    /// Puts native `Form` and `List` rows on the theme surface, so they match
+    /// the custom settings groups. Apply it to a `Group` around the rows, since
+    /// row backgrounds do not pass down from the `Form` itself.
+    func amgiFormRowBackground() -> some View {
+        modifier(AmgiFormRowBackground())
+    }
+}
+
+private struct AmgiFormRowBackground: ViewModifier {
+    @Environment(\.palette) private var palette
+
+    func body(content: Content) -> some View {
+        content.listRowBackground(palette.surface)
+    }
 }
 
 private struct AmgiPageBackground: ViewModifier {
