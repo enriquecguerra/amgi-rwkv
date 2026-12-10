@@ -43,7 +43,7 @@ public struct AmgiHeroSummary<Decoration: View, Footer: View>: View {
     }
 
     public var body: some View {
-        AmgiCard(background: background) {
+        AmgiCard(background: background, showsOutline: false) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {

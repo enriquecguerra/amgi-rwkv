@@ -8,6 +8,7 @@
 
 import AnkiKit
 import SwiftUI
+import Theme
 
 struct ApplyScheduleSheet: View {
     let onApply: (ScheduleCopyOptions) async -> String?
@@ -20,15 +21,20 @@ struct ApplyScheduleSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    option("Scheduler", "The selected review scheduler.", $options.scheduler)
-                    option("Desired Retention", "The preset's desired retention. Deck-specific retention overrides remain unchanged.", $options.retention)
-                    option("Fallback", "The due-date calculator for RWKV-Instant presets. Other review schedulers calculate their own due dates.", $options.fallback)
-                    option("Settings", "FSRS and RWKV preset model settings, including parameters, interval limits, optimization options, Dynamic DR, and repeat spacing.", $options.settings)
-                } footer: {
-                    Text("Choose what to copy from the current preset into every other preset. Your changes on this page are saved first.")
+                Group {
+                    Section {
+                        option("Scheduler", "The selected review scheduler.", $options.scheduler)
+                        option("Desired Retention", "The preset's desired retention. Deck-specific retention overrides remain unchanged.", $options.retention)
+                        option("Fallback", "The due-date calculator for RWKV-Instant presets. Other review schedulers calculate their own due dates.", $options.fallback)
+                        option("Settings", "FSRS and RWKV preset model settings, including parameters, interval limits, optimization options, Dynamic DR, and repeat spacing.", $options.settings)
+                    } footer: {
+                        Text("Choose what to copy from the current preset into every other preset. Your changes on this page are saved first.")
+                    }
                 }
+                .amgiFormRowBackground()
             }
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
             .navigationTitle("Apply Schedule to All Presets")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -67,46 +67,51 @@ struct FsrsSimulatorView: View {
 
     private var formBody: some View {
         Form {
-            FsrsSimulatorModeSection(mode: $context.mode)
-            if context.mode == .workload && context.rwkvAvailable {
-                Section {
-                    Toggle("Compare RWKV with FSRS", isOn: $context.compareWithRwkv)
-                } footer: {
-                    Text("Also simulates RWKV on this device from the same settings, for every card. This can take several minutes.")
+            Group {
+                FsrsSimulatorModeSection(mode: $context.mode)
+                if context.mode == .workload && context.rwkvAvailable {
+                    Section {
+                        Toggle("Compare RWKV with FSRS", isOn: $context.compareWithRwkv)
+                    } footer: {
+                        Text("Also simulates RWKV on this device from the same settings, for every card. This can take several minutes.")
+                    }
+                }
+                FsrsSimulatorSettingsSection(
+                    daysToSimulate: $daysToSimulate,
+                    additionalCards: $additionalCards,
+                    mode: context.mode,
+                    desiredRetentionPercent: $context.desiredRetentionPercent,
+                    newCardsPerDay: $context.newCardsPerDay,
+                    reviewsPerDay: $context.reviewsPerDay,
+                    search: $context.search
+                )
+                FsrsSimulatorRunSection(
+                    isRunning: model.isRunning,
+                    onRun: {
+                        Task {
+                            await model.run(
+                                context: context,
+                                daysToSimulate: daysToSimulate,
+                                additionalCards: additionalCards
+                            )
+                        }
+                    },
+                    onCancel: { model.cancel() }
+                )
+                FsrsSimulatorResultsSections(
+                    summary: model.summary,
+                    workloadRows: model.workloadRows,
+                    errorMessage: model.errorMessage
+                )
+                // `{#if workload && reviewTimeMatrix && !compareWorkloads}`.
+                if context.mode == .workload, !context.compareWithRwkv, let reviewTime = model.reviewTime {
+                    FsrsSimulatorReviewTimeSection(reviewTime: reviewTime)
                 }
             }
-            FsrsSimulatorSettingsSection(
-                daysToSimulate: $daysToSimulate,
-                additionalCards: $additionalCards,
-                mode: context.mode,
-                desiredRetentionPercent: $context.desiredRetentionPercent,
-                newCardsPerDay: $context.newCardsPerDay,
-                reviewsPerDay: $context.reviewsPerDay,
-                search: $context.search
-            )
-            FsrsSimulatorRunSection(
-                isRunning: model.isRunning,
-                onRun: {
-                    Task {
-                        await model.run(
-                            context: context,
-                            daysToSimulate: daysToSimulate,
-                            additionalCards: additionalCards
-                        )
-                    }
-                },
-                onCancel: { model.cancel() }
-            )
-            FsrsSimulatorResultsSections(
-                summary: model.summary,
-                workloadRows: model.workloadRows,
-                errorMessage: model.errorMessage
-            )
-            // `{#if workload && reviewTimeMatrix && !compareWorkloads}`.
-            if context.mode == .workload, !context.compareWithRwkv, let reviewTime = model.reviewTime {
-                FsrsSimulatorReviewTimeSection(reviewTime: reviewTime)
-            }
+            .amgiFormRowBackground()
         }
+        .scrollContentBackground(.hidden)
+        .amgiPageBackground()
     }
 
 }

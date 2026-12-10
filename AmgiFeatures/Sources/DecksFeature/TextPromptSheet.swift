@@ -27,15 +27,20 @@ struct TextPromptSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField(placeholder, text: $text)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(capitalization)
-                        .keyboardType(keyboard)
-                } footer: {
-                    if let footer { Text(footer) }
+                Group {
+                    Section {
+                        TextField(placeholder, text: $text)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(capitalization)
+                            .keyboardType(keyboard)
+                    } footer: {
+                        if let footer { Text(footer) }
+                    }
                 }
+                .amgiFormRowBackground()
             }
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }

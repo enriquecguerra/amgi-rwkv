@@ -240,27 +240,46 @@ private struct DashboardPreferencesView: View {
     private var defaultPeriod = StudyPresentationPreferences.resumeLastPeriod
 
     var body: some View {
-        Form {
-            if forStatistics {
-                Picker("Default period", selection: $defaultPeriod) {
-                    Text("Resume Last Used").tag(StudyPresentationPreferences.resumeLastPeriod)
-                    ForEach(StatsPeriod.allCases, id: \.rawValue) { period in
-                        Text(period.rawValue).tag(period.rawValue)
+        // The same custom groups and icon rows as the other Settings pages, so
+        // this page also sits on the theme surface.
+        SettingsPage {
+            SettingsGroup {
+                if forStatistics {
+                    SettingsPickerRow(
+                        title: "Default period",
+                        systemImage: "calendar",
+                        tone: .progress,
+                        selection: $defaultPeriod
+                    ) {
+                        Text("Resume Last Used").tag(StudyPresentationPreferences.resumeLastPeriod)
+                        ForEach(StatsPeriod.allCases, id: \.rawValue) { period in
+                            Text(period.rawValue).tag(period.rawValue)
+                        }
+                    }
+                } else {
+                    SettingsPickerRow(
+                        title: "Due summary",
+                        systemImage: "circle.circle",
+                        tone: .progress,
+                        selection: $todayLayout
+                    ) {
+                        Text("Ring").tag(StudyPresentationPreferences.TodayLayout.ring)
+                        Text("Card").tag(StudyPresentationPreferences.TodayLayout.card)
+                    }
+                    SettingsSeparator()
+                    SettingsPickerRow(
+                        title: "Due count",
+                        systemImage: "number",
+                        tone: .progress,
+                        selection: $todayCount
+                    ) {
+                        Text("Filtered").tag(StudyPresentationPreferences.TodayCount.filtered)
+                        Text("Unfiltered").tag(StudyPresentationPreferences.TodayCount.unfiltered)
                     }
                 }
-            } else {
-                Picker("Due summary", selection: $todayLayout) {
-                    Text("Ring").tag(StudyPresentationPreferences.TodayLayout.ring)
-                    Text("Card").tag(StudyPresentationPreferences.TodayLayout.card)
-                }
-                Picker("Due count", selection: $todayCount) {
-                    Text("Filtered").tag(StudyPresentationPreferences.TodayCount.filtered)
-                    Text("Unfiltered").tag(StudyPresentationPreferences.TodayCount.unfiltered)
-                }
             }
+            .padding(.top, AmgiSpacing.lg)
         }
-        .scrollContentBackground(.hidden)
-        .amgiPageBackground()
         .navigationTitle(forStatistics ? "Statistics" : "Today")
     }
 }

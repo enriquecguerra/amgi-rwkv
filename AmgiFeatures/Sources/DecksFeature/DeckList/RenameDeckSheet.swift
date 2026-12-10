@@ -34,11 +34,16 @@ struct RenameDeckSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Deck name", text: $name)
-                        .autocorrectionDisabled()
+                Group {
+                    Section {
+                        TextField("Deck name", text: $name)
+                            .autocorrectionDisabled()
+                    }
                 }
+                .amgiFormRowBackground()
             }
+            .scrollContentBackground(.hidden)
+            .amgiPageBackground()
             .navigationTitle("Rename Deck")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -120,19 +120,22 @@ package struct TagsView: View {
 
     private var tagListContent: some View {
         List {
-            if isNoteMode {
-                Section {
-                    Label("Tap a tag to act on \(targetNoteIDs.count) selected note\(targetNoteIDs.count == 1 ? "" : "s")", systemImage: "doc.text")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
+            Group {
+                if isNoteMode {
+                    Section {
+                        Label("Tap a tag to act on \(targetNoteIDs.count) selected note\(targetNoteIDs.count == 1 ? "" : "s")", systemImage: "doc.text")
+                            .amgiFont(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                    }
                 }
-            }
 
-            Section(isNoteMode ? "Available Tags" : "All Tags") {
-                ForEach(visibleTags) { entry in
-                    tagRow(entry)
+                Section(isNoteMode ? "Available Tags" : "All Tags") {
+                    ForEach(visibleTags) { entry in
+                        tagRow(entry)
+                    }
                 }
             }
+            .amgiFormRowBackground()
         }
         .searchable(text: $tagSearch, prompt: "Search tag paths")
         .scrollContentBackground(.hidden)
@@ -234,23 +237,26 @@ package struct TagsView: View {
     private var addTagSheet: some View {
         NavigationStack {
             Form {
-                if isNoteMode {
-                    Section("Selected Notes") {
-                        Text("The new tag will be applied to \(targetNoteIDs.count) selected note\(targetNoteIDs.count == 1 ? "" : "s").")
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
+                Group {
+                    if isNoteMode {
+                        Section("Selected Notes") {
+                            Text("The new tag will be applied to \(targetNoteIDs.count) selected note\(targetNoteIDs.count == 1 ? "" : "s").")
+                                .amgiFont(.caption)
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                    }
+                    Section("Tag Name") {
+                        TextField("e.g. anatomy::heart", text: newTagNameBinding)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                    }
+                    Section {
+                        Button(isNoteMode ? "Create & Apply" : "Create Tag") {
+                            Task { await createTag() }
+                        }
                     }
                 }
-                Section("Tag Name") {
-                    TextField("e.g. anatomy::heart", text: newTagNameBinding)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                }
-                Section {
-                    Button(isNoteMode ? "Create & Apply" : "Create Tag") {
-                        Task { await createTag() }
-                    }
-                }
+                .amgiFormRowBackground()
             }
             .scrollContentBackground(.hidden)
             .amgiPageBackground()
