@@ -28,6 +28,9 @@ public struct AmgiCard<Content: View>: View {
     public let background: AmgiCardBackground
     public let cornerRadius: CGFloat
     public let contentInsets: EdgeInsets
+    /// The hairline edge. Menu groups turn it off and rely on the surface
+    /// colour against the page background, like system grouped lists.
+    public let showsOutline: Bool
     @ViewBuilder public let content: () -> Content
 
     @Environment(\.palette) private var palette
@@ -39,11 +42,13 @@ public struct AmgiCard<Content: View>: View {
             top: AmgiSpacing.cardInset, leading: AmgiSpacing.cardInset,
             bottom: AmgiSpacing.cardInset, trailing: AmgiSpacing.cardInset
         ),
+        showsOutline: Bool = true,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.background = background
         self.cornerRadius = cornerRadius
         self.contentInsets = contentInsets
+        self.showsOutline = showsOutline
         self.content = content
     }
 
@@ -53,8 +58,10 @@ public struct AmgiCard<Content: View>: View {
             .background { backgroundView }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(palette.separator, lineWidth: 1)
+                if showsOutline {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(palette.separator, lineWidth: 1)
+                }
             }
     }
 

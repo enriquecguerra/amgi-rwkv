@@ -268,3 +268,12 @@ public extension Palette {
     // identical to Vivid Dark.
     static let sepiaDark = Palette.vividDark
 }
+
+public extension Palette {
+    /// A yellow distinct from the learning orange. Doom's `warning` is the
+    /// Monokai Pro yellow. Palettes that reuse their orange as `warning` get
+    /// the system yellow instead.
+    var distinctYellow: Color {
+        warning == cardStateLearning ? Color.yellow : warning
+    }
+}

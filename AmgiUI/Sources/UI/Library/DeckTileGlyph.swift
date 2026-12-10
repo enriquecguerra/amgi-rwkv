@@ -61,14 +61,20 @@ enum DeckTileGlyph {
         return depth
     }
 
-    private static func tint(forDepth depth: Int, palette: Palette) -> Color {
-        let tiers: [Color] = [
-            palette.cardStateNew,
+    /// Hierarchy depth tiers, in order: purple, blue, green, yellow, orange, red.
+    static func depthTiers(palette: Palette) -> [Color] {
+        [
             palette.cardStateMature,
+            palette.cardStateNew,
             palette.cardStateReview,
+            palette.distinctYellow,
             palette.cardStateLearning,
             palette.cardStateRelearn
         ]
+    }
+
+    private static func tint(forDepth depth: Int, palette: Palette) -> Color {
+        let tiers = depthTiers(palette: palette)
         return tiers[max(0, depth) % tiers.count]
     }
 

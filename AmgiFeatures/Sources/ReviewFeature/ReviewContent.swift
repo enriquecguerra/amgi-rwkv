@@ -72,6 +72,9 @@ struct ReviewContent: View {
     @Shared(.appStorage(ReviewPreferences.Keys.hideReviewerTopControls))
     private var hideReviewerTopControls = false
 
+    @Shared(.appStorage(ReviewPreferences.Keys.tapToShowRatingBar))
+    private var tapToShowRatingBar = true
+
     @Shared(.appStorage(ReviewPreferences.Keys.hideReviewStatusBar))
     private var hideReviewStatusBar = false
 
@@ -122,6 +125,7 @@ struct ReviewContent: View {
                     showRemainingCounts: showRemainingDays,
                     showRevealButton: showRevealButton && !bottomBarHidden,
                     showRatingBar: !bottomBarHidden,
+                    tapToPeekRatingBar: bottomBarHidden && tapToShowRatingBar,
                     compactTopInset: topBarHidden,
                     landscapeInsets: landscape ? insets : nil,
                     cardBackground: cardBackground,

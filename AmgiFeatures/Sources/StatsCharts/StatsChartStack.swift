@@ -21,10 +21,11 @@ public struct StatsChartStack: View {
 
     public var body: some View {
         PeriodStatsCard(period: period, today: graphs.today, reviews: graphs.reviews)
-        FutureDueChart(futureDue: graphs.futureDue, period: period)
+        // The heatmap sits directly under the period summary, above Future Due.
         if !isCompact {
             HeatmapChartOptimized(reviews: graphs.reviews)
         }
+        FutureDueChart(futureDue: graphs.futureDue, period: period)
         ReviewsChart(reviews: graphs.reviews, period: period)
         CardCountsChart(cardCounts: graphs.cardCounts)
         IntervalsChart(intervals: graphs.intervals)

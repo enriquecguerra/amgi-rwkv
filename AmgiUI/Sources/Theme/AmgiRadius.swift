@@ -27,4 +27,7 @@ public enum AmgiRadius {
     public static let pill: CGFloat = 28
     /// R11's native review-card surface.
     public static let card: CGFloat = glass ? 26 : 24
+    /// Menu and settings groups, matched to the system inset-grouped list
+    /// section shape so custom groups and native `Form` sections agree.
+    public static let groupedSection: CGFloat = glass ? 26 : 10
 }

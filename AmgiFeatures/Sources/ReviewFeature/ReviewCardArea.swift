@@ -34,6 +34,9 @@ struct ReviewCardArea: View {
     let showRemainingCounts: Bool
     let showRevealButton: Bool
     let showRatingBar: Bool
+    /// With the bottom bar hidden, a tap on the bottom center of the answer
+    /// brings the grade buttons up over the card for a few seconds.
+    var tapToPeekRatingBar = false
     let compactTopInset: Bool
     let landscapeInsets: EdgeInsets?
     let cardBackground: Color
@@ -45,6 +48,11 @@ struct ReviewCardArea: View {
     @Environment(\.palette) private var palette
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var nativeAudioPlayer = NativeCardAudioPlayer()
+    @State private var ratingPeekVisible = false
+    @State private var ratingPeekID = 0
+
+    /// How long the peeked grade buttons stay up without a grade.
+    static let ratingPeekDuration: Duration = .milliseconds(3500)
 
     private var mediaFolder: URL? { session.mediaFolder }
 
@@ -80,6 +88,21 @@ struct ReviewCardArea: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(cardBackground)
                 .clipped()
+                // An overlay, so the peeked buttons never push the card content up.
+                .overlay(alignment: .bottom) { ratingPeekLayer }
+                .task(id: ratingPeekVisible ? ratingPeekID : -1) {
+                    guard ratingPeekVisible else { return }
+                    do { try await Task.sleep(for: Self.ratingPeekDuration) } catch { return }
+                    hideRatingPeek(animated: true)
+                }
+                // Grading (from the buttons or a card tap) or any card change drops
+                // the buttons at once, so the next card loads without them.
+                .onChange(of: session.isAdvancing) { _, advancing in
+                    if advancing { hideRatingPeek(animated: false) }
+                }
+                .onChange(of: session.currentCardId) { hideRatingPeek(animated: false) }
+                .onChange(of: session.showAnswer) { hideRatingPeek(animated: false) }
+                .onChange(of: tapToPeekRatingBar) { hideRatingPeek(animated: false) }
                 .accessibilityActions {
                     if shortcutsEnabled && !session.isAdvancing {
                         if session.showAnswer && !showRatingBar {
@@ -331,6 +354,54 @@ struct ReviewCardArea: View {
         let files = session.showAnswer ? back.audioFiles : front.audioFiles
         guard !files.isEmpty else { return }
         nativeAudioPlayer.play(files: files, mediaFolder: mediaFolder)
+    }
+
+    // MARK: - Tap to peek the grade buttons
+
+    private var canPeekRatingBar: Bool {
+        tapToPeekRatingBar && !showRatingBar && session.showAnswer && shortcutsEnabled
+    }
+
+    @ViewBuilder
+    private var ratingPeekLayer: some View {
+        if canPeekRatingBar {
+            if ratingPeekVisible {
+                answerButtons
+                    .background(bottomBackground)
+                    .transition(.opacity)
+            } else {
+                // Only the bottom center zone takes the tap. The rest of the
+                // overlay is empty, so taps elsewhere still reach the card.
+                GeometryReader { geometry in
+                    Color.clear
+                        .frame(
+                            width: geometry.size.width * 0.6,
+                            height: min(max(72, geometry.size.height * 0.12), 140)
+                        )
+                        .contentShape(Rectangle())
+                        .onTapGesture { showRatingPeek() }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                }
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func showRatingPeek() {
+        guard canPeekRatingBar, !session.isAdvancing else { return }
+        ratingPeekID += 1
+        withAnimation(AmgiMotion.quick) { ratingPeekVisible = true }
+    }
+
+    private func hideRatingPeek(animated: Bool) {
+        guard ratingPeekVisible else { return }
+        if animated {
+            withAnimation(AmgiMotion.quick) { ratingPeekVisible = false }
+        } else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { ratingPeekVisible = false }
+        }
     }
 
     private var answerButtons: some View {

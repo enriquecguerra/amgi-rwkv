@@ -129,7 +129,7 @@ struct AccountsSettingsView: View {
         Section {
             ForEach(store.accounts) { account in
                 profileRow(account)
-                    .listRowBackground(palette.surfaceElevated)
+                    .listRowBackground(palette.surface)
             }
         } header: {
             SettingsListHeader("Profiles")
@@ -148,7 +148,7 @@ struct AccountsSettingsView: View {
                         .foregroundStyle(palette.textPrimary)
                 }
             }
-            .listRowBackground(palette.surfaceElevated)
+            .listRowBackground(palette.surface)
         } footer: {
             Text("Each profile keeps its own collection, sync login, and review history. Switching applies immediately.")
                 .amgiFont(.caption)

@@ -20,12 +20,17 @@ import Observation
 final class StudyLandingModel {
     var contentState: StudyLandingContent.State = .loading
     private(set) var unfilteredSummary: StudySummaryData?
+    /// Due Today card activity. Kept across reloads so a refresh does not
+    /// flash placeholders over numbers that are still on screen.
+    private(set) var streak = 0
+    private(set) var last14Days: [Int]?
     @ObservationIgnored @Dependency(\.collectionStore) private var store
     @ObservationIgnored @Dependency(\.deckClient) private var deckClient
     @ObservationIgnored @Dependency(\.statsClient) private var statsClient
     private var loadRevision = 0
+    static let activityWindow = 365
 
-    func load(includeUnfiltered: Bool = false) async {
+    func load(includeUnfiltered: Bool = false, includeActivity: Bool = false) async {
         loadRevision += 1
         let revision = loadRevision
         let generation = store.generation
@@ -64,6 +69,14 @@ final class StudyLandingModel {
             )
 
             contentState = .loaded(summary: summary, decks: deckRows)
+
+            // Rows first, then the year of history behind the streak and sparkline.
+            guard includeActivity else { return }
+            let reviews = try? await statsClient.fetchGraphs("", Self.activityWindow).reviews.count
+            guard !Task.isCancelled, revision == loadRevision, store.generation == generation,
+                  let reviews else { return }
+            streak = StreakCalculator.streak(reviews: reviews, window: Self.activityWindow)
+            last14Days = StreakCalculator.lastNDaysTotals(reviews: reviews, days: 14)
         } catch {
             guard !Task.isCancelled, revision == loadRevision, store.generation == generation else { return }
             Log.decks.error("Error loading: \(error)")

@@ -11,16 +11,25 @@ import Theme
 /// Library summary with a review button and a 14-day activity sparkline.
 public struct LibraryHeroCard: View {
     let data: HeroData
+    let isUnfiltered: Bool
+    let canStart: Bool
     let onStartReview: () -> Void
 
     @Environment(\.palette) private var palette
     @Environment(\.amgiThemeID) private var themeID
 
+    /// `isUnfiltered` labels the count as the pool before queue filtering.
+    /// `canStart` defaults to "something is due". Today passes its queue
+    /// total, because the session starts from the queue, not the pool.
     public init(
         data: HeroData,
+        isUnfiltered: Bool = true,
+        canStart: Bool? = nil,
         onStartReview: @escaping () -> Void
     ) {
         self.data = data
+        self.isUnfiltered = isUnfiltered
+        self.canStart = canStart ?? (data.totalDue > 0)
         self.onStartReview = onStartReview
     }
 
@@ -59,7 +68,7 @@ public struct LibraryHeroCard: View {
                     .controlSize(.large)
                     .tint(.white.opacity(0.22))
                     .foregroundStyle(.white)
-                    .disabled(data.totalDue == 0)
+                    .disabled(!canStart)
 
                     SparklineBars(values: data.last14Days ?? Array(repeating: 0, count: 14))
                         .frame(height: 28)
@@ -70,7 +79,8 @@ public struct LibraryHeroCard: View {
     }
 
     private var subtitleText: String {
-        "cards across \(data.deckCount) deck\(data.deckCount == 1 ? "" : "s") (before queue filtering)"
+        let base = "cards across \(data.deckCount) deck\(data.deckCount == 1 ? "" : "s")"
+        return isUnfiltered ? base + " (before queue filtering)" : base
     }
 
     private var heroGradient: AmgiCardBackground {

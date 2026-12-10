@@ -74,6 +74,8 @@ struct MainTabView: View {
 
                 tabPage {
                     SettingsView(onSwitchProfile: { await switchProfile(to: $0) })
+                        // Leading collapsed title, matching Today and Decks.
+                        .toolbarRole(.editor)
                 }
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(MainTab.settings)

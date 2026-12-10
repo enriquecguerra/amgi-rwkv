@@ -22,6 +22,7 @@ public enum ReviewPreferences {
         public static let hideReviewerBars = "review_pref_hide_reviewer_bars"
         public static let hideTopReviewerBar = "review_pref_hide_top_reviewer_bar"
         public static let hideBottomReviewerBar = "review_pref_hide_bottom_reviewer_bar"
+        public static let tapToShowRatingBar = "review_pref_tap_to_show_rating_bar"
         public static let matchBothReviewerBars = "review_pref_match_both_reviewer_bars"
         public static let matchTopReviewerBar = "review_pref_match_top_reviewer_bar"
         public static let matchBottomReviewerBar = "review_pref_match_bottom_reviewer_bar"
