@@ -75,12 +75,6 @@ public struct DeckHeroTile: View {
                 color: palette.elevation == .ring ? .clear : Color.black.opacity(0.10),
                 radius: 3, x: 0, y: 2
             )
-            .overlay {
-                if palette.elevation == .ring {
-                    RoundedRectangle(cornerRadius: AmgiRadius.hero, style: .continuous)
-                        .strokeBorder(palette.separator, lineWidth: 1)
-                }
-            }
     }
 
     private func glyphColor(for mode: DeckTileGlyph.Resolved.Mode) -> Color {

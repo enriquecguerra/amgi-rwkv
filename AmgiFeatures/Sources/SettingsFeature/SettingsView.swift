@@ -165,6 +165,14 @@ package struct SettingsView: View {
                 }
                 SettingsSeparator()
                 SettingsRowLink(
+                    title: "Media Check",
+                    systemImage: "photo",
+                    tone: .content
+                ) {
+                    MediaCheckResultView()
+                }
+                SettingsSeparator()
+                SettingsRowLink(
                     title: "Database",
                     systemImage: "internaldrive",
                     tone: .system
@@ -186,14 +194,6 @@ package struct SettingsView: View {
                     tone: .system
                 ) {
                     BackupView(username: AccountStore.shared.current.displayName)
-                }
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Media Check",
-                    systemImage: "photo",
-                    tone: .content
-                ) {
-                    MediaCheckResultView()
                 }
             }
         }

@@ -47,7 +47,7 @@ public struct DeckGridCardView: View {
         Button(action: onTap) {
             AmgiCard(
                 background: isSelected ? .solid(palette.accentSoft) : .surface,
-                cornerRadius: AmgiRadius.hero,
+                cornerRadius: AmgiRadius.groupedSection,
                 contentInsets: EdgeInsets(
                     top: AmgiSpacing.md, leading: AmgiSpacing.md,
                     bottom: AmgiSpacing.md, trailing: AmgiSpacing.md

@@ -28,8 +28,8 @@ public struct AmgiCard<Content: View>: View {
     public let background: AmgiCardBackground
     public let cornerRadius: CGFloat
     public let contentInsets: EdgeInsets
-    /// The hairline edge. Menu groups turn it off and rely on the surface
-    /// colour against the page background, like system grouped lists.
+    /// The hairline edge. Off by default: cards rely on the surface colour
+    /// against the page background, like system grouped lists.
     public let showsOutline: Bool
     @ViewBuilder public let content: () -> Content
 
@@ -37,12 +37,12 @@ public struct AmgiCard<Content: View>: View {
 
     public init(
         background: AmgiCardBackground = .surface,
-        cornerRadius: CGFloat = AmgiRadius.hero,
+        cornerRadius: CGFloat = AmgiRadius.groupedSection,
         contentInsets: EdgeInsets = EdgeInsets(
             top: AmgiSpacing.cardInset, leading: AmgiSpacing.cardInset,
             bottom: AmgiSpacing.cardInset, trailing: AmgiSpacing.cardInset
         ),
-        showsOutline: Bool = true,
+        showsOutline: Bool = false,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.background = background
