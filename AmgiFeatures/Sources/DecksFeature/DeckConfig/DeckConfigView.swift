@@ -84,17 +84,23 @@ struct DeckConfigView: View {
     @ViewBuilder
     private var formContent: some View {
         Form {
-            if model.isLoading {
-                Section { ProgressView().frame(maxWidth: .infinity) }
-            } else if let loadError = model.loadError {
-                Section {
-                    Text(loadError).foregroundStyle(palette.danger)
-                    Button("Retry") { Task { await model.loadConfig() } }
+            Group {
+                if model.isLoading {
+                    Section { ProgressView().frame(maxWidth: .infinity) }
+                } else if let loadError = model.loadError {
+                    Section {
+                        Text(loadError).foregroundStyle(palette.danger)
+                        Button("Retry") { Task { await model.loadConfig() } }
+                    }
+                } else {
+                    loadedSections
                 }
-            } else {
-                loadedSections
             }
+            // Theme surfaces on the system grouped shape, matching Settings.
+            .listRowBackground(palette.surface)
         }
+        .scrollContentBackground(.hidden)
+        .amgiPageBackground()
     }
 
     @ViewBuilder

@@ -87,14 +87,14 @@ private extension MediaCheckResultView {
                 systemImage: "exclamationmark.triangle"
             )
             .amgiStatusText(result.missing.isEmpty ? .neutral : .danger)
-            .listRowBackground(palette.surfaceElevated)
+            .listRowBackground(palette.surface)
 
             Label(
                 "\(result.unused.count) unused files",
                 systemImage: "archivebox"
             )
             .amgiStatusText(result.unused.isEmpty ? .neutral : .warning)
-            .listRowBackground(palette.surfaceElevated)
+            .listRowBackground(palette.surface)
 
             if !result.report.isEmpty {
                 DisclosureGroup("Full report") {
@@ -102,7 +102,7 @@ private extension MediaCheckResultView {
                         .amgiFont(.caption)
                         .foregroundStyle(palette.textSecondary)
                 }
-                .listRowBackground(palette.surfaceElevated)
+                .listRowBackground(palette.surface)
             }
         } header: {
             SettingsListHeader("Summary")
@@ -114,13 +114,13 @@ private extension MediaCheckResultView {
             ForEach(result.missing.prefix(200), id: \.self) { file in
                 Label(file, systemImage: "questionmark.circle")
                     .amgiStatusText(.danger, font: .caption)
-                    .listRowBackground(palette.surfaceElevated)
+                    .listRowBackground(palette.surface)
             }
             if result.missing.count > 200 {
                 Text("…and \(result.missing.count - 200) more")
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
-                    .listRowBackground(palette.surfaceElevated)
+                    .listRowBackground(palette.surface)
             }
         } header: {
             SettingsListHeader("Missing files")
@@ -132,13 +132,13 @@ private extension MediaCheckResultView {
             ForEach(result.unused.prefix(200), id: \.self) { file in
                 Label(file, systemImage: "tray")
                     .amgiStatusText(.warning, font: .caption)
-                    .listRowBackground(palette.surfaceElevated)
+                    .listRowBackground(palette.surface)
             }
             if result.unused.count > 200 {
                 Text("…and \(result.unused.count - 200) more")
                     .amgiFont(.caption)
                     .foregroundStyle(palette.textSecondary)
-                    .listRowBackground(palette.surfaceElevated)
+                    .listRowBackground(palette.surface)
             }
         } header: {
             SettingsListHeader("Unused files")
@@ -162,7 +162,7 @@ private extension MediaCheckResultView {
                     }
                 }
                 .disabled(model.isTrashingUnused)
-                .listRowBackground(palette.surfaceElevated)
+                .listRowBackground(palette.surface)
             }
 
             if result.haveTrash {
@@ -180,7 +180,7 @@ private extension MediaCheckResultView {
                     }
                 }
                 .disabled(model.isDeletingTrash)
-                .listRowBackground(palette.surfaceElevated)
+                .listRowBackground(palette.surface)
 
                 Button {
                     Task { await model.restoreTrash() }
@@ -196,7 +196,7 @@ private extension MediaCheckResultView {
                     }
                 }
                 .disabled(model.isRestoringTrash)
-                .listRowBackground(palette.surfaceElevated)
+                .listRowBackground(palette.surface)
             }
         } header: {
             SettingsListHeader("Actions")

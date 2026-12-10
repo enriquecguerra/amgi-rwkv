@@ -28,6 +28,7 @@ enum SettingsTone {
     case danger
     case neutral
     case link
+    case yellow
 
     func color(_ palette: Palette) -> Color {
         switch self {
@@ -39,33 +40,50 @@ enum SettingsTone {
         case .danger:   palette.cardStateRelearn   // mock #ff453a
         case .neutral:  palette.textSecondary      // mock #8e8e93
         case .link:     palette.link               // mock #5e5ce6
+        case .yellow:   palette.distinctYellow
         }
     }
 }
 
+// MARK: - Icon visibility
+
+extension EnvironmentValues {
+    /// Icon tiles follow the iOS Settings model: they appear on the top-level
+    /// Settings page only, one colour per section. Sub-pages are plain rows.
+    @Entry var settingsShowsRowIcons = false
+}
+
 // MARK: - Icon tile
 
-/// The design's 30pt tinted glyph tile. Shared by every row kind so the
-/// icon column lines up whether the row navigates, toggles, or picks.
+/// The 30pt filled glyph tile, iOS Settings style. Renders nothing outside
+/// the top-level Settings page, so rows on sub-pages fall back to plain text.
 struct SettingsIconTile: View {
     @Environment(\.palette) private var palette
     @Environment(\.amgiThemeID) private var themeID
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.settingsShowsRowIcons) private var showsIcons
 
     let systemImage: String
     let tone: SettingsTone
 
     var body: some View {
-        Image(systemName: systemImage)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(themeID == .doomAnki ? tone.color(palette) : .white)
-            .frame(width: 30, height: 30)
-            .background(
-                themeID == .doomAnki ? tone.color(palette).opacity(0.16) : tone.color(palette),
-                // Mock says 7; `AmgiRadius.small` is 8. Rounding to the token
-                // rather than adding a ninth radius for a 1pt difference.
-                in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
-            )
-            .accessibilityHidden(true)
+        if showsIcons {
+            Image(systemName: systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(glyphColor)
+                .frame(width: 30, height: 30)
+                .background(
+                    tone.color(palette),
+                    in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
+                )
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// Monokai Pro's dark-scheme hues are light, so Doom Dark draws its
+    /// glyphs in the page black. Every other palette uses white, as iOS does.
+    private var glyphColor: Color {
+        themeID == .doomAnki && colorScheme == .dark ? palette.background : .white
     }
 }
 
@@ -86,6 +104,7 @@ struct SettingsRowLink<Destination: View>: View {
     var body: some View {
         NavigationLink {
             destination()
+                .environment(\.settingsShowsRowIcons, false)
         } label: {
             HStack(spacing: AmgiSpacing.md) {
                 iconTile
@@ -122,20 +141,18 @@ struct SettingsRowLink<Destination: View>: View {
 
 // MARK: - Group chrome
 
-/// The design's `.inset-group`: an elevated panel holding a run of rows.
-/// Radius follows the theme's elevation style — the mock's Minimal palette
-/// swaps the 14pt shadowed card for a 12pt hairline ring, which is exactly
-/// what `palette.elevation == .ring` already means here.
+/// An inset group of rows with the system inset-grouped shape: the system
+/// section radius, no outline and no shadow. The theme's surface colour
+/// against the page background is what separates it, as in a native `Form`.
 struct SettingsGroup<Content: View>: View {
-    @Environment(\.palette) private var palette
-
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         AmgiCard(
             background: .surface,
-            cornerRadius: palette.elevation == .ring ? AmgiRadius.inset : AmgiRadius.hero,
-            contentInsets: EdgeInsets()
+            cornerRadius: AmgiRadius.groupedSection,
+            contentInsets: EdgeInsets(),
+            showsOutline: false
         ) {
             VStack(spacing: 0) { content() }
         }

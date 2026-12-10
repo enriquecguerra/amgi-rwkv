@@ -184,7 +184,7 @@ struct EmptyCardsContent: View {
                         .amgiStatusText(.positive)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, 8)
-                        .listRowBackground(palette.surfaceElevated)
+                        .listRowBackground(palette.surface)
                 }
             } else {
                 summarySection
@@ -204,7 +204,7 @@ struct EmptyCardsContent: View {
                 systemImage: "rectangle.stack.badge.minus"
             )
             .amgiStatusText(.warning)
-            .listRowBackground(palette.surfaceElevated)
+            .listRowBackground(palette.surface)
 
             if !model.report.isEmpty {
                 DisclosureGroup("Report") {
@@ -212,7 +212,7 @@ struct EmptyCardsContent: View {
                         .amgiFont(.caption)
                         .foregroundStyle(palette.textSecondary)
                 }
-                .listRowBackground(palette.surfaceElevated)
+                .listRowBackground(palette.surface)
             }
         }
     }
@@ -246,7 +246,7 @@ struct EmptyCardsContent: View {
                 }
                 .buttonStyle(.plain)
                 .contentShape(Rectangle())
-                .listRowBackground(palette.surfaceElevated)
+                .listRowBackground(palette.surface)
             }
         } header: {
             SettingsListHeader("Affected notes")
@@ -269,7 +269,7 @@ struct EmptyCardsContent: View {
                 }
             }
             .disabled(model.isDeletingAll)
-            .listRowBackground(palette.surfaceElevated)
+            .listRowBackground(palette.surface)
         }
     }
 }

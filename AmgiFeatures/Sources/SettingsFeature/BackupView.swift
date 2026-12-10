@@ -81,7 +81,7 @@ struct BackupView: View {
                 }
             }
             .disabled(isCreating)
-            .listRowBackground(palette.surfaceElevated)
+            .listRowBackground(palette.surface)
         } footer: {
             Text("Backups live in this device's Documents folder for the current profile. Use Share to copy a backup to Files, iCloud Drive, or another device.")
                 .amgiFont(.caption)
@@ -96,7 +96,7 @@ struct BackupView: View {
                 .foregroundStyle(palette.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, AmgiSpacing.sm)
-                .listRowBackground(palette.surfaceElevated)
+                .listRowBackground(palette.surface)
         }
     }
 
@@ -104,7 +104,7 @@ struct BackupView: View {
         Section {
             ForEach(backups) { entry in
                 BackupRow(entry: entry, accent: palette.accent)
-                    .listRowBackground(palette.surfaceElevated)
+                    .listRowBackground(palette.surface)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
                             destination = .confirmDelete(entry)

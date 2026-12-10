@@ -150,10 +150,29 @@ import Theme
         let d0 = DeckTileGlyph.resolve(deckName: "Medicine", depth: 0, palette: minimal)
         let d1 = DeckTileGlyph.resolve(deckName: "Boards", depth: 1, palette: minimal)
         let d2 = DeckTileGlyph.resolve(deckName: "AnKing", depth: 2, palette: minimal)
-        #expect(d0.mode == .monogram(tint: minimal.cardStateNew))
-        #expect(d1.mode == .monogram(tint: minimal.cardStateMature))
+        #expect(d0.mode == .monogram(tint: minimal.cardStateMature))
+        #expect(d1.mode == .monogram(tint: minimal.cardStateNew))
         #expect(d2.mode == .monogram(tint: minimal.cardStateReview))
         #expect(DeckTileGlyph.hierarchyDepth(of: "Medicine") == 0)
         #expect(DeckTileGlyph.hierarchyDepth(of: "Medicine::Boards::AnKing") == 2)
+    }
+
+    @Test func depthTiersRunPurpleBlueGreenYellowOrangeRed() {
+        let doom = ThemeRegistry.shared.palette(id: .doomAnki, scheme: .dark)
+        #expect(DeckTileGlyph.depthTiers(palette: doom) == [
+            doom.cardStateMature,
+            doom.cardStateNew,
+            doom.cardStateReview,
+            doom.warning,
+            doom.cardStateLearning,
+            doom.cardStateRelearn
+        ])
+        // Minimal reuses its learning orange as `warning`, so yellow falls back.
+        let minimal = ThemeRegistry.shared.palette(id: .minimal, scheme: .dark)
+        let tiers = DeckTileGlyph.depthTiers(palette: minimal)
+        #expect(tiers[3] == .yellow)
+        #expect(tiers[3] != tiers[4])
+        let d6 = DeckTileGlyph.resolve(deckName: "Wrap", depth: 6, palette: minimal)
+        #expect(d6.mode == .monogram(tint: minimal.cardStateMature))
     }
 }

@@ -26,6 +26,8 @@ public struct StudyLandingContent: View {
     let showsDueCard: Bool
     let unfilteredSummary: StudySummaryData?
     let showsLogo: Bool
+    let cardStreak: Int
+    let cardLast14Days: [Int]?
     let onBeginSession: () -> Void
     let onSelectDeck: (Int64) -> Void
     let onRefresh: () async -> Void
@@ -42,6 +44,8 @@ public struct StudyLandingContent: View {
         showsDueCard: Bool = false,
         unfilteredSummary: StudySummaryData? = nil,
         showsLogo: Bool = false,
+        cardStreak: Int = 0,
+        cardLast14Days: [Int]? = nil,
         onBeginSession: @escaping () -> Void,
         onSelectDeck: @escaping (Int64) -> Void,
         onRefresh: @escaping () async -> Void
@@ -50,6 +54,8 @@ public struct StudyLandingContent: View {
         self.showsDueCard = showsDueCard
         self.unfilteredSummary = unfilteredSummary
         self.showsLogo = showsLogo
+        self.cardStreak = cardStreak
+        self.cardLast14Days = cardLast14Days
         self.onBeginSession = onBeginSession
         self.onSelectDeck = onSelectDeck
         self.onRefresh = onRefresh
@@ -101,8 +107,11 @@ public struct StudyLandingContent: View {
             VStack(alignment: .leading, spacing: 0) {
                 dueSummary(summary)
                     .padding(.top, AmgiSpacing.sm)
-                beginButton(totalDue: summary.totalDue)
-                    .padding(.top, sessionButtonSpacing)
+                // The Due Today card carries its own start button.
+                if !showsDueCard {
+                    beginButton(totalDue: summary.totalDue)
+                        .padding(.top, sessionButtonSpacing)
+                }
                 upNextSection(decks: decks)
                     .padding(.top, sessionButtonSpacing)
                 if showsLogo {
@@ -129,21 +138,18 @@ public struct StudyLandingContent: View {
         let summary = unfilteredSummary ?? queue
         let isPool = unfilteredSummary != nil
         if showsDueCard {
-            AmgiCard(background: .surface) {
-                VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
-                    Text(isPool ? "Due today · Before queue filtering" : "Due today")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                    Text(summary.totalDue.formatted())
-                        .amgiFont(.sectionHeading)
-                        .monospacedDigit()
-                        .foregroundStyle(palette.textPrimary)
-                    Text("cards across \(summary.deckCount) deck\(summary.deckCount == 1 ? "" : "s")")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            // The original Due Today card from Decks (removed there in F03).
+            LibraryHeroCard(
+                data: HeroData(
+                    totalDue: summary.totalDue,
+                    deckCount: summary.deckCount,
+                    streak: cardStreak,
+                    last14Days: cardLast14Days
+                ),
+                isUnfiltered: isPool,
+                canStart: queue.totalDue > 0,
+                onStartReview: onBeginSession
+            )
         } else {
             StudyDueRing(summary: summary, isUnfiltered: isPool)
                 .frame(maxWidth: .infinity)

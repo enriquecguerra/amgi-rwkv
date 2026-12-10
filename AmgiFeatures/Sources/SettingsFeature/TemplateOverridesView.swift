@@ -47,7 +47,7 @@ struct TemplateOverridesView: View {
             } else {
                 ForEach(entries, id: \.key) { entry in
                     row(for: entry)
-                        .listRowBackground(palette.surfaceElevated)
+                        .listRowBackground(palette.surface)
                 }
                 .onDelete(perform: delete)
             }

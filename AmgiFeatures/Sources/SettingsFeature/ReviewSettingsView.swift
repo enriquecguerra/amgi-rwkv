@@ -33,6 +33,9 @@ package struct ReviewSettingsView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.hideBottomReviewerBar))
     private var hideBottomReviewerBar: Bool = false
 
+    @Shared(.appStorage(ReviewPreferences.Keys.tapToShowRatingBar))
+    private var tapToShowRatingBar: Bool = true
+
     @Shared(.appStorage(ReviewPreferences.Keys.matchBothReviewerBars))
     private var matchBothReviewerBars = false
 
@@ -230,6 +233,15 @@ package struct ReviewSettingsView: View {
                     isOn: Binding($hideBottomReviewerBar)
                 )
                 .disabled(hideReviewerBars)
+                if hideReviewerBars || hideBottomReviewerBar {
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "Tap bottom center to show grades",
+                        systemImage: "hand.tap",
+                        tone: .mature,
+                        isOn: Binding($tapToShowRatingBar)
+                    )
+                }
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Hide status bar during review",
@@ -240,6 +252,9 @@ package struct ReviewSettingsView: View {
             }
             if hideReviewerBars || hideTopReviewerBar {
                 SettingsFootnote("Top controls are already hidden with the top bar.")
+            }
+            if (hideReviewerBars || hideBottomReviewerBar) && tapToShowRatingBar {
+                SettingsFootnote("After the answer shows, tap the bottom center of the card to bring up the grade buttons. They fade out after a few seconds, or as soon as you grade.")
             }
         }
     }

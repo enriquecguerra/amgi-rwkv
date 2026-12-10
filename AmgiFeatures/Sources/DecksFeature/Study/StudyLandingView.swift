@@ -33,19 +33,28 @@ package struct StudyLandingView: View {
             showsDueCard: todayLayout == .card,
             unfilteredSummary: todayCount == .unfiltered ? model.unfilteredSummary : nil,
             showsLogo: true,
+            cardStreak: model.streak,
+            cardLast14Days: model.last14Days,
             onBeginSession: beginSession,
             onSelectDeck: { id in onSelectDeck(DeckID(id)) },
             onRefresh: {
                 store.invalidateAll()
-                await model.load(includeUnfiltered: todayCount == .unfiltered)
+                await load()
             }
         )
         .navigationTitle("Today")
         // Keyed on the store's generation: any Invalidation re-runs the
         // load; `.task` cancels itself on disappear.
-        .task(id: "\(store.generation)/\(todayCount.rawValue)") {
-            await model.load(includeUnfiltered: todayCount == .unfiltered)
+        .task(id: "\(store.generation)/\(todayCount.rawValue)/\(todayLayout.rawValue)") {
+            await load()
         }
+    }
+
+    private func load() async {
+        await model.load(
+            includeUnfiltered: todayCount == .unfiltered,
+            includeActivity: todayLayout == .card
+        )
     }
 
     private func beginSession() {
