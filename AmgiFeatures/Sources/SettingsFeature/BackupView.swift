@@ -114,7 +114,7 @@ struct BackupView: View {
                     }
             }
         } header: {
-            SettingsListHeader("Available backups")
+            SettingsListHeader("Available Backups")
         }
     }
 

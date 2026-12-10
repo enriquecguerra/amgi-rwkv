@@ -41,12 +41,11 @@ struct SettingsListHeader: View {
 
     var body: some View {
         Text(title)
-            .amgiFont(.micro)
-            .fontWeight(.semibold)
-            // A custom header view opts out of List's own uppercasing, so
-            // it has to be applied here to match `SettingsSectionHeader`.
-            .textCase(.uppercase)
-            .foregroundStyle(palette.textTertiary)
+            .amgiFont(.bodyEmphasis)
+            // Title Case like `SettingsSectionHeader`. `nil` stops List from
+            // uppercasing the header on older iOS versions.
+            .textCase(nil)
+            .foregroundStyle(palette.textSecondary)
     }
 }
 

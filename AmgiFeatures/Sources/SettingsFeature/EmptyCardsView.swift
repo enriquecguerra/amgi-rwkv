@@ -249,7 +249,7 @@ struct EmptyCardsContent: View {
                 .listRowBackground(palette.surface)
             }
         } header: {
-            SettingsListHeader("Affected notes")
+            SettingsListHeader("Affected Notes")
         }
     }
 
