@@ -31,7 +31,7 @@ struct CodeEditorSettingsView: View {
                 SettingsStepperRow(
                     title: "Size",
                     systemImage: "textformat.size",
-                    tone: .accent,
+                    tone: .appearance,
                     value: Binding($fontSize),
                     range: minFontSize...maxFontSize,
                     step: 1
@@ -40,7 +40,7 @@ struct CodeEditorSettingsView: View {
                 SettingsPickerRow(
                     title: "Family",
                     systemImage: "textformat",
-                    tone: .link,
+                    tone: .appearance,
                     selection: Binding($fontFamilyRaw)
                 ) {
                     ForEach(CodeFontFamily.allCases) { family in

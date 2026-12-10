@@ -72,7 +72,7 @@ struct BackupView: View {
                 Task { await createBackup() }
             } label: {
                 HStack(spacing: AmgiSpacing.md) {
-                    SettingsIconTile(systemImage: "externaldrive.badge.plus", tone: .accent)
+                    SettingsIconTile(systemImage: "externaldrive.badge.plus", tone: .system)
                     Text(isCreating ? "Creating backup…" : "Create backup now")
                         .amgiFont(.body)
                         .foregroundStyle(palette.textPrimary)
@@ -204,7 +204,7 @@ private struct BackupRow: View {
 
     var body: some View {
         HStack(spacing: AmgiSpacing.md) {
-            SettingsIconTile(systemImage: "clock.arrow.circlepath", tone: .mature)
+            SettingsIconTile(systemImage: "clock.arrow.circlepath", tone: .system)
             VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                 Text(entry.formattedDate)
                     .amgiFont(.body)

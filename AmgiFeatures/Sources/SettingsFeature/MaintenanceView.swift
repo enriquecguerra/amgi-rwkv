@@ -21,7 +21,7 @@ struct MaintenanceView: View {
                 SettingsButtonRow(
                     title: "Check Database",
                     systemImage: "stethoscope",
-                    tone: .info,
+                    tone: .system,
                     isBusy: model.isChecking
                 ) {
                     Task { await model.checkDatabase() }
@@ -35,7 +35,7 @@ struct MaintenanceView: View {
                 SettingsButtonRow(
                     title: "Reset Everything…",
                     systemImage: "trash",
-                    tone: .danger,
+                    tone: .destructive,
                     isDestructive: true
                 ) {
                     showResetConfirm = true

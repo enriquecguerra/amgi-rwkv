@@ -26,7 +26,7 @@ struct AboutView: View {
                     title: "Version",
                     value: appVersion,
                     systemImage: "number",
-                    tone: .info
+                    tone: .system
                 )
             }
 
@@ -84,7 +84,7 @@ struct AboutView: View {
         if let url = URL(string: address) {
             Link(destination: url) {
                 HStack(spacing: AmgiSpacing.md) {
-                    SettingsIconTile(systemImage: icon, tone: .accent)
+                    SettingsIconTile(systemImage: icon, tone: .system)
                     VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                         Text(title)
                             .amgiFont(.body)

@@ -142,7 +142,7 @@ struct AccountsSettingsView: View {
                 destination = .editName(ProfileNameDraft())
             } label: {
                 HStack(spacing: AmgiSpacing.md) {
-                    SettingsIconTile(systemImage: "plus", tone: .accent)
+                    SettingsIconTile(systemImage: "plus", tone: .account)
                     Text("New profile")
                         .amgiFont(.body)
                         .foregroundStyle(palette.textPrimary)

@@ -44,8 +44,6 @@ package struct SettingsView: View {
                 aboutSection
             }
             .padding(.bottom, AmgiSpacing.xl)
-            // Icon tiles on this page only, one Monokai hue per section.
-            .environment(\.settingsShowsRowIcons, true)
         }
         .amgiPageBackground()
         .navigationTitle("Settings")
@@ -55,11 +53,11 @@ package struct SettingsView: View {
         Group {
             SettingsSectionHeader(title: "Dashboards")
             SettingsGroup {
-                SettingsRowLink(title: "Today", systemImage: "graduationcap", tone: .yellow) {
+                SettingsRowLink(title: "Today", systemImage: "graduationcap", tone: .progress) {
                     DashboardPreferencesView(forStatistics: false)
                 }
                 SettingsSeparator()
-                SettingsRowLink(title: "Statistics", systemImage: "chart.bar", tone: .yellow) {
+                SettingsRowLink(title: "Statistics", systemImage: "chart.bar", tone: .progress) {
                     DashboardPreferencesView(forStatistics: true)
                 }
             }
@@ -75,7 +73,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Theme & Appearance",
                     systemImage: "paintpalette",
-                    tone: .mature,
+                    tone: .appearance,
                     detail: themeName
                 ) {
                     AppearanceSettingsView(manager: .shared)
@@ -91,7 +89,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Profiles",
                     systemImage: "person.crop.circle",
-                    tone: .accent,
+                    tone: .account,
                     detail: AccountStore.shared.current.displayName
                 ) {
                     AccountsSettingsView(onSwitchProfile: onSwitchProfile)
@@ -100,7 +98,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Sync Server",
                     systemImage: "arrow.triangle.2.circlepath",
-                    tone: .accent
+                    tone: .account
                 ) {
                     SyncSettingsView()
                 }
@@ -115,7 +113,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Review Behavior",
                     systemImage: "timer",
-                    tone: .review
+                    tone: .study
                 ) {
                     ReviewSettingsView()
                 }
@@ -130,7 +128,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Manage Templates",
                     systemImage: "doc.text",
-                    tone: .learning
+                    tone: .content
                 ) {
                     DeckTemplateListView()
                 }
@@ -138,7 +136,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Template Overrides",
                     systemImage: "arrow.turn.down.right",
-                    tone: .learning
+                    tone: .content
                 ) {
                     TemplateOverridesView()
                 }
@@ -146,7 +144,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Code Editor",
                     systemImage: "chevron.left.forwardslash.chevron.right",
-                    tone: .learning
+                    tone: .content
                 ) {
                     CodeEditorSettingsView()
                 }
@@ -161,7 +159,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Manage Tags",
                     systemImage: "tag",
-                    tone: .neutral
+                    tone: .content
                 ) {
                     TagsView()
                 }
@@ -169,7 +167,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Database",
                     systemImage: "internaldrive",
-                    tone: .neutral
+                    tone: .system
                 ) {
                     MaintenanceView()
                 }
@@ -177,7 +175,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Empty Cards",
                     systemImage: "square.dashed",
-                    tone: .neutral
+                    tone: .system
                 ) {
                     EmptyCardsView()
                 }
@@ -185,7 +183,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Backups",
                     systemImage: "clock.arrow.circlepath",
-                    tone: .neutral
+                    tone: .system
                 ) {
                     BackupView(username: AccountStore.shared.current.displayName)
                 }
@@ -193,7 +191,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "Media Check",
                     systemImage: "photo",
-                    tone: .neutral
+                    tone: .content
                 ) {
                     MediaCheckResultView()
                 }
@@ -208,7 +206,7 @@ package struct SettingsView: View {
                 SettingsRowLink(
                     title: "About Amgi RWKV",
                     systemImage: "info.circle",
-                    tone: .neutral,
+                    tone: .system,
                     detail: appVersion
                 ) {
                     AboutView()
