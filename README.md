@@ -123,7 +123,7 @@ To build in Xcode, follow the [local build guide](Documentation/BUILDING.md). To
 
 - **Grade buttons on demand.** With the bottom bar hidden, tap the bottom center of an answer to show the grade buttons over the card. They fade out after a few seconds and disappear as soon as you grade. Turn this off under Review Settings, below Hide bottom bar.
 - **Due Today card on Today.** The Card layout is the original Due Today card from Decks again, with its streak and 14-day activity. Switch between it and the ring in Settings → Dashboards → Today.
-- **iOS-style Settings.** Icon tiles appear only on the main Settings page, one Monokai Pro hue per section, with red kept for destructive actions. Groups use the system inset-grouped shape without outlines, and Deck Options uses the same theme surfaces. The Settings title now sits on the left when scrolled, like the other tabs.
+- **iOS-style Settings.** Every settings row has a filled icon tile colored by what it does: purple for appearance, cyan for account and connections, green for study, orange for cards and media, yellow for progress, gray for data, and red only for destructive actions. In Doom these are the Monokai Pro hues. Groups use the system inset-grouped shape without outlines, and Deck Options uses the same theme surfaces. The Settings title now sits on the left when scrolled, like the other tabs.
 - **Deck hierarchy colors.** Deck badges in Up Next and Decks follow purple, blue, green, yellow, orange, and red by depth.
 - **Statistics.** The heatmap now sits under the period summary, above Future Due.
 

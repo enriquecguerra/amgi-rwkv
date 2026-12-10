@@ -132,7 +132,7 @@ package struct ReviewSettingsView: View {
                 SettingsMenuRow(
                     title: "Session behavior",
                     systemImage: "sparkles",
-                    tone: .accent,
+                    tone: .study,
                     selection: Binding(
                         get: { mode },
                         set: { newMode in
@@ -147,7 +147,7 @@ package struct ReviewSettingsView: View {
                     SettingsToggleRow(
                         title: "OLED black background",
                         systemImage: "circle.lefthalf.filled",
-                        tone: .neutral,
+                        tone: .appearance,
                         isOn: Binding(
                             get: { mode == .rememberLast ? cardAppearanceOLED : cardAppearanceDefaultOLED },
                             set: { value in
@@ -162,7 +162,7 @@ package struct ReviewSettingsView: View {
                     SettingsToggleRow(
                         title: "Compact extra field",
                         systemImage: "rectangle.compress.vertical",
-                        tone: .accent,
+                        tone: .appearance,
                         isOn: Binding(
                             get: { mode == .rememberLast ? cardAppearanceCompact : cardAppearanceDefaultCompact },
                             set: { value in
@@ -178,7 +178,7 @@ package struct ReviewSettingsView: View {
                 SettingsRowLink(
                     title: "Deck presets",
                     systemImage: "folder",
-                    tone: .mature,
+                    tone: .appearance,
                     detail: presetCount == 0 ? "None" : "\(presetCount)"
                 ) {
                     CardAppearanceDeckPresetsView()
@@ -206,14 +206,14 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Hide all reviewer bars",
                     systemImage: "rectangle.expand.vertical",
-                    tone: .accent,
+                    tone: .appearance,
                     isOn: Binding($hideReviewerBars)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Hide top bar",
                     systemImage: "menubar.rectangle",
-                    tone: .mature,
+                    tone: .appearance,
                     isOn: Binding($hideTopReviewerBar)
                 )
                 .disabled(hideReviewerBars)
@@ -221,7 +221,7 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Hide top controls",
                     systemImage: "ellipsis.circle",
-                    tone: .accent,
+                    tone: .appearance,
                     isOn: Binding($hideReviewerTopControls)
                 )
                 .disabled(hideReviewerBars || hideTopReviewerBar)
@@ -229,7 +229,7 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Hide bottom bar",
                     systemImage: "dock.rectangle",
-                    tone: .mature,
+                    tone: .appearance,
                     isOn: Binding($hideBottomReviewerBar)
                 )
                 .disabled(hideReviewerBars)
@@ -238,7 +238,7 @@ package struct ReviewSettingsView: View {
                     SettingsToggleRow(
                         title: "Tap bottom center to show grades",
                         systemImage: "hand.tap",
-                        tone: .mature,
+                        tone: .study,
                         isOn: Binding($tapToShowRatingBar)
                     )
                 }
@@ -246,7 +246,7 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Hide status bar during review",
                     systemImage: "iphone",
-                    tone: .info,
+                    tone: .appearance,
                     isOn: Binding($hideReviewStatusBar)
                 )
             }
@@ -266,14 +266,14 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Match both bars to card",
                     systemImage: "paintbrush.fill",
-                    tone: .mature,
+                    tone: .appearance,
                     isOn: Binding($matchBothReviewerBars)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Match top bar to card",
                     systemImage: "rectangle.topthird.inset.filled",
-                    tone: .mature,
+                    tone: .appearance,
                     isOn: Binding(
                         get: { matchBothReviewerBars || matchTopReviewerBar },
                         set: { matchTopReviewerBar = $0 }
@@ -284,7 +284,7 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Match bottom bar to card",
                     systemImage: "rectangle.bottomthird.inset.filled",
-                    tone: .mature,
+                    tone: .appearance,
                     isOn: Binding(
                         get: { matchBothReviewerBars || matchBottomReviewerBar },
                         set: { matchBottomReviewerBar = $0 }
@@ -305,14 +305,14 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Show Answer button",
                     systemImage: "rectangle.bottomthird.inset.filled",
-                    tone: .accent,
+                    tone: .study,
                     isOn: Binding($showRevealButton)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Hide counts",
                     systemImage: "number",
-                    tone: .review,
+                    tone: .progress,
                     isOn: Binding(
                         get: { !showRemainingDays },
                         set: { showRemainingDays = !$0 }
@@ -322,14 +322,14 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Show next review time",
                     systemImage: "clock",
-                    tone: .info,
+                    tone: .progress,
                     isOn: Binding($showNextReviewTime)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Show fuzz delta beside intervals",
                     systemImage: "plusminus",
-                    tone: .review,
+                    tone: .progress,
                     isOn: Binding(
                         get: { showFuzzDelta },
                         set: { newValue in
@@ -342,7 +342,7 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Feedback ticks",
                     systemImage: "checkmark.circle",
-                    tone: .mature,
+                    tone: .progress,
                     isOn: Binding($showFeedbackTicks)
                 )
             }
@@ -356,14 +356,14 @@ package struct ReviewSettingsView: View {
                 SettingsToggleRow(
                     title: "Open links externally",
                     systemImage: "arrow.up.right.square",
-                    tone: .accent,
+                    tone: .account,
                     isOn: Binding($openLinksExternally)
                 )
                 SettingsSeparator()
                 SettingsToggleRow(
                     title: "Play audio in silent mode",
                     systemImage: "speaker.wave.2",
-                    tone: .learning,
+                    tone: .content,
                     isOn: Binding($playAudioInSilentMode)
                 )
             }
@@ -377,7 +377,7 @@ package struct ReviewSettingsView: View {
                 SettingsMenuRow(
                     title: "Storage precision",
                     systemImage: "cpu",
-                    tone: .info,
+                    tone: .study,
                     selection: Binding(
                         get: { RwkvEnvironment.effectivePrecision(rwkvStatePrecision) },
                         set: { rwkvStatePrecision = $0 }
@@ -398,7 +398,7 @@ package struct ReviewSettingsView: View {
                 SettingsButtonRow(
                     title: "Reschedule All Decks with RWKV-Curve",
                     systemImage: "brain",
-                    tone: .accent,
+                    tone: .study,
                     isBusy: rescheduling
                 ) {
                     confirmRescheduleAll = true
@@ -483,7 +483,7 @@ private struct CardAppearanceDeckPresetsView: View {
                             }
                         } label: {
                             HStack(spacing: AmgiSpacing.md) {
-                                SettingsIconTile(systemImage: "plus", tone: .accent)
+                                SettingsIconTile(systemImage: "plus", tone: .appearance)
                                 Text("Choose a deck…")
                                     .amgiFont(.body)
                                     .foregroundStyle(palette.textPrimary)
@@ -520,7 +520,7 @@ private struct CardAppearanceDeckPresetsView: View {
                                 SettingsToggleRow(
                                     title: "OLED black background",
                                     systemImage: "circle.lefthalf.filled",
-                                    tone: .neutral,
+                                    tone: .appearance,
                                     isOn: Binding(
                                         get: { preset.oled },
                                         set: { updatePreset(for: deckName, oled: $0, compact: preset.compact) }
@@ -530,7 +530,7 @@ private struct CardAppearanceDeckPresetsView: View {
                                 SettingsToggleRow(
                                     title: "Compact extra field",
                                     systemImage: "rectangle.compress.vertical",
-                                    tone: .accent,
+                                    tone: .appearance,
                                     isOn: Binding(
                                         get: { preset.compact },
                                         set: { updatePreset(for: deckName, oled: preset.oled, compact: $0) }
@@ -541,7 +541,7 @@ private struct CardAppearanceDeckPresetsView: View {
                                     removePreset(for: deckName)
                                 } label: {
                                     HStack(spacing: AmgiSpacing.md) {
-                                        SettingsIconTile(systemImage: "trash", tone: .danger)
+                                        SettingsIconTile(systemImage: "trash", tone: .destructive)
                                         Text("Remove preset")
                                             .amgiFont(.body)
                                             .foregroundStyle(palette.danger)

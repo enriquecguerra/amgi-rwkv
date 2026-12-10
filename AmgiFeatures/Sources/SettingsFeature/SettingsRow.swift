@@ -11,73 +11,59 @@ import UI
 
 // MARK: - Tone
 
-/// Icon-tile tint for a settings row.
-///
-/// The design mock (`amgi-settings.jsx`) spells these as raw hues —
-/// `#bf5af2`, `#ff9f0a`, `#30d158`, `#8e8e93`. Every one of them is
-/// already a slot the theme JSONs define, so the cases name the palette
-/// role rather than the colour: the tiles re-tint with the active theme
-/// instead of pinning the default theme's values, which is what keeps
-/// mono-light and mono-dark legible.
+/// What a settings row is about. The tile colour follows from the meaning,
+/// so the same kind of setting has the same colour on every page. In Doom
+/// these resolve to the Monokai Pro hues.
 enum SettingsTone {
-    case accent
-    case info
-    case review
-    case learning
-    case mature
-    case danger
-    case neutral
-    case link
-    case yellow
+    /// Themes, fonts, OLED, Compact, bar visibility and bar colours. Purple.
+    case appearance
+    /// Profiles, sync servers, sign-in, and links out of the app. Cyan.
+    case account
+    /// Review flow, scheduling, and RWKV. Green.
+    case study
+    /// Templates, the code editor, tags, audio, and media. Orange.
+    case content
+    /// Dashboards, statistics, counts, intervals, and feedback. Yellow.
+    case progress
+    /// Database, backups, empty cards, and app information. Gray.
+    case system
+    /// Actions that delete or disconnect. Red.
+    case destructive
 
     func color(_ palette: Palette) -> Color {
         switch self {
-        case .accent:   palette.accent             // mock #0a84ff
-        case .info:     palette.info               // mock #5ac8fa
-        case .review:   palette.cardStateReview    // mock #30d158
-        case .learning: palette.cardStateLearning  // mock #ff9f0a
-        case .mature:   palette.cardStateMature    // mock #bf5af2
-        case .danger:   palette.cardStateRelearn   // mock #ff453a
-        case .neutral:  palette.textSecondary      // mock #8e8e93
-        case .link:     palette.link               // mock #5e5ce6
-        case .yellow:   palette.distinctYellow
+        case .appearance:  palette.cardStateMature
+        case .account:     palette.accent
+        case .study:       palette.cardStateReview
+        case .content:     palette.cardStateLearning
+        case .progress:    palette.distinctYellow
+        case .system:      palette.textSecondary
+        case .destructive: palette.cardStateRelearn
         }
     }
 }
 
-// MARK: - Icon visibility
-
-extension EnvironmentValues {
-    /// Icon tiles follow the iOS Settings model: they appear on the top-level
-    /// Settings page only, one colour per section. Sub-pages are plain rows.
-    @Entry var settingsShowsRowIcons = false
-}
-
 // MARK: - Icon tile
 
-/// The 30pt filled glyph tile, iOS Settings style. Renders nothing outside
-/// the top-level Settings page, so rows on sub-pages fall back to plain text.
+/// The 30pt filled glyph tile, in the style of iOS Settings.
 struct SettingsIconTile: View {
     @Environment(\.palette) private var palette
     @Environment(\.amgiThemeID) private var themeID
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.settingsShowsRowIcons) private var showsIcons
 
     let systemImage: String
     let tone: SettingsTone
 
     var body: some View {
-        if showsIcons {
-            Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(glyphColor)
-                .frame(width: 30, height: 30)
-                .background(
-                    tone.color(palette),
-                    in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
-                )
-                .accessibilityHidden(true)
-        }
+        Image(systemName: systemImage)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(glyphColor)
+            .frame(width: 30, height: 30)
+            .background(
+                tone.color(palette),
+                in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
+            )
+            .accessibilityHidden(true)
     }
 
     /// Monokai Pro's dark-scheme hues are light, so Doom Dark draws its
@@ -104,7 +90,6 @@ struct SettingsRowLink<Destination: View>: View {
     var body: some View {
         NavigationLink {
             destination()
-                .environment(\.settingsShowsRowIcons, false)
         } label: {
             HStack(spacing: AmgiSpacing.md) {
                 iconTile

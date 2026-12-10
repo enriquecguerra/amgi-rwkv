@@ -60,7 +60,7 @@ struct SyncSettingsView: View {
                 title: "URL",
                 value: endpoint,
                 systemImage: "link",
-                tone: .info,
+                tone: .account,
                 truncation: .middle
             )
         }
@@ -72,7 +72,7 @@ struct SyncSettingsView: View {
                     title: "Username",
                     value: username ?? "Not signed in",
                     systemImage: "person.crop.circle",
-                    tone: .accent,
+                    tone: .account,
                     isMuted: username == nil
                 )
                 SettingsSeparator()
@@ -80,13 +80,13 @@ struct SyncSettingsView: View {
                     title: "Credentials",
                     value: "Stored",
                     systemImage: "key",
-                    tone: .neutral
+                    tone: .account
                 )
             } else {
                 SettingsButtonRow(
                     title: "Sign In",
                     systemImage: "person.crop.circle",
-                    tone: .accent
+                    tone: .account
                 ) {
                     showLogin = true
                 }
@@ -98,7 +98,7 @@ struct SyncSettingsView: View {
             SettingsButtonRow(
                 title: "Change Server…",
                 systemImage: "arrow.triangle.2.circlepath",
-                tone: .info
+                tone: .account
             ) {
                 showServerSetup = true
             }
@@ -107,7 +107,7 @@ struct SyncSettingsView: View {
                 SettingsButtonRow(
                     title: "Log Out…",
                     systemImage: "rectangle.portrait.and.arrow.right",
-                    tone: .danger,
+                    tone: .destructive,
                     isDestructive: true
                 ) {
                     showLogoutConfirm = true
@@ -129,7 +129,7 @@ struct SyncSettingsView: View {
             SettingsButtonRow(
                 title: "Disable Sync (Local Only)…",
                 systemImage: "iphone.slash",
-                tone: .danger,
+                tone: .destructive,
                 isDestructive: true
             ) {
                 showDisableConfirm = true
@@ -148,13 +148,13 @@ struct SyncSettingsView: View {
                 title: "Sync",
                 value: "Disabled",
                 systemImage: "iphone",
-                tone: .neutral
+                tone: .account
             )
             SettingsSeparator()
             SettingsButtonRow(
                 title: "Set Up Server…",
                 systemImage: "arrow.triangle.2.circlepath",
-                tone: .accent
+                tone: .account
             ) {
                 showServerSetup = true
             }
@@ -226,7 +226,7 @@ private struct ServerSetupView: View {
                     SettingsButtonRow(
                         title: "Save",
                         systemImage: "checkmark",
-                        tone: .accent,
+                        tone: .account,
                         action: save
                     )
                     .disabled(trimmed.isEmpty)
