@@ -123,7 +123,7 @@ private extension MediaCheckResultView {
                     .listRowBackground(palette.surface)
             }
         } header: {
-            SettingsListHeader("Missing files")
+            SettingsListHeader("Missing Files")
         }
     }
 
@@ -141,7 +141,7 @@ private extension MediaCheckResultView {
                     .listRowBackground(palette.surface)
             }
         } header: {
-            SettingsListHeader("Unused files")
+            SettingsListHeader("Unused Files")
         }
     }
 

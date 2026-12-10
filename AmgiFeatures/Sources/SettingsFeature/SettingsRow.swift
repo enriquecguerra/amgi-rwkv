@@ -55,21 +55,34 @@ struct SettingsIconTile: View {
     let tone: SettingsTone
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
         Image(systemName: systemImage)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(glyphColor)
+            .foregroundStyle(.white)
             .frame(width: 30, height: 30)
-            .background(
-                tone.color(palette),
-                in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
-            )
+            .background {
+                // The hue, deepened by a black wash that is lighter at the top,
+                // like the gradient on iOS Settings tiles.
+                shape
+                    .fill(tone.color(palette))
+                    .overlay {
+                        shape.fill(
+                            LinearGradient(
+                                colors: [.black.opacity(depth.top), .black.opacity(depth.bottom)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                    }
+            }
             .accessibilityHidden(true)
     }
 
-    /// Monokai Pro's dark-scheme hues are light, so Doom Dark draws its
-    /// glyphs in the page black. Every other palette uses white, as iOS does.
-    private var glyphColor: Color {
-        themeID == .doomAnki && colorScheme == .dark ? palette.background : .white
+    /// Monokai Pro's dark-scheme hues are pastel, so Doom Dark deepens them
+    /// enough for a white glyph to stay legible. Saturated palettes only get
+    /// the subtle iOS shading.
+    private var depth: (top: Double, bottom: Double) {
+        themeID == .doomAnki && colorScheme == .dark ? (0.30, 0.45) : (0.0, 0.14)
     }
 }
 
@@ -164,11 +177,10 @@ struct SettingsSectionHeader: View {
     let title: String
 
     var body: some View {
+        // Current iOS grouped-list style: Title Case, not uppercase micro text.
         Text(title)
-            .amgiFont(.micro)
-            .fontWeight(.semibold)
-            .textCase(.uppercase)
-            .foregroundStyle(palette.textTertiary)
+            .amgiFont(.bodyEmphasis)
+            .foregroundStyle(palette.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, AmgiSpacing.screenHorizontal + AmgiSpacing.lg)
             .padding(.top, AmgiSpacing.xl)
