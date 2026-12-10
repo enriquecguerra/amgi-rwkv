@@ -58,7 +58,7 @@ public struct FutureDueChart: View {
         let filteredData = self.filteredData
         AmgiCard(
             background: .surface,
-            cornerRadius: AmgiRadius.inset,
+            cornerRadius: AmgiRadius.groupedSection,
             contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         ) {
             VStack(alignment: .leading, spacing: 8) {

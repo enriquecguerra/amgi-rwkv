@@ -261,14 +261,14 @@ public struct LibraryListContent: View {
                 }
                 .modifier(LibraryCardRow())
             } header: {
-                Text("Collection actions").textCase(nil)
+                Text("Collection Actions").textCase(nil)
             }
         }
     }
 
     private func collectionAction(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            AmgiCard(background: .surfaceElevated, cornerRadius: AmgiRadius.inset) {
+            AmgiCard(background: .surface) {
                 VStack(alignment: .leading, spacing: AmgiSpacing.xs) {
                     Image(systemName: icon)
                         .amgiFont(.sectionHeading)
@@ -337,8 +337,8 @@ private struct DeckRowChrome: ViewModifier {
     @Environment(\.palette) private var palette
 
     func body(content: Content) -> some View {
-        let topRadius: CGFloat = isFirst ? AmgiRadius.inset : 0
-        let bottomRadius: CGFloat = isLast ? AmgiRadius.inset : 0
+        let topRadius: CGFloat = isFirst ? AmgiRadius.groupedSection : 0
+        let bottomRadius: CGFloat = isLast ? AmgiRadius.groupedSection : 0
         content
             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
             .listRowBackground(
@@ -349,7 +349,7 @@ private struct DeckRowChrome: ViewModifier {
                     topTrailingRadius: topRadius,
                     style: .continuous
                 )
-                .fill(isSelected ? palette.accentSoft : palette.surfaceElevated)
+                .fill(isSelected ? palette.accentSoft : palette.surface)
             )
             .listRowSeparatorTint(palette.separator)
     }

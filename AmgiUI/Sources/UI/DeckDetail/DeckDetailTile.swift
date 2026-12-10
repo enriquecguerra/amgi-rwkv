@@ -26,7 +26,7 @@ public struct DeckDetailTile: View {
     public var body: some View {
         AmgiCard(
             background: .surface,
-            cornerRadius: AmgiRadius.hero,
+            cornerRadius: AmgiRadius.groupedSection,
             contentInsets: EdgeInsets(top: 18, leading: 4, bottom: 18, trailing: 4)
         ) {
             HStack(spacing: 0) {
