@@ -32,7 +32,7 @@ defaults:
 jobs:
   build:
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     permissions:
       contents: read
