@@ -2036,6 +2036,8 @@ fn canonical_answer_input(backend: &Backend, card: &Card) -> Result<CanonicalAns
             current_elapsed_seconds: Some(elapsed_seconds),
             target_retentions: [None; 4],
             enforce_grade_order: true,
+            // The history's definition: the revlog id minus its duration.
+            show_millis: Some(review_id - time),
         },
     })
 }
@@ -2140,6 +2142,8 @@ impl LiveContext {
             current_elapsed_seconds: elapsed_seconds,
             target_retentions: self.target_retentions(config, Some(states)),
             enforce_grade_order: config_inner(config).rwkv_review_enforce_grade_order,
+            // The desktop bridge's `fill_live_show_times`: a query is asked now.
+            show_millis: Some(now_millis()),
         }
     }
 
@@ -2202,6 +2206,7 @@ fn history_review_input(row: &pb::rwkv_historical_review_inputs_response::Review
         current_elapsed_seconds: Some(row.elapsed_seconds),
         target_retentions: [None; 4],
         enforce_grade_order: true,
+        show_millis: Some(row.show_millis),
     }
 }
 

@@ -1410,6 +1410,7 @@ mod test {
             current_elapsed_seconds: Some(4 * 86_400 + 7),
             target_retentions: [None; 4],
             enforce_grade_order: true,
+            show_millis: None,
         };
         let query = memorised_query(&previous, 13);
         assert!(query.is_query);

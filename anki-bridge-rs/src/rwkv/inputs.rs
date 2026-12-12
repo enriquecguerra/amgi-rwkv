@@ -277,6 +277,8 @@ pub fn query_input_from_row(row: &Row) -> ReviewInput {
         current_elapsed_seconds: row.current_elapsed_seconds.map(Into::into),
         target_retentions: [Some(target); 4],
         enforce_grade_order: row.enforce_grade_order.unwrap_or(true),
+        // The desktop bridge's `fill_live_show_times`: a query is asked now.
+        show_millis: Some(super::now_millis()),
     }
 }
 
