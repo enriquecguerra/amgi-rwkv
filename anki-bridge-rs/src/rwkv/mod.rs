@@ -2698,12 +2698,18 @@ fn now_millis() -> i64 {
         .map_or(0, |d| d.as_millis() as i64)
 }
 
+/// The bundled Small pair: the desktop's next-family Small models, SM195th
+/// (two-head, RWKV-Curve) and SM197sio (instant-only, RWKV-Instant). Both
+/// read session inputs, so every review input carries its show time.
+const CURVE_MODEL_FOLDER: &str = "sm195th";
+const INSTANT_MODEL_FOLDER: &str = "sm197sio";
+
 fn instant_model_path(curve_path: &Path) -> Option<PathBuf> {
     let folder = curve_path.parent()?;
-    if folder.file_name()? != "sm118" {
+    if folder.file_name()? != CURVE_MODEL_FOLDER {
         return None;
     }
-    Some(folder.parent()?.join("sm113").join("weights.f32.bin"))
+    Some(folder.parent()?.join(INSTANT_MODEL_FOLDER).join("weights.f32.bin"))
 }
 
 fn load_runtime(curve_path: &Path, precision: StatePrecision) -> Result<RwkvRuntime> {
@@ -2714,8 +2720,8 @@ fn load_runtime(curve_path: &Path, precision: StatePrecision) -> Result<RwkvRunt
             TARGET_RETENTION,
             MAX_INTERVAL_DAYS,
             precision,
-            ModelKind::Sm118,
-            ModelKind::Sm113,
+            ModelKind::Sm195Th,
+            ModelKind::Sm197Sio,
         )?)
     } else {
         Ok(RwkvRuntime::load_with_precision(

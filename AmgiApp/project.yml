@@ -111,12 +111,13 @@ targets:
         type: folder
       - path: Resources/Fonts
         type: folder
-      # The Windows fork's Small pair. Preserve the model directories so
-      # the runtime can use each checkpoint's companion files.
-      - path: ../anki-upstream/qt/aqt/rwkv_inference/sm118
+      # The Windows fork's next-family Small pair (SM195th for RWKV-Curve,
+      # SM197sio for RWKV-Instant). Preserve the model directories so the
+      # runtime can use each checkpoint's companion files.
+      - path: ../anki-upstream/qt/aqt/rwkv_inference/sm195th
         type: folder
         buildPhase: resources
-      - path: ../anki-upstream/qt/aqt/rwkv_inference/sm113
+      - path: ../anki-upstream/qt/aqt/rwkv_inference/sm197sio
         type: folder
         buildPhase: resources
     dependencies:

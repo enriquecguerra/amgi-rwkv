@@ -10,12 +10,13 @@ package import AnkiBackend
 import Foundation
 
 public enum RwkvEnvironment {
-    /// The bundled SM118 Curve checkpoint. The bridge pairs it with SM113
-    /// in the adjacent directory. Previews, tests, and watchOS omit both.
+    /// The bundled SM195th Curve checkpoint, the desktop's next-family Small
+    /// two-head model. The bridge pairs it with SM197sio in the adjacent
+    /// directory. Previews, tests, and watchOS omit both.
     package static let modelPath: String? = Bundle.main.path(
         forResource: "weights.f32",
         ofType: "bin",
-        inDirectory: "sm118"
+        inDirectory: "sm195th"
     )
 
     /// Start the Build 118 environment at the desktop's effective precision.

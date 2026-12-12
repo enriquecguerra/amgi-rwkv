@@ -39,13 +39,13 @@ fn model_path() -> Option<String> {
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../anki-upstream/qt/aqt/rwkv_inference/sm118/weights.f32.bin")
+                .join("../anki-upstream/qt/aqt/rwkv_inference/sm195th/weights.f32.bin")
         });
     path.exists().then(|| path.to_string_lossy().into_owned())
 }
 
 #[test]
-fn small_pair_uses_sm113_for_instant_and_sm118_for_curve() {
+fn small_pair_uses_sm197sio_for_instant_and_sm195th_for_curve() {
     let Some(fixture) = fixture("small-pair", 4) else {
         return;
     };
@@ -61,7 +61,7 @@ fn small_pair_uses_sm113_for_instant_and_sm118_for_curve() {
         TARGET_RETENTION,
         MAX_INTERVAL_DAYS,
         precision,
-        ModelKind::Sm118,
+        ModelKind::Sm195Th,
     )
     .unwrap();
     let mut instant = RwkvRuntime::load_with_precision(
@@ -69,7 +69,7 @@ fn small_pair_uses_sm113_for_instant_and_sm118_for_curve() {
         TARGET_RETENTION,
         MAX_INTERVAL_DAYS,
         precision,
-        ModelKind::Sm113,
+        ModelKind::Sm197Sio,
     )
     .unwrap();
     let params = history_params(&fixture.backend, "compact_lowrank").unwrap();
@@ -89,11 +89,11 @@ fn small_pair_uses_sm113_for_instant_and_sm118_for_curve() {
         runtime.review(query.clone(), review_state(&state)).unwrap()
     };
     let paired = predict(&mut pair);
-    let sm118 = predict(&mut curve);
-    let sm113 = predict(&mut instant);
-    assert_eq!(paired.retrievability, sm113.retrievability);
-    assert_eq!(paired.intervals, sm118.intervals);
-    assert_eq!(paired.curve_retrievability, sm118.curve_retrievability);
+    let curve_only = predict(&mut curve);
+    let instant_only = predict(&mut instant);
+    assert_eq!(paired.retrievability, instant_only.retrievability);
+    assert_eq!(paired.intervals, curve_only.intervals);
+    assert_eq!(paired.curve_retrievability, curve_only.curve_retrievability);
 }
 
 struct Fixture {
