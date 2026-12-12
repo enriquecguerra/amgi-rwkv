@@ -21,7 +21,7 @@ git clone --recurse-submodules --branch amgi-rwkv https://github.com/enriquecgue
 cd amgi
 ```
 
-The recursive checkout includes JSchoreels' Anki Build 118 and its bundled Small model files. See the README for the separate model downloads and terms.
+The recursive checkout includes JSchoreels' Anki Build 124 and the bundled next-family Small model folders (`sm195th/` and `sm197sio/`). See the README for the weight terms.
 
 ```bash
 # Rust toolchain

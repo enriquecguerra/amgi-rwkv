@@ -4,14 +4,28 @@ The RWKV code in `anki-bridge-rs/src/rwkv/` ports the desktop fork's
 `qt/aqt/rwkv_scheduler.py` and aims to match it exactly. This file records the
 places where it deliberately does not, and why, so nobody "fixes" them back.
 
-## Build 118 runtime
+## Build 124 runtime and the next-family Small pair
 
-AMGI Build 26 pins the same Anki backend as Windows Build 118. Its Small pair
-uses SM118 for RWKV-Curve and SM113 for RWKV-Instant. The default precision is
-Compact low-rank, which uses 6-bit factors for this pair. AMGI starts with that
-default in a separate iOS preference and rebuilds model state in a separate
-local cache. Deck presets and the review history remain in the collection
-and sync normally through the configured server.
+*Decided 2026-12-12 for v0.2 Build 5.*
+
+AMGI pins the same Anki backend as Windows Build 124, but bundles the
+next-family Small pair: SM195th for RWKV-Curve and SM197sio for RWKV-Instant.
+**Desktop:** Build 124 still runs SM118 and SM113 by default and loads the next
+family only with `ANKI_RWKV_NEXT_FAMILY=1`. **iOS:** only the next family is
+bundled, so the two apps give different predictions unless the desktop opts in.
+
+Both models read six session inputs built from each review's show time. The
+bridge fills `show_millis` the way the desktop does: history replay uses the
+native builder's value (review id minus revlog duration), a live answer uses
+its revlog id minus its duration, and a live query uses the current time.
+Queries derived from an earlier input (calibration and memorised replays) keep
+that input's show time.
+
+The default precision is Compact low-rank. AMGI keeps it in a separate iOS
+preference and rebuilds model state in a separate local cache. The cache key
+includes a digest of both weight files, so the model switch forces one full
+rebuild. Deck presets and the review history remain in the collection and
+sync normally through the configured server.
 
 Verify the next card, answer intervals, and sync behavior on a copy of the
 same collection before switching daily builds. Compare predictions after a
