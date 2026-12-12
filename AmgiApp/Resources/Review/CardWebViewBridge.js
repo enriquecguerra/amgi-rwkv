@@ -489,9 +489,22 @@ function amgiApplyCompact(qa, isAnswerSide, compact) {
     }
 }
 
+// The render and appearance that OLED and Compact were last applied to.
+var amgiAppliedAppearanceKey = null;
+function amgiAppearanceKey(token, isAnswerSide) {
+    var a = window.__amgiAppearance;
+    return [token || '', !!isAnswerSide, !!a.oled, a.compact].join('|');
+}
+
 function amgiSetAppearance(oled, compact) {
     var normalizedCompact = typeof compact === 'boolean' ? compact : null;
     window.__amgiAppearance = { oled: !!oled, compact: normalizedCompact };
+    var qaNode = document.getElementById('qa');
+    var key = amgiAppearanceKey(qaNode ? qaNode.dataset.amgiReviewTap : '', amgiIsAnswerSide());
+    // Swift re-sends the appearance once each card reports ready. When the
+    // render already has it, re-running Compact removed and re-inserted the
+    // Extra toggle (and clicked hint buttons twice) after the card was visible.
+    if (key === amgiAppliedAppearanceKey) return;
     try {
         amgiApplyOLED(window.__amgiAppearance.oled);
         var qa = document.getElementById('qa');
@@ -501,6 +514,7 @@ function amgiSetAppearance(oled, compact) {
     } catch (e) {
         console.error('amgiSetAppearance failed', e);
     }
+    amgiAppliedAppearanceKey = key;
     amgiReportCardTheme();
 }
 
@@ -803,14 +817,28 @@ function amgiClearDynamicHeadResources() {
         node.remove();
     });
 }
+// The stylesheets currently hoisted into <head>, as one comparable string.
+var amgiHoistedHeadSignature = null;
 function amgiHoistDynamicHeadResources(element) {
+    var resources = Array.from(element.querySelectorAll('style, link[rel~="stylesheet"]'));
+    var signature = resources.map(function(resource) { return resource.outerHTML; }).join('\u0000');
+    // The answer side and the next card of the same note type usually carry
+    // the same stylesheets. Replacing identical sheets made WebKit reparse
+    // them and restyle the whole page on every flip, so keep them in place.
+    if (signature === amgiHoistedHeadSignature
+        && (resources.length === 0 || document.head.querySelector('[data-amgi-card-head-resource="1"]'))) {
+        resources.forEach(function(resource) { resource.remove(); });
+        amgiEnsureAppearanceStyleLast();
+        return;
+    }
     amgiClearDynamicHeadResources();
-    Array.from(element.querySelectorAll('style, link[rel~="stylesheet"]')).forEach(function(resource) {
+    resources.forEach(function(resource) {
         var clone = resource.cloneNode(true);
         clone.setAttribute('data-amgi-card-head-resource', '1');
         document.head.appendChild(clone);
         resource.remove();
     });
+    amgiHoistedHeadSignature = signature;
     amgiEnsureAppearanceStyleLast();
 }
 async function amgiSetInnerHTML(element, html) {
@@ -1455,6 +1483,9 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
         try {
             amgiApplyOLED(window.__amgiAppearance.oled);
             amgiApplyCompact(qa, !!(state && state.isAnswerSide), window.__amgiAppearance.compact);
+            amgiAppliedAppearanceKey = amgiAppearanceKey(
+                state && state.reviewTapToken, !!(state && state.isAnswerSide)
+            );
         } catch (e) {
             console.error('amgiAppearance update failed', e);
         }
