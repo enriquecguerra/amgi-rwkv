@@ -265,16 +265,20 @@ private struct DashboardPreferencesView: View {
                     ) {
                         Text("Ring").tag(StudyPresentationPreferences.TodayLayout.ring)
                         Text("Card").tag(StudyPresentationPreferences.TodayLayout.card)
+                        Text("Focus").tag(StudyPresentationPreferences.TodayLayout.focus)
                     }
-                    SettingsSeparator()
-                    SettingsPickerRow(
-                        title: "Due count",
-                        systemImage: "number",
-                        tone: .progress,
-                        selection: $todayCount
-                    ) {
-                        Text("Filtered").tag(StudyPresentationPreferences.TodayCount.filtered)
-                        Text("Unfiltered").tag(StudyPresentationPreferences.TodayCount.unfiltered)
+                    // Focus shows no count, so there is nothing to choose.
+                    if todayLayout != .focus {
+                        SettingsSeparator()
+                        SettingsPickerRow(
+                            title: "Due count",
+                            systemImage: "number",
+                            tone: .progress,
+                            selection: $todayCount
+                        ) {
+                            Text("Filtered").tag(StudyPresentationPreferences.TodayCount.filtered)
+                            Text("Unfiltered").tag(StudyPresentationPreferences.TodayCount.unfiltered)
+                        }
                     }
                 }
             }

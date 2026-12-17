@@ -30,7 +30,7 @@ package struct StudyLandingView: View {
     package var body: some View {
         StudyLandingContent(
             state: model.contentState,
-            showsDueCard: todayLayout == .card,
+            layout: contentLayout,
             unfilteredSummary: todayCount == .unfiltered ? model.unfilteredSummary : nil,
             showsLogo: true,
             cardStreak: model.streak,
@@ -50,9 +50,17 @@ package struct StudyLandingView: View {
         }
     }
 
+    private var contentLayout: StudyLandingContent.SummaryLayout {
+        switch todayLayout {
+        case .ring: .ring
+        case .card: .card
+        case .focus: .focus
+        }
+    }
+
     private func load() async {
         await model.load(
-            includeUnfiltered: todayCount == .unfiltered,
+            includeUnfiltered: todayCount == .unfiltered && todayLayout != .focus,
             includeActivity: todayLayout == .card
         )
     }
