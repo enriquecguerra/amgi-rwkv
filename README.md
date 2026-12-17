@@ -36,7 +36,7 @@ It is a personal research project and a modified version of [Amgi](https://githu
 - **Shared history with desktop Anki.** The app runs the same Rust engine and model family as [JSchoreels' Anki fork](https://github.com/JSchoreels/anki). Reviews and deck presets sync both ways, and either device can rebuild its RWKV state from the shared review history.
 - **Classic schedulers as well.** SM-2, FSRS-6 and FSRS-7 work as schedulers in their own right or as the fallback for RWKV-Instant.
 - **A reviewer for long sessions.** Edge swipes, a corner control zone, hideable bars with the grade buttons a tap away, and OLED and Compact modes that work on any note type, with per-deck presets.
-- **Today, Decks and Statistics.** A due ring or Due Today card with your streak, a collapsible deck tree with estimated study time, and charts including a review heatmap and FSRS and RWKV calibration.
+- **Today, Decks and Statistics.** A due ring, a Due Today card with your streak or a Focus layout with no counts, a collapsible deck tree with estimated study time, and charts including a review heatmap and FSRS and RWKV calibration.
 
 ## The bundled model
 
@@ -116,7 +116,12 @@ An [`ios17-support`](https://github.com/enriquecguerra/amgi-rwkv/tree/ios17-supp
 - **Interactive tutorial.** A walkthrough on first launch that can be replayed from Settings.
 - **Game controllers.** Review with a Bluetooth controller such as an 8BitDo.
 
-## Latest: v0.2 Build 5
+## Latest: v0.2 Build 6
+
+- **Focus layout for Today.** A third choice beside Ring and Card in the Today settings. It shows only the logo and a Begin Session button, with no due counts, progress, streak or deck list. Counts still appear in Decks, Statistics and the reviewer.
+- **Today polish.** The due ring sits lower under the page title, and the Today logo is sharper.
+
+### v0.2 Build 5
 
 - **Backend Build 124.** The Rust engine moves from Build 118 to Build 124. When two devices review the same FSRS card, the device that syncs second now reconciles its memory state from the combined history. Same-day repeats no longer take slots from the review limit when **Same-day reviews ignore review limit** is on. The update also brings two security fixes in the JSON library.
 - **Next-family Small models.** RWKV-Curve now runs SM195th and RWKV-Instant runs SM197sio, both of which use session timing. The app rebuilds its RWKV state once after updating, so the first load takes longer than usual.
