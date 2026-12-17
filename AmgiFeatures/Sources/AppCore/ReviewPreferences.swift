@@ -109,6 +109,8 @@ public enum StudyPresentationPreferences {
 
     public enum TodayLayout: String {
         case ring, card
+        /// Hides every count, progress indicator and deck list on Today.
+        case focus
     }
 
     public enum TodayCount: String {

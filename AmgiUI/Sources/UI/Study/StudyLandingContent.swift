@@ -22,8 +22,15 @@ public struct StudyLandingContent: View {
         )
     }
 
+    public enum SummaryLayout: Sendable {
+        case ring
+        case card
+        /// The logo and a start button, with no counts, progress or deck list.
+        case focus
+    }
+
     let state: State
-    let showsDueCard: Bool
+    let layout: SummaryLayout
     let unfilteredSummary: StudySummaryData?
     let showsLogo: Bool
     let cardStreak: Int
@@ -41,7 +48,7 @@ public struct StudyLandingContent: View {
 
     public init(
         state: State,
-        showsDueCard: Bool = false,
+        layout: SummaryLayout = .ring,
         unfilteredSummary: StudySummaryData? = nil,
         showsLogo: Bool = false,
         cardStreak: Int = 0,
@@ -51,7 +58,7 @@ public struct StudyLandingContent: View {
         onRefresh: @escaping () async -> Void
     ) {
         self.state = state
-        self.showsDueCard = showsDueCard
+        self.layout = layout
         self.unfilteredSummary = unfilteredSummary
         self.showsLogo = showsLogo
         self.cardStreak = cardStreak
@@ -76,7 +83,11 @@ public struct StudyLandingContent: View {
                 Button("Try Again") { Task { await onRefresh() } }
             }
         case let .loaded(summary, decks):
-            loadedScrollView(summary: summary, decks: decks)
+            if layout == .focus {
+                focusScrollView(canStart: summary.totalDue > 0)
+            } else {
+                loadedScrollView(summary: summary, decks: decks)
+            }
         }
     }
 
@@ -97,6 +108,43 @@ public struct StudyLandingContent: View {
         )
     }
 
+    // MARK: - Focus
+
+    /// Fills the visible page: the logo sits in the middle of the open space
+    /// and the button rests above the tab bar. Still scrolls, so pull to
+    /// refresh works. Never shows or announces a number.
+    private func focusScrollView(canStart: Bool) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                Spacer(minLength: AmgiSpacing.lg)
+                Image("AmgiTodayMark", bundle: .main)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 240, maxHeight: 154)
+                    .background {
+                        RadialGradient(
+                            colors: [palette.accent.opacity(0.22), palette.accent.opacity(0)],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 210
+                        )
+                        .frame(width: 420, height: 420)
+                        .allowsHitTesting(false)
+                    }
+                    .accessibilityHidden(true)
+                Spacer(minLength: AmgiSpacing.lg)
+                beginButton(canStart: canStart, title: "Begin Session")
+                    .frame(maxWidth: 520)
+                    .padding(.bottom, AmgiSpacing.xxl)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, AmgiSpacing.screenHorizontal)
+            .containerRelativeFrame(.vertical) { height, _ in max(height, 240) }
+        }
+        .amgiPageBackground()
+        .refreshable { await onRefresh() }
+    }
+
     // MARK: - Loaded scroll view (whole page scrolls, no pinned hero)
 
     private func loadedScrollView(
@@ -106,10 +154,15 @@ public struct StudyLandingContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 dueSummary(summary)
-                    .padding(.top, AmgiSpacing.sm)
+                    // The ring's stroke extends past its frame, so it needs more
+                    // room under the page title than the card does.
+                    .padding(.top, layout == .card ? AmgiSpacing.sm : AmgiSpacing.xxl)
                 // The Due Today card carries its own start button.
-                if !showsDueCard {
-                    beginButton(totalDue: summary.totalDue)
+                if layout != .card {
+                    beginButton(
+                        canStart: summary.totalDue > 0,
+                        title: "Begin Session · \(summary.totalDue) cards"
+                    )
                         .padding(.top, sessionButtonSpacing)
                 }
                 upNextSection(decks: decks)
@@ -137,7 +190,7 @@ public struct StudyLandingContent: View {
     private func dueSummary(_ queue: StudySummaryData) -> some View {
         let summary = unfilteredSummary ?? queue
         let isPool = unfilteredSummary != nil
-        if showsDueCard {
+        if layout == .card {
             // The original Due Today card from Decks (removed there in F03).
             LibraryHeroCard(
                 data: HeroData(
@@ -158,26 +211,26 @@ public struct StudyLandingContent: View {
 
     // MARK: - Begin button
 
-    private func beginButton(totalDue: Int) -> some View {
+    private func beginButton(canStart: Bool, title: String) -> some View {
         Button(action: onBeginSession) {
             HStack(spacing: 8) {
                 Image(systemName: "play.fill")
                     .font(.system(size: 14, weight: .bold))
-                Text(totalDue > 0 ? "Begin session · \(totalDue) cards" : "Nothing due")
+                Text(canStart ? title : "Nothing due")
                     .amgiFont(.body)
                     .bold()
             }
-            .foregroundStyle(totalDue > 0 ? .white : palette.textSecondary)
+            .foregroundStyle(canStart ? .white : palette.textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(
-                totalDue > 0 ? studyButtonFill : palette.accentSoft,
+                canStart ? studyButtonFill : palette.accentSoft,
                 in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
             )
         }
         .buttonStyle(.pressScale)
-        .disabled(totalDue == 0)
-        .animation(AmgiMotion.standard, value: totalDue)
+        .disabled(!canStart)
+        .animation(AmgiMotion.standard, value: title)
     }
 
     private var studyButtonFill: Color {
@@ -310,6 +363,19 @@ private let busyDecks: [StudyDeckRowData] = [
     NavigationStack {
         StudyLandingContent(
             state: .loaded(summary: busySummary, decks: busyDecks),
+            onBeginSession: {},
+            onSelectDeck: { _ in },
+            onRefresh: {}
+        )
+    }
+    .environment(\.palette, .vividLight)
+}
+
+#Preview("Focus") {
+    NavigationStack {
+        StudyLandingContent(
+            state: .loaded(summary: busySummary, decks: busyDecks),
+            layout: .focus,
             onBeginSession: {},
             onSelectDeck: { _ in },
             onRefresh: {}
