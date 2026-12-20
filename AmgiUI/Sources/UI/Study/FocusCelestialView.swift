@@ -258,7 +258,10 @@ private final class FocusMotionEngine {
     /// Rodrigues rotation of v about a unit axis.
     private static func rotate(_ v: SIMD3<Double>, about k: SIMD3<Double>, by angle: Double) -> SIMD3<Double> {
         let c = cos(angle), s = sin(angle)
-        return v * c + cross(k, v) * s + k * (dot(k, v) * (1 - c))
+        let a: SIMD3<Double> = v * c
+        let b: SIMD3<Double> = cross(k, v) * s
+        let d: SIMD3<Double> = k * (dot(k, v) * (1 - c))
+        return a + b + d
     }
 
     func turnRing(axis: SIMD3<Double>, angle: Double) {
@@ -281,7 +284,12 @@ private final class FocusMotionEngine {
             let torque = Self.cross(n, target)
             let wn = Self.dot(ringSpin, n)
             let perp = ringSpin - n * wn
-            ringSpin += (torque * 30.0 - perp * 6.5 - n * (wn * 4.0)) * h
+            // Split into typed steps: one long SIMD expression is too slow for the type checker.
+            let pull: SIMD3<Double> = torque * 30.0
+            let dampSide: SIMD3<Double> = perp * 6.5
+            let dampTwist: SIMD3<Double> = n * (wn * 4.0)
+            let accel: SIMD3<Double> = pull - dampSide - dampTwist
+            ringSpin += accel * h
         }
         let w = Self.dot(ringSpin, ringSpin).squareRoot()
         if w > 1e-6 { turnRing(axis: ringSpin / w, angle: w * h) }
