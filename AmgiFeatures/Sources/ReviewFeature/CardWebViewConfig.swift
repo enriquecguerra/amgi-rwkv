@@ -46,12 +46,23 @@ extension CardWebView {
         const qa = () => document.getElementById('qa');
         const token = () => qa()?.dataset.amgiReviewTap;
         // On the answer, the outer strips are where thumbs grade. A fold button,
-        // hint or link that reaches into them must not swallow that tap.
+        // hint or link that only reaches into them from the middle must not
+        // swallow that tap. A control that sits wholly inside a strip keeps it,
+        // since there is nowhere else to tap it.
         const edgeFraction = 0.2;
         const inGradingEdge = event => {
             if (qa()?.dataset.amgiAnswerSide !== '1' || isTextField(event)) return false;
-            const fraction = event.clientX / window.innerWidth;
-            return fraction < edgeFraction || fraction > 1 - edgeFraction;
+            const width = window.innerWidth;
+            const fraction = event.clientX / width;
+            const left = fraction < edgeFraction;
+            if (!left && fraction <= 1 - edgeFraction) return false;
+            const controlsHit = event.composedPath().filter(node =>
+                node instanceof Element && node.matches(controls)
+            );
+            return controlsHit.length > 0 && controlsHit.every(control => {
+                const rect = control.getBoundingClientRect();
+                return left ? rect.right > width * edgeFraction : rect.left < width * (1 - edgeFraction);
+            });
         };
         let start = null;
         let edgeTap = false;

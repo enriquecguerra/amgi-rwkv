@@ -115,7 +115,7 @@ An [`ios17-support`](https://github.com/enriquecguerra/amgi-rwkv/tree/ios17-supp
 
 ## Latest: v0.2 Build 7
 
-- **Edge taps always grade on the answer.** The outer fifth of the card on each side grades the card even when a button, hint or link reaches into it, so a grading tap no longer opens a field. Those controls still work from the middle of the card. Text fields are not affected, and the question side is unchanged.
+- **Edge taps grade on the answer.** The outer fifth of the card on each side grades the card even when a button, hint or link reaches into it from the middle, so a grading tap no longer opens a field. Those controls still open from the middle. A control that sits wholly inside the edge, such as a small icon, still works there. Text fields are not affected, and the question side is unchanged.
 
 ### v0.2 Build 6
 
