@@ -455,6 +455,56 @@ public struct FocusCelestialView: View {
         }
     }
 
+    private func animatedLogo(at date: Date, pageBG: Color) -> AmgiVectorLogo {
+        let now = date.timeIntervalSinceReferenceDate
+        let elapsed = date.timeIntervalSince(startTime)
+        let idle = !canStart
+        motion.step(
+            now: now,
+            elapsed: elapsed,
+            idle: idle,
+            orbitEnabled: animOrbit,
+            swayEnabled: animSway,
+            spinEnabled: animSpin
+        )
+
+        let breathe: CGFloat = (animBreathe && !idle)
+            ? CGFloat(1.0 + 0.012 * sin(elapsed * 2.0 * .pi / 6.5))
+            : 1.0
+
+        let showComet = (animOrbit && !idle) || motion.isSparkHeld || abs(motion.orbitVel) > 0.05
+        let cometPhase: Double? = showComet ? motion.orbitPhase : nil
+
+        let shineProgress: Double?
+        if animShine && !idle {
+            let shineCycle = elapsed.truncatingRemainder(dividingBy: 12.5)
+            shineProgress = (shineCycle >= 3.0 && shineCycle <= 4.65)
+                ? (shineCycle - 3.0) / 1.65
+                : nil
+        } else {
+            shineProgress = nil
+        }
+
+        return AmgiVectorLogo(
+            inkColor: palette.textPrimary,
+            cutColor: pageBG,
+            accentColor: palette.accent,
+            logicalSize: logicalLogoSize,
+            starOpacity: idle ? 0.60 : 1.0,
+            starScale: breathe,
+            starRotationDegrees: motion.totalStarRotation,
+            stretchedTipIndex: motion.isStretched ? motion.stretchedTip : nil,
+            stretchedTipOffset: CGSize(width: motion.stretchDx, height: motion.stretchDy),
+            orbitOpacity: idle ? 0.60 : 1.0,
+            swingDegrees: motion.swingDeg,
+            flatDegrees: motion.totalFlatDegrees,
+            shineProgress: shineProgress,
+            tipGlintElapsed: (animSparkles && !idle) ? elapsed : nil,
+            cometPhase: cometPhase,
+            cometScale: motion.isSparkHeld ? 1.38 : 1.0
+        )
+    }
+
     @ViewBuilder
     private var interactiveLogo: some View {
         let pageBG = palette.pageBackground(for: colorScheme)
@@ -468,53 +518,7 @@ public struct FocusCelestialView: View {
                 )
             } else {
                 TimelineView(.animation) { timeline in
-                    let now = timeline.date.timeIntervalSinceReferenceDate
-                    let elapsed = timeline.date.timeIntervalSince(startTime)
-                    let idle = !canStart
-                    let _ = motion.step(
-                        now: now,
-                        elapsed: elapsed,
-                        idle: idle,
-                        orbitEnabled: animOrbit,
-                        swayEnabled: animSway,
-                        spinEnabled: animSpin
-                    )
-
-                    let breathe: CGFloat = (animBreathe && !idle)
-                        ? CGFloat(1.0 + 0.012 * sin(elapsed * 2.0 * .pi / 6.5))
-                        : 1.0
-
-                    let showComet = (animOrbit && !idle) || motion.isSparkHeld || abs(motion.orbitVel) > 0.05
-                    let cometPhase: Double? = showComet ? motion.orbitPhase : nil
-
-                    let shineProgress: Double?
-                    if animShine && !idle {
-                        let shineCycle = elapsed.truncatingRemainder(dividingBy: 12.5)
-                        shineProgress = (shineCycle >= 3.0 && shineCycle <= 4.65)
-                            ? (shineCycle - 3.0) / 1.65
-                            : nil
-                    } else {
-                        shineProgress = nil
-                    }
-
-                    AmgiVectorLogo(
-                        inkColor: palette.textPrimary,
-                        cutColor: pageBG,
-                        accentColor: palette.accent,
-                        logicalSize: logicalLogoSize,
-                        starOpacity: idle ? 0.60 : 1.0,
-                        starScale: breathe,
-                        starRotationDegrees: motion.totalStarRotation,
-                        stretchedTipIndex: motion.isStretched ? motion.stretchedTip : nil,
-                        stretchedTipOffset: CGSize(width: motion.stretchDx, height: motion.stretchDy),
-                        orbitOpacity: idle ? 0.60 : 1.0,
-                        swingDegrees: motion.swingDeg,
-                        flatDegrees: motion.totalFlatDegrees,
-                        shineProgress: shineProgress,
-                        tipGlintElapsed: (animSparkles && !idle) ? elapsed : nil,
-                        cometPhase: cometPhase,
-                        cometScale: motion.isSparkHeld ? 1.38 : 1.0
-                    )
+                    animatedLogo(at: timeline.date, pageBG: pageBG)
                 }
             }
         }
