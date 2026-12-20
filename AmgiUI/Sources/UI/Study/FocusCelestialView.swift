@@ -873,7 +873,17 @@ public struct FocusCelestialView: View {
             }
         }
 
-        // 2. A point of the star (rubber-band stretch + flick-spin)
+        // 2. The front of the ring passes over the star, so a touch on that band takes the ring, not the star.
+        if AmgiLogoGeometry.isPointOnRingFront(
+            p,
+            pose: motion.ringPose,
+            flatDegrees: motion.totalFlatDegrees
+        ) {
+            beginRingGrab(at: p)
+            return
+        }
+
+        // 3. A point of the star (rubber-band stretch + flick-spin)
         let q = AmgiLogoGeometry.rotatePoint(
             p,
             around: AmgiLogoGeometry.starCenter,
@@ -933,12 +943,7 @@ public struct FocusCelestialView: View {
             pose: motion.ringPose,
             flatDegrees: motion.totalFlatDegrees
         ) {
-            motion.grabMode = .ring
-            motion.isRingHeld = true
-            motion.ringSpin = SIMD3(0, 0, 0)
-            motion.rollHist.removeAll(keepingCapacity: true)
-            motion.ballPrev = motion.ballPoint(p)
-            isDraggingInteractive = true
+            beginRingGrab(at: p)
             return
         }
 
@@ -954,6 +959,15 @@ public struct FocusCelestialView: View {
                 triggerLightHaptic()
             }
         }
+    }
+
+    private func beginRingGrab(at p: CGPoint) {
+        motion.grabMode = .ring
+        motion.isRingHeld = true
+        motion.ringSpin = SIMD3(0, 0, 0)
+        motion.rollHist.removeAll(keepingCapacity: true)
+        motion.ballPrev = motion.ballPoint(p)
+        isDraggingInteractive = true
     }
 
     private func updateGrab(at p: CGPoint, now: TimeInterval) {

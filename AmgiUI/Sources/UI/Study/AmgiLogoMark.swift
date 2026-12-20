@@ -277,7 +277,8 @@ public enum AmgiLogoGeometry {
             x: Double(orbitCenter.x) + ex * cosT - ey * sinT,
             y: Double(orbitCenter.y) + ex * sinT + ey * cosT
         )
-        let isFront = (sin(phase) * ring.sign) >= 0
+        // Front half is where local y has the ring's sign; y = midB * sin(phase) * sign, so that is sin(phase) >= 0.
+        let isFront = sin(phase) >= 0
         return (pt, isFront)
     }
 
@@ -312,6 +313,22 @@ public enum AmgiLogoGeometry {
         let x = (dx * cosT + dy * sinT) / max(1.0, ring.midA)
         let y = (-dx * sinT + dy * cosT) / (max(6.0, ring.midB) * ring.sign)
         return atan2(y, x)
+    }
+
+    /// True when the point is on the front half of the ring, near its band. The front half passes over the
+    /// star, so a touch there should move the ring rather than press the star.
+    public static func isPointOnRingFront(
+        _ p: CGPoint,
+        pose: AmgiRingPose = .rest,
+        flatDegrees: Double = 0
+    ) -> Bool {
+        let ring = projectedRing(pose: pose, flatDegrees: flatDegrees)
+        let q = rotatePoint(p, around: orbitCenter, degrees: -ring.angleDegrees)
+        let dx = Double(q.x - orbitCenter.x)
+        let dy = Double(q.y - orbitCenter.y)
+        guard dy * ring.sign >= -4.0 else { return false }
+        let rMid = hypot(dx / max(1.0, ring.midA), dy / max(1.0, ring.midB))
+        return abs(rMid - 1.0) * hypot(dx, dy) < 26.0
     }
 
     /// Hit-tests whether a viewBox point lies on the projected orbit ring.

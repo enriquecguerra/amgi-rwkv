@@ -116,6 +116,8 @@ An [`ios17-support`](https://github.com/enriquecguerra/amgi-rwkv/tree/ios17-supp
 ## Latest: v0.2 Build 10
 
 - **The ring turns freely in 3D.** Grab it anywhere and drag any way, like rolling a ball: sideways swings it round the star, the front or back up or down skips it over the star like a jump rope, round an end turns it flat, and anything in between mixes those. Flick it and it spins about that axis, either way round, then slows and eases back into the logo's tilt.
+- **The front of the ring comes first.** Where the ring passes in front of the star, a touch moves the ring instead of pressing the star, so it can be flung from there too. A tap there only wobbles it.
+- **Orbit light on a flipped ring.** When the ring is turned over, the light now passes behind and in front of the star on the correct side.
 
 ### v0.2 Build 9
 
