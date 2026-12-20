@@ -26,6 +26,18 @@ enum FocusGreetingPicker {
         return formatter.string(from: date).uppercased()
     }
 
+    /// The time-of-day slot a greeting belongs to, so a refresh can tell whether the slot changed.
+    static func slot(for date: Date = Date()) -> Int {
+        switch Calendar.current.component(.hour, from: date) {
+        case 5..<8: 0
+        case 8..<12: 1
+        case 12..<17: 2
+        case 17..<21: 3
+        case 21..<24: 4
+        default: 5
+        }
+    }
+
     static func pickGreeting(for date: Date = Date()) -> String {
         let hour = Calendar.current.component(.hour, from: date)
         let primary: String
@@ -296,8 +308,11 @@ public struct FocusCelestialView: View {
     @AppStorage(FocusAnimationPreferences.shineKey) private var animShine = true
     @AppStorage(FocusAnimationPreferences.sparklesKey) private var animSparkles = true
     @AppStorage(FocusAnimationPreferences.spinKey) private var animSpin = false
+    @AppStorage(FocusAnimationPreferences.stretchKey) private var animStretch = false
 
     @State private var greeting: String = FocusGreetingPicker.pickGreeting()
+    @State private var greetingSlot: Int = FocusGreetingPicker.slot()
+    @State private var messageTask: Task<Void, Never>?
     @State private var dateLabel: String = FocusGreetingPicker.formattedDate()
     @State private var glowOpacity: Double = 0
     @State private var glowScale: CGFloat = 0.84
@@ -306,6 +321,23 @@ public struct FocusCelestialView: View {
     @State private var isDraggingInteractive = false
     @State private var startTime: Date = Date()
     @State private var motion = FocusMotionEngine()
+
+    // Pull down to refresh (the page itself never scrolls)
+    @State private var pullOffset: CGFloat = 0
+    @State private var isRefreshing = false
+
+    // Shake mode
+    @State private var gravityOn = false
+    @State private var dateFrame: CGRect = .zero
+    @State private var greetingFrame: CGRect = .zero
+    @State private var logoFrame: CGRect = .zero
+    @State private var rootSize: CGSize = .zero
+    @State private var lastTiredMessage: TimeInterval = 0
+    #if os(iOS)
+    @State private var gravity = FocusGravityEngine()
+    @State private var shake = FocusShakeDetector()
+    #endif
+    nonisolated static let space = "focusRoot"
 
     // Logical logo size matches the launch target, and the outer canvas is oversized
     // so full 90-degree flat ring turns and stretched star tips never clip.
@@ -340,10 +372,15 @@ public struct FocusCelestialView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .tracking(1.1)
                         .foregroundStyle(palette.textSecondary)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { dateFrame = $0 }
                     Text(greeting)
                         .amgiFont(.displayHero)
                         .foregroundStyle(palette.textPrimary)
+                        .contentTransition(.opacity)
+                        .animation(.easeInOut(duration: 0.35), value: greeting)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { greetingFrame = $0 }
                 }
+                .opacity(gravityOn ? 0 : 1)
                 .padding(.top, AmgiSpacing.sm)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -372,6 +409,7 @@ public struct FocusCelestialView: View {
                         )
                 }
                 .frame(maxWidth: .infinity)
+                .opacity(gravityOn ? 0 : 1)
 
                 Spacer(minLength: AmgiSpacing.sm)
 
@@ -381,12 +419,47 @@ public struct FocusCelestialView: View {
                     .foregroundStyle(palette.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, AmgiSpacing.xl)
+                    .opacity(gravityOn ? 0 : 1)
+                    .animation(.easeOut(duration: 0.4), value: gravityOn)
             }
             .padding(.horizontal, AmgiSpacing.screenHorizontal)
+            .offset(y: pullOffset)
+
+            // Pull-to-refresh spinner, shown only while pulling or refreshing
+            if pullOffset > 1 || isRefreshing {
+                VStack {
+                    ProgressView()
+                        .opacity(isRefreshing ? 1 : Double(min(1, pullOffset / 64)))
+                        .padding(.top, max(4, pullOffset / 2 - 10))
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+            }
+
+            #if os(iOS)
+            if gravityOn {
+                FocusGravityLayer(
+                    engine: gravity,
+                    detector: shake,
+                    palette: palette,
+                    pageBackground: palette.pageBackground(for: colorScheme),
+                    isDark: colorScheme == .dark,
+                    onShake: { handleShake() },
+                    onEvent: { handleGravityEvent($0) }
+                )
+            }
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .coordinateSpace(.named(Self.space))
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { rootSize = $0 }
+        .contentShape(Rectangle())
+        .simultaneousGesture(pullToRefreshGesture)
         .amgiPageBackground()
         .onAppear {
+            #if os(iOS)
+            if !reduceMotion { shake.start() }
+            #endif
             dateLabel = FocusGreetingPicker.formattedDate()
             if !launchOverlayActive {
                 bloomGlow(delay: 0.08)
@@ -405,7 +478,136 @@ public struct FocusCelestialView: View {
             // Handoff from launch overlay just completed: bloom the glow gradually on Today.
             bloomGlow(delay: 0.04)
         }
+        .onDisappear {
+            #if os(iOS)
+            shake.stop()
+            if gravityOn { gravityOn = false }
+            #endif
+        }
     }
+
+    // MARK: - Pull to refresh
+
+    /// Pulling down from anywhere on the page (outside the star) refreshes. Pushing up does nothing.
+    private var pullToRefreshGesture: some Gesture {
+        DragGesture(minimumDistance: 14)
+            .onChanged { value in
+                guard !gravityOn, !isRefreshing, motion.grabMode == .none else { return }
+                let dy = value.translation.height
+                pullOffset = dy > 0 ? 110 * (1 - exp(-dy / 160)) : 0
+            }
+            .onEnded { _ in
+                guard !gravityOn, !isRefreshing else { return }
+                if pullOffset > 62 {
+                    isRefreshing = true
+                    triggerLightHaptic()
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { pullOffset = 48 }
+                    Task { @MainActor in
+                        await onRefresh()
+                        refreshGreeting()
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            pullOffset = 0
+                            isRefreshing = false
+                        }
+                    }
+                } else {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { pullOffset = 0 }
+                }
+            }
+    }
+
+    /// A refresh re-reads the clock. A new time slot always gets a new greeting; the same slot gets one
+    /// most of the time, but not always.
+    private func refreshGreeting() {
+        dateLabel = FocusGreetingPicker.formattedDate()
+        let slot = FocusGreetingPicker.slot()
+        if slot != greetingSlot || Double.random(in: 0..<1) < 0.6 {
+            greeting = FocusGreetingPicker.pickGreeting()
+            greetingSlot = slot
+        }
+    }
+
+    // MARK: - Shake mode
+
+    private func showMessage(_ text: String, seconds: Double = 3.6) {
+        messageTask?.cancel()
+        greeting = text
+        messageTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            greeting = FocusGreetingPicker.pickGreeting()
+            greetingSlot = FocusGreetingPicker.slot()
+        }
+    }
+
+    private func handleShake() {
+        #if os(iOS)
+        guard canStart, !reduceMotion, !launchOverlayActive, !isRefreshing else { return }
+        let now = Date().timeIntervalSinceReferenceDate
+        if FocusGravityMessages.isTired() {
+            if !gravityOn && now - lastTiredMessage > 2.6 {
+                lastTiredMessage = now
+                motion.triggerWobble()
+                showMessage(FocusGravityMessages.pick(FocusGravityMessages.tired, key: "tired"))
+            }
+            return
+        }
+        if !gravityOn {
+            guard enterGravity() else { return }
+        }
+        gravity.kick()
+        _ = gravity.addHeat(now: now)
+        #endif
+    }
+
+    #if os(iOS)
+    private func enterGravity() -> Bool {
+        guard rootSize.width > 10, logoFrame.width > 10, greetingFrame.width > 1 else { return false }
+        messageTask?.cancel()
+        let heroSize = UIFontMetrics(forTextStyle: .largeTitle).scaledValue(for: 34)
+        let heroFont = UIFont.systemFont(ofSize: heroSize, weight: .semibold)
+        let dateFont = UIFont.systemFont(ofSize: 11, weight: .semibold)
+        var blocks: [(text: String, font: UIFont, kern: CGFloat, frame: CGRect, alpha: Double)] = []
+        if dateFrame.width > 1 { blocks.append((dateLabel, dateFont, 1.1, dateFrame, 0.6)) }
+        blocks.append((greeting, heroFont, -0.6 * heroSize / 34, greetingFrame, 1))
+        let (s, o) = AmgiLogoGeometry.scaleTransform(in: canvasSize, logicalSize: logicalLogoSize)
+        func onScreen(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: logoFrame.minX + o.x + p.x * s, y: logoFrame.minY + o.y + p.y * s)
+        }
+        gravity.begin(
+            size: rootSize,
+            textBlocks: blocks,
+            logoScale: Double(s),
+            starPosition: onScreen(AmgiLogoGeometry.starCenter),
+            ringPosition: onScreen(AmgiLogoGeometry.orbitCenter),
+            starAngleDegrees: motion.totalStarRotation,
+            ringAngleDegrees: motion.totalFlatDegrees
+        )
+        motion.grabMode = .none
+        isPressingStar = false
+        gravityOn = true
+        triggerLightHaptic()
+        return true
+    }
+    #endif
+
+    #if os(iOS)
+    private func handleGravityEvent(_ event: FocusGravityEvent) {
+        switch event {
+        case .none:
+            break
+        case .returned:
+            gravityOn = false
+        case .finaleFinished(let f):
+            FocusGravityMessages.recordFinale()
+            gravityOn = false
+            showMessage(FocusGravityMessages.afterFinale(f))
+            #if canImport(UIKit)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            #endif
+        }
+    }
+    #endif
 
     @ViewBuilder
     private var glowView: some View {
@@ -459,6 +661,11 @@ public struct FocusCelestialView: View {
         let now = date.timeIntervalSinceReferenceDate
         let elapsed = date.timeIntervalSince(startTime)
         let idle = !canStart
+        #if os(iOS)
+        if !gravityOn && shake.poll(now: now) {
+            Task { @MainActor in handleShake() }
+        }
+        #endif
         motion.step(
             now: now,
             elapsed: elapsed,
@@ -525,6 +732,7 @@ public struct FocusCelestialView: View {
 
         content
             .frame(width: canvasSize.width, height: canvasSize.height)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { logoFrame = $0 }
             .scaleEffect(isPressingStar ? 0.93 : 1.0)
             .animation(.spring(response: 0.24, dampingFraction: 0.72), value: isPressingStar)
             .contentShape(Rectangle())
@@ -616,6 +824,18 @@ public struct FocusCelestialView: View {
                 bestDist = d
                 bestTip = idx
             }
+        }
+        if bestDist < 66.0 && !animStretch {
+            // A point is a handle: drag to turn the star, flick to spin it, tap to begin.
+            motion.grabMode = .star
+            motion.starStartDeg = motion.starDeg
+            motion.startAngle = motion.angleAt(p, center: AmgiLogoGeometry.starCenter)
+            motion.pushScalar(motion.starDeg, at: now)
+            if canStart {
+                isPressingStar = true
+                triggerLightHaptic()
+            }
+            return
         }
         if bestDist < 66.0 {
             motion.grabMode = .tip
@@ -725,7 +945,7 @@ public struct FocusCelestialView: View {
                 motion.starDeg = motion.starStartDeg + motion.accumAngle
                 motion.pushScalar(motion.starDeg, at: now)
             } else {
-                let inBounds = hypot(Double(p.x - AmgiLogoGeometry.starCenter.x), Double(p.y - AmgiLogoGeometry.starCenter.y)) < 190.0
+                let inBounds = hypot(Double(p.x - AmgiLogoGeometry.starCenter.x), Double(p.y - AmgiLogoGeometry.starCenter.y)) < 232.0
                 if canStart && isPressingStar != inBounds {
                     isPressingStar = inBounds
                 }
@@ -801,7 +1021,7 @@ public struct FocusCelestialView: View {
                     motion.starVel = max(-1440.0, min(1440.0, v))
                 }
             } else {
-                let inBounds = hypot(Double(p.x - AmgiLogoGeometry.starCenter.x), Double(p.y - AmgiLogoGeometry.starCenter.y)) < 190.0
+                let inBounds = hypot(Double(p.x - AmgiLogoGeometry.starCenter.x), Double(p.y - AmgiLogoGeometry.starCenter.y)) < 232.0
                 if inBounds {
                     if canStart && wasPressed {
                         onBeginSession()

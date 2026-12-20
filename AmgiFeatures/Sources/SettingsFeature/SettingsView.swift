@@ -245,6 +245,7 @@ private struct DashboardPreferencesView: View {
     @AppStorage(FocusAnimationPreferences.shineKey) private var focusShine = true
     @AppStorage(FocusAnimationPreferences.sparklesKey) private var focusSparkles = true
     @AppStorage(FocusAnimationPreferences.spinKey) private var focusSpin = false
+    @AppStorage(FocusAnimationPreferences.stretchKey) private var focusStretch = false
 
     var body: some View {
         // The same custom groups and icon rows as the other Settings pages, so
@@ -334,6 +335,13 @@ private struct DashboardPreferencesView: View {
                         systemImage: "arrow.trianglehead.2.clockwise",
                         tone: .appearance,
                         isOn: $focusSpin
+                    )
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "Stretchy points",
+                        systemImage: "hand.draw",
+                        tone: .appearance,
+                        isOn: $focusStretch
                     )
                 }
             }

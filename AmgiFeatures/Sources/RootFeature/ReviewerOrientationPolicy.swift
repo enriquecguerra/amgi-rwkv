@@ -10,7 +10,9 @@ public enum ReviewerOrientationPolicy {
 
     public static func supportedOrientations(in window: UIWindow?) -> UIInterfaceOrientationMask {
         if UIDevice.current.userInterfaceIdiom == .pad { return .all }
-        return .allButUpsideDown
+        // On iPhone only the reviewer turns sideways; Today, Decks, Stats and Settings stay upright.
+        if let window, reviewWindows.contains(window) { return .allButUpsideDown }
+        return .portrait
     }
 
     fileprivate static func apply(isReviewing: Bool, to window: UIWindow) {

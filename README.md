@@ -112,9 +112,23 @@ An [`ios17-support`](https://github.com/enriquecguerra/amgi-rwkv/tree/ios17-supp
 - **Widgets.** Home Screen, Lock Screen, StandBy, Control Center, Live Activities and watch complications.
 - **Interactive tutorial.** A walkthrough on first launch that can be replayed from Settings.
 - **Game controllers.** Review with a Bluetooth controller such as an 8BitDo.
-- **Launch screen.** A brief branded screen when the app opens from closed, or returns after a long time in the background, instead of showing a half-loaded page.
 
-## Latest: v0.2 Build 7
+## Latest: v0.2 Build 9
+
+- **Shake the Focus screen.** A shake breaks it loose. Every separate bit of ink in the date and the greeting, down to the dot of an i, plus the star and the ring, falls with the phone's gravity, bumps into the others by its shape and can be dragged and thrown. The star stays threaded through the ring's hole. Tap empty space to put everything back.
+- **Keep shaking.** The pieces heartbeat to blue, then turn blue, green, yellow, orange and red. Past red the screen freezes, trembles and goes off as a supernova, a black hole or a vortex, then puts itself back together with a line about it. After three in half an hour it gets tired and only answers with a message.
+- **Pull down to refresh on Focus.** Pull down anywhere outside the star. The page itself doesn't scroll. A refresh checks the time again: a new part of the day always brings a new greeting, and the same part of the day often does.
+- **Star points spin.** Grabbing a point of the star now turns it, and a flick sends it spinning. Stretching the points is a switch under Focus Animations, off by default.
+- **Orbit light stays visible.** Behind the star it keeps its full strength instead of fading out for half of each lap.
+- **Portrait menus.** On iPhone only the reviewer turns sideways; Today, Decks, Stats and Settings stay upright.
+
+### v0.2 Build 8
+
+- **Focus screen.** The star and ring are drawn as vectors and can be played with: spin the star, swing or turn the ring, hold or flick the orbit light. Tap the star to begin. Each animation is its own switch under Settings, Today.
+- **Launch screen.** A short branded screen when the app opens from closed, or comes back after 15 minutes, gliding into the Focus star.
+- **New tab icons** and a quieter **Extra** button for cloze cards in Compact mode.
+
+### v0.2 Build 7
 
 - **Edge taps grade on the answer.** The outer fifth of the card on each side grades the card even when a button, hint or link reaches into it from the middle, so a grading tap no longer opens a field. Those controls still open from the middle. A control that sits wholly inside the edge, such as a small icon, still works there. Text fields are not affected, and the question side is unchanged.
 

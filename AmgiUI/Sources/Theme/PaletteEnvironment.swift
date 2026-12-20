@@ -15,6 +15,8 @@ public enum FocusAnimationPreferences {
     public static let shineKey = "amgi.focus.anim.shine"
     public static let sparklesKey = "amgi.focus.anim.sparkles"
     public static let spinKey = "amgi.focus.anim.spin"
+    /// Off by default: grabbing a point of the star turns and spins it instead of stretching it.
+    public static let stretchKey = "amgi.focus.anim.stretch"
 }
 
 public extension EnvironmentValues {

@@ -403,13 +403,22 @@ public struct AmgiVectorLogo: View {
                     swingDegrees: swingDegrees,
                     flatDegrees: flatDegrees
                 )
+                // Behind the star the light keeps its full strength. It is drawn before the star, so the
+                // star hides it only where it actually covers it (it used to fade to 30% for half the lap).
                 if !isFront {
-                    let r = max(2.4, min(refSize.width, refSize.height) * 0.024) * cometScale
-                    var cCtx = context
-                    cCtx.opacity = 0.30 * orbitOpacity
-                    cCtx.addFilter(.blur(radius: 1.6))
-                    cCtx.fill(
-                        Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)),
+                    let haloR = max(5.5, min(refSize.width, refSize.height) * 0.055) * cometScale
+                    var haloCtx = context
+                    haloCtx.opacity = 0.42 * orbitOpacity
+                    haloCtx.addFilter(.blur(radius: 3.0))
+                    haloCtx.fill(
+                        Path(ellipseIn: CGRect(x: pt.x - haloR, y: pt.y - haloR, width: haloR * 2, height: haloR * 2)),
+                        with: .color(accentColor)
+                    )
+                    let coreR = max(2.6, min(refSize.width, refSize.height) * 0.025) * cometScale
+                    var coreCtx = context
+                    coreCtx.opacity = 0.92 * orbitOpacity
+                    coreCtx.fill(
+                        Path(ellipseIn: CGRect(x: pt.x - coreR, y: pt.y - coreR, width: coreR * 2, height: coreR * 2)),
                         with: .color(accentColor)
                     )
                 }
