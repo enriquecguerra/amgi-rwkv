@@ -170,21 +170,29 @@ __AMGI_BASE_TAG__
         justify-content: center;
         gap: 6px;
         margin: 12px auto 6px;
-        padding: 7px 14px;
+        padding: 7px 16px;
         border-radius: 999px;
-        border: 1px solid rgba(128, 128, 128, 0.34);
-        background: rgba(128, 128, 128, 0.14);
-        color: inherit;
-        font: 600 14px/1.2 -apple-system, system-ui, sans-serif;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        background: #F3F3F3;
+        color: rgba(0, 0, 0, 0.58);
+        font: 600 13.5px/1.2 -apple-system, system-ui, sans-serif;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
     }
     button.amgi-compact-toggle:active {
         opacity: 0.72;
     }
+    .nightMode button.amgi-compact-toggle,
+    .night_mode button.amgi-compact-toggle,
+    body.nightMode button.amgi-compact-toggle {
+        border-color: rgba(255, 255, 255, 0.07);
+        background: #363636;
+        color: rgba(255, 255, 255, 0.62);
+    }
     html.amgi-oled button.amgi-compact-toggle {
-        border-color: rgba(255, 255, 255, 0.24);
-        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.10);
+        background: #171717;
+        color: rgba(255, 255, 255, 0.68);
     }
 </style>
 <script>

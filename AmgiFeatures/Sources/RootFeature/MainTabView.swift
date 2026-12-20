@@ -52,19 +52,31 @@ struct MainTabView: View {
         let backgroundTravel = reduceMotion ? 0 : -0.20 * coverage
         ZStack {
             TabView(selection: $selection) {
-                Tab("Today", systemImage: "graduationcap", value: MainTab.today) {
+                Tab(value: MainTab.today) {
                     tabPage {
                         StudyLandingView(onSelectDeck: openReviewer)
                             .toolbarRole(.editor)
                     }
+                } label: {
+                    Label {
+                        Text("Today")
+                    } icon: {
+                        Image("AmgiTabToday", bundle: .main)
+                    }
                 }
-                Tab("Decks", systemImage: "rectangle.stack", value: MainTab.library) {
+                Tab(value: MainTab.library) {
                     tabPage {
                         DeckListView(onStartReview: openReviewer, onImport: onImport)
                             .toolbarRole(.editor)
                     }
+                } label: {
+                    Label {
+                        Text("Decks")
+                    } icon: {
+                        Image("AmgiTabDecks", bundle: .main)
+                    }
                 }
-                Tab("Stats", systemImage: "chart.bar", value: MainTab.stats) {
+                Tab("Stats", systemImage: "chart.xyaxis.line", value: MainTab.stats) {
                     tabPage {
                         StatsDashboardView(refreshID: refreshID)
                     }

@@ -110,39 +110,12 @@ public struct StudyLandingContent: View {
 
     // MARK: - Focus
 
-    /// Fills the visible page: the logo sits in the middle of the open space
-    /// and the button rests above the tab bar. Still scrolls, so pull to
-    /// refresh works. Never shows or announces a number.
     private func focusScrollView(canStart: Bool) -> some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                Spacer(minLength: AmgiSpacing.lg)
-                Image("AmgiTodayMark", bundle: .main)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 240, maxHeight: 154)
-                    .background {
-                        RadialGradient(
-                            colors: [palette.accent.opacity(0.22), palette.accent.opacity(0)],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: 210
-                        )
-                        .frame(width: 420, height: 420)
-                        .allowsHitTesting(false)
-                    }
-                    .accessibilityHidden(true)
-                Spacer(minLength: AmgiSpacing.lg)
-                beginButton(canStart: canStart, title: "Begin Session")
-                    .frame(maxWidth: 520)
-                    .padding(.bottom, AmgiSpacing.xxl)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, AmgiSpacing.screenHorizontal)
-            .containerRelativeFrame(.vertical) { height, _ in max(height, 240) }
-        }
-        .amgiPageBackground()
-        .refreshable { await onRefresh() }
+        FocusCelestialView(
+            canStart: canStart,
+            onBeginSession: onBeginSession,
+            onRefresh: onRefresh
+        )
     }
 
     // MARK: - Loaded scroll view (whole page scrolls, no pinned hero)

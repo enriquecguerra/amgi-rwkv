@@ -9,6 +9,7 @@ public import SwiftUI
 import AppCore
 import AppShared
 import Theme
+import UI
 import AnkiKit
 import AnkiServices
 import Dependencies
@@ -38,16 +39,35 @@ public struct RootView: View {
     @State private var refreshID = UUID()
     @State private var lastLoad = Date()
     @State private var didEnterBackground = false
+    @State private var backgroundedAt: Date?
+    @State private var showLaunchOverlay = true
+    @State private var launchID = UUID()
+    @AppStorage(StudyPresentationPreferences.todayLayoutKey)
+    private var todayLayout = StudyPresentationPreferences.TodayLayout.ring
 
     public var body: some View {
-        routed
-            // Rebuild the entire view tree when the active profile changes —
-            // every screen holds state derived from the previously open
-            // collection. `.id(_:)` sets identity for `routed` and its
-            // subtree only; it does not touch state held on `RootView`
-            // itself, so `pendingReviewDeckId` needs the explicit clear
-            // below.
-            .id(accountStore.selectedID)
+        ZStack {
+            routed
+                // Rebuild the entire view tree when the active profile changes —
+                // every screen holds state derived from the previously open
+                // collection. `.id(_:)` sets identity for `routed` and its
+                // subtree only; it does not touch state held on `RootView`
+                // itself, so `pendingReviewDeckId` needs the explicit clear
+                // below.
+                .id(accountStore.selectedID)
+
+            if showLaunchOverlay && onboardingCompleted && AmgiRoot.startupError == nil {
+                AmgiLaunchOverlay(
+                    glidableToFocus: todayLayout == .focus,
+                    onHandoff: {},
+                    onComplete: {
+                        showLaunchOverlay = false
+                    }
+                )
+                .id(launchID)
+                .zIndex(50)
+            }
+        }
             .onChange(of: accountStore.selectedID) {
                 pendingReviewDeckId = nil
                 refreshRwkvCounts()
@@ -57,6 +77,11 @@ public struct RootView: View {
                 if newPhase == .active {
                     if didEnterBackground {
                         didEnterBackground = false
+                        if let bg = backgroundedAt, Date().timeIntervalSince(bg) > 15 * 60 {
+                            launchID = UUID()
+                            showLaunchOverlay = true
+                        }
+                        backgroundedAt = nil
                         refreshIfDayRolledOver()
                     }
                     Task { await writeWidgetSnapshot() }
@@ -66,6 +91,7 @@ public struct RootView: View {
                     refreshRwkvCounts()
                 } else if newPhase == .background {
                     didEnterBackground = true
+                    backgroundedAt = Date()
                     // So the next launch restores instead of replaying history.
                     Task.detached(priority: .utility) { try? scheduler.saveRwkvState() }
                 }

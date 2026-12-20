@@ -42,7 +42,8 @@ package struct StudyLandingView: View {
                 await load()
             }
         )
-        .navigationTitle("Today")
+        .navigationTitle(todayLayout == .focus ? "" : "Today")
+        .navigationBarTitleDisplayMode(todayLayout == .focus ? .inline : .automatic)
         // Keyed on the store's generation: any Invalidation re-runs the
         // load; `.task` cancels itself on disappear.
         .task(id: "\(store.generation)/\(todayCount.rawValue)/\(todayLayout.rawValue)") {
