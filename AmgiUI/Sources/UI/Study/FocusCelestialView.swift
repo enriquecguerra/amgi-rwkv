@@ -152,6 +152,16 @@ private final class FocusMotionEngine {
     var lastAngle: Double?
     var accumAngle: Double = 0
     var isTurningStar = false
+
+    // Dragging the star's body moves it round the screen (points, relative to its home in the ring)
+    var grabFromTip = false
+    var isMovingStar = false
+    var starOffX = 0.0, starOffY = 0.0
+    var starOffVX = 0.0, starOffVY = 0.0
+    var starOffStartX = 0.0, starOffStartY = 0.0
+    var logoScale = 0.375
+    var starBounds = CGRect(x: -1000, y: -1000, width: 2000, height: 2000)
+    var isStarLoose: Bool { abs(starOffX) > 0.5 || abs(starOffY) > 0.5 || isMovingStar }
     var ringStartSwing: Double = 0
     var ringStartFlat: Double = 0
     var lastSparkPhi: Double = 0
@@ -215,6 +225,8 @@ private final class FocusMotionEngine {
                 ringSpinStep(h)
             }
 
+            if !isMovingStar { looseStarStep(h) }
+
             wobbleVel += (-140.0 * wobbleDeg - 4.5 * wobbleVel) * h
             wobbleDeg += wobbleVel * h
             if abs(wobbleDeg) < 0.03 && abs(wobbleVel) < 0.06 {
@@ -244,6 +256,29 @@ private final class FocusMotionEngine {
     }
 
     var totalStarRotation: Double { autoStarDeg + starDeg }
+
+    /// A thrown star glides, bounces off the screen edges, and once slow is pulled gently back into the ring.
+    func looseStarStep(_ h: Double) {
+        guard starOffX != 0 || starOffY != 0 || starOffVX != 0 || starOffVY != 0 else { return }
+        let drag = exp(-1.3 * h)
+        starOffVX *= drag
+        starOffVY *= drag
+        let speed = (starOffVX * starOffVX + starOffVY * starOffVY).squareRoot()
+        if speed < 260 {
+            starOffVX += (-24.0 * starOffX - 7.0 * starOffVX) * h
+            starOffVY += (-24.0 * starOffY - 7.0 * starOffVY) * h
+        }
+        starOffX += starOffVX * h
+        starOffY += starOffVY * h
+        let b = starBounds
+        if starOffX < Double(b.minX) { starOffX = Double(b.minX); starOffVX = abs(starOffVX) * 0.6 }
+        if starOffX > Double(b.maxX) { starOffX = Double(b.maxX); starOffVX = -abs(starOffVX) * 0.6 }
+        if starOffY < Double(b.minY) { starOffY = Double(b.minY); starOffVY = abs(starOffVY) * 0.6 }
+        if starOffY > Double(b.maxY) { starOffY = Double(b.maxY); starOffVY = -abs(starOffVY) * 0.6 }
+        if abs(starOffX) < 0.3 && abs(starOffY) < 0.3 && abs(starOffVX) < 2 && abs(starOffVY) < 2 {
+            starOffX = 0; starOffY = 0; starOffVX = 0; starOffVY = 0
+        }
+    }
 
     // MARK: Free ring
 
@@ -499,10 +534,20 @@ public struct FocusCelestialView: View {
             // Pull-to-refresh spinner, shown only while pulling or refreshing
             if pullOffset > 1 || isRefreshing {
                 VStack {
+                    // The same grey spinner the other tabs show when pulled.
                     ProgressView()
+                        .progressViewStyle(.circular)
+                        .tint(Color.secondary)
                         .opacity(isRefreshing ? 1 : Double(min(1, pullOffset / 64)))
                         .padding(.top, max(4, pullOffset / 2 - 10))
                     Spacer()
+                }
+                .allowsHitTesting(false)
+            }
+
+            if !reduceMotion && !gravityOn {
+                TimelineView(.animation) { _ in
+                    looseStarLayer
                 }
                 .allowsHitTesting(false)
             }
@@ -557,18 +602,52 @@ public struct FocusCelestialView: View {
         }
     }
 
+    /// The star when it has been dragged out of the ring, drawn over the whole page.
+    private var looseStarLayer: some View {
+        let loose = motion.isStarLoose
+        let ox = motion.starOffX, oy = motion.starOffY
+        let rot = motion.totalStarRotation
+        let frame = logoFrame
+        let (s, o) = AmgiLogoGeometry.scaleTransform(in: canvasSize, logicalSize: logicalLogoSize)
+        let ink = palette.textPrimary
+        let accent = palette.accent
+        return Canvas { ctx, _ in
+            guard loose, frame.width > 1 else { return }
+            let star = AmgiLogoGeometry.starPath(in: AmgiLogoGeometry.viewBoxSize, rotationDegrees: rot)
+            let t = CGAffineTransform(scaleX: s, y: s)
+                .concatenating(CGAffineTransform(translationX: frame.minX + o.x + CGFloat(ox), y: frame.minY + o.y + CGFloat(oy)))
+            let c = CGPoint(
+                x: frame.minX + o.x + AmgiLogoGeometry.starCenter.x * s + CGFloat(ox),
+                y: frame.minY + o.y + AmgiLogoGeometry.starCenter.y * s + CGFloat(oy)
+            )
+            let r: CGFloat = 120
+            var g = ctx
+            g.opacity = 0.18
+            g.fill(
+                Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                with: .radialGradient(Gradient(colors: [accent, accent.opacity(0)]), center: c, startRadius: 0, endRadius: r)
+            )
+            ctx.fill(star.applying(t), with: .color(ink))
+        }
+    }
+
     // MARK: - Pull to refresh
 
     /// Pulling down from anywhere on the page (outside the star) refreshes. Pushing up does nothing.
     private var pullToRefreshGesture: some Gesture {
         DragGesture(minimumDistance: 14)
             .onChanged { value in
-                guard !gravityOn, !isRefreshing, motion.grabMode == .none else { return }
+                // Drags that start on the star, its ring or a loose star belong to them, not to refresh.
+                guard !gravityOn, !isRefreshing, motion.grabMode == .none, !motion.isStarLoose,
+                      !logoFrame.contains(value.startLocation) else { return }
                 let dy = value.translation.height
                 pullOffset = dy > 0 ? 110 * (1 - exp(-dy / 160)) : 0
             }
-            .onEnded { _ in
-                guard !gravityOn, !isRefreshing else { return }
+            .onEnded { value in
+                guard !gravityOn, !isRefreshing, !logoFrame.contains(value.startLocation) else {
+                    if pullOffset != 0 { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { pullOffset = 0 } }
+                    return
+                }
                 if pullOffset > 62 {
                     isRefreshing = true
                     triggerLightHaptic()
@@ -732,6 +811,19 @@ public struct FocusCelestialView: View {
         let now = date.timeIntervalSinceReferenceDate
         let elapsed = date.timeIntervalSince(startTime)
         let idle = !canStart
+        let (ls, lo) = AmgiLogoGeometry.scaleTransform(in: canvasSize, logicalSize: logicalLogoSize)
+        motion.logoScale = Double(ls)
+        if rootSize.width > 10 && logoFrame.width > 10 {
+            let home = CGPoint(
+                x: logoFrame.minX + lo.x + AmgiLogoGeometry.starCenter.x * ls,
+                y: logoFrame.minY + lo.y + AmgiLogoGeometry.starCenter.y * ls
+            )
+            let m: CGFloat = 46
+            motion.starBounds = CGRect(
+                x: m - home.x, y: m - home.y,
+                width: max(1, rootSize.width - 2 * m), height: max(1, rootSize.height - 2 * m)
+            )
+        }
         #if os(iOS)
         if !gravityOn && shake.poll(now: now) {
             Task { @MainActor in handleShake() }
@@ -768,7 +860,7 @@ public struct FocusCelestialView: View {
             cutColor: pageBG,
             accentColor: palette.accent,
             logicalSize: logicalLogoSize,
-            starOpacity: idle ? 0.60 : 1.0,
+            starOpacity: motion.isStarLoose ? 0 : (idle ? 0.60 : 1.0),
             starScale: breathe,
             starRotationDegrees: motion.totalStarRotation,
             stretchedTipIndex: motion.isStretched ? motion.stretchedTip : nil,
@@ -892,8 +984,14 @@ public struct FocusCelestialView: View {
         }
 
         // 3. A point of the star (rubber-band stretch + flick-spin)
+        motion.isMovingStar = false
+        // Where the star actually is, if it has been dragged out of the ring.
+        let pStar = CGPoint(
+            x: p.x - CGFloat(motion.starOffX / motion.logoScale),
+            y: p.y - CGFloat(motion.starOffY / motion.logoScale)
+        )
         let q = AmgiLogoGeometry.rotatePoint(
-            p,
+            pStar,
             around: AmgiLogoGeometry.starCenter,
             degrees: -motion.totalStarRotation
         )
@@ -909,6 +1007,7 @@ public struct FocusCelestialView: View {
         if bestDist < 66.0 && !animStretch {
             // A point is a handle: drag to turn the star, flick to spin it, tap to begin.
             motion.grabMode = .star
+            motion.grabFromTip = true
             motion.starStartDeg = motion.starDeg
             motion.startAngle = motion.angleAt(p, center: AmgiLogoGeometry.starCenter)
             motion.pushScalar(motion.starDeg, at: now)
@@ -935,6 +1034,7 @@ public struct FocusCelestialView: View {
         let starPathVB = AmgiLogoGeometry.starPath(in: AmgiLogoGeometry.viewBoxSize)
         if starPathVB.contains(q) {
             motion.grabMode = .star
+            motion.grabFromTip = false
             motion.starStartDeg = motion.starDeg
             motion.startAngle = motion.angleAt(p, center: AmgiLogoGeometry.starCenter)
             motion.pushScalar(motion.starDeg, at: now)
@@ -959,6 +1059,7 @@ public struct FocusCelestialView: View {
         let distCenter = hypot(Double(p.x - AmgiLogoGeometry.starCenter.x), Double(p.y - AmgiLogoGeometry.starCenter.y))
         if distCenter < 150.0 {
             motion.grabMode = .star
+            motion.grabFromTip = false
             motion.starStartDeg = motion.starDeg
             motion.startAngle = motion.angleAt(p, center: AmgiLogoGeometry.starCenter)
             motion.pushScalar(motion.starDeg, at: now)
@@ -1013,6 +1114,23 @@ public struct FocusCelestialView: View {
             motion.pushPoint(p, at: now)
 
         case .star:
+            if !motion.isTurningStar && !motion.isMovingStar && motion.maxMoved > 18.0 && !motion.grabFromTip {
+                // Dragged by its body: the star comes out of the ring and follows the finger.
+                motion.isMovingStar = true
+                motion.starOffStartX = motion.starOffX
+                motion.starOffStartY = motion.starOffY
+                motion.starOffVX = 0
+                motion.starOffVY = 0
+                motion.pointHist.removeAll(keepingCapacity: true)
+                isPressingStar = false
+                isDraggingInteractive = true
+            }
+            if motion.isMovingStar {
+                motion.starOffX = motion.starOffStartX + Double(p.x - motion.startViewBox.x) * motion.logoScale
+                motion.starOffY = motion.starOffStartY + Double(p.y - motion.startViewBox.y) * motion.logoScale
+                motion.pushPoint(p, at: now)
+                return
+            }
             if !motion.isTurningStar && motion.maxMoved > 18.0 {
                 motion.isTurningStar = true
                 motion.isStarHeld = true
@@ -1084,7 +1202,19 @@ public struct FocusCelestialView: View {
         case .star:
             let wasPressed = isPressingStar
             isPressingStar = false
-            if motion.isTurningStar {
+            if motion.isMovingStar {
+                // Thrown: keep the finger's speed, then bounce round and drift home.
+                motion.isMovingStar = false
+                if motion.pointHist.count >= 2, let a = motion.pointHist.first, let b = motion.pointHist.last {
+                    let span = max(0.016, b.1 - a.1)
+                    var vx = Double(b.0.x - a.0.x) / span * motion.logoScale
+                    var vy = Double(b.0.y - a.0.y) / span * motion.logoScale
+                    let sp = (vx * vx + vy * vy).squareRoot()
+                    if sp > 1600 { vx *= 1600 / sp; vy *= 1600 / sp }
+                    motion.starOffVX = vx
+                    motion.starOffVY = vy
+                }
+            } else if motion.isTurningStar {
                 motion.isStarHeld = false
                 let v = motion.scalarVelocity()
                 if abs(v) > 60.0 {

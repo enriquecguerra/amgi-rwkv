@@ -116,6 +116,10 @@ An [`ios17-support`](https://github.com/enriquecguerra/amgi-rwkv/tree/ios17-supp
 ## Latest: v0.2 Build 11
 
 - **Snappier shake mode.** The loose pieces fall faster, drift less and follow your finger more closely when dragged.
+- **Throw the star.** Drag the star by its body and it comes out of the ring and follows your finger. Let go and it glides, bounces off the screen edges and drifts back into the ring. Its points still turn and spin it.
+- **Star and ring can come apart.** In shake mode the star starts threaded through the ring, but a hard throw or shake pulls it free.
+- **Firmer shake.** Breaking the screen loose now takes a real shake (two strong jolts), not a bump. Once loose, ordinary shakes keep the heat building.
+- **Pull to refresh** uses the same grey spinner as the other tabs, and drags that start on the star or ring no longer refresh the page.
 
 ### v0.2 Build 10
 

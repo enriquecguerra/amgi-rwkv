@@ -41,16 +41,25 @@ final class FocusShakeDetector {
         if manager.isDeviceMotionActive { manager.stopDeviceMotionUpdates() }
     }
 
-    /// Returns true once per shake. A firm shake is a jolt above about 1.2 g.
-    func poll(now: TimeInterval) -> Bool {
+    private var lastJolt: TimeInterval = 0
+
+    /// Returns true once per shake. Breaking the screen loose takes a real shake: two jolts above 1.9 g
+    /// within 0.7 s, so a bump or a quick turn of the phone doesn't set it off. Once loose (`loose`),
+    /// single jolts above 1.5 g count, to keep the heat building.
+    func poll(now: TimeInterval, loose: Bool = false) -> Bool {
         guard let dm = manager.deviceMotion else { return false }
         gravity = CGVector(dx: dm.gravity.x, dy: -dm.gravity.y)
         let a = dm.userAcceleration
         let mag = (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot()
-        if mag > 1.2 && now - lastShake > 0.22 {
-            lastShake = now
+        let threshold = loose ? 1.5 : 1.9
+        guard mag > threshold, now - lastShake > 0.22 else { return false }
+        lastShake = now
+        if loose { return true }
+        if now - lastJolt < 0.7 {
+            lastJolt = 0
             return true
         }
+        lastJolt = now
         return false
     }
 }
@@ -124,6 +133,9 @@ final class FocusGravityEngine {
     private var logoScale = 1.0
     private var starIndex = -1, ringIndex = -1
     private var holeA = 0.0, holeB = 0.0
+    /// The star starts threaded through the ring, but a hard enough pull breaks it free.
+    private var linked = true
+    private var pairCollides = false
     private var starVB = Path(), ringBackVB = Path(), ringFrontVB = Path()
 
     private var grab: (index: Int, lx: Double, ly: Double, tx: Double, ty: Double)?
@@ -208,6 +220,8 @@ final class FocusGravityEngine {
         if a < 0 { a += 360 }
         pieces.append(FocusGravityPiece(kind: .star, colliders: starCols, x: starPosition.x, y: starPosition.y, a: a * .pi / 180))
 
+        linked = true
+        pairCollides = false
         holeA = 314 * s - 10
         holeB = 68 * s - 4
     }
@@ -442,7 +456,10 @@ final class FocusGravityEngine {
         let world = pieces.map(worldCircles)
         for i in pieces.indices {
             for j in (i + 1)..<pieces.count {
-                if (i == starIndex && j == ringIndex) || (i == ringIndex && j == starIndex) { continue }
+                if (i == starIndex && j == ringIndex) || (i == ringIndex && j == starIndex) {
+                    // Linked: handled below. Just broken free: let them separate before they collide again.
+                    if linked || !pairCollides { continue }
+                }
                 if hypot(pieces[i].x - pieces[j].x, pieces[i].y - pieces[j].y) > pieces[i].br + pieces[j].br { continue }
                 for p in world[i] {
                     for q in world[j] {
@@ -462,6 +479,10 @@ final class FocusGravityEngine {
     private func linkStarAndRing() {
         guard starIndex >= 0, ringIndex >= 0 else { return }
         let R = pieces[ringIndex], S = pieces[starIndex]
+        if !linked {
+            if !pairCollides && hypot(S.x - R.x, S.y - R.y) > S.br + R.br { pairCollides = true }
+            return
+        }
         let th = R.a + AmgiLogoGeometry.orbitTiltDegrees * .pi / 180, c = cos(th), s = sin(th)
         let dx = S.x - R.x, dy = S.y - R.y
         let u = dx * c + dy * s, v = -dx * s + dy * c
@@ -475,6 +496,11 @@ final class FocusGravityEngine {
         pieces[starIndex].x -= ex * wS; pieces[starIndex].y -= ey * wS
         pieces[ringIndex].x += ex * wR; pieces[ringIndex].y += ey * wR
         let rvn = (S.vx - R.vx) * nx + (S.vy - R.vy) * ny
+        // Pulled out hard enough (a throw or a strong shake): the star slips free of the ring.
+        if rvn > 320 {
+            linked = false
+            return
+        }
         if rvn > 0 {
             let j = rvn * 1.25 / (S.im + R.im)
             pieces[starIndex].vx -= nx * j * S.im; pieces[starIndex].vy -= ny * j * S.im
@@ -818,7 +844,7 @@ struct FocusGravityLayer: View {
 
     private func gravityFrame(at date: Date) -> some View {
         let now = date.timeIntervalSinceReferenceDate
-        if detector.poll(now: now) {
+        if detector.poll(now: now, loose: true) {
             Task { @MainActor in onShake() }
         }
         let event = engine.tick(now: now, gravity: detector.gravity)
