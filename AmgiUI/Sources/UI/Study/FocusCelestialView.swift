@@ -5,12 +5,15 @@
 //  Interactive Focus layout for Today: weighted time-of-day greeting,
 //  gradual teal glow, calm celestial effects (sparkles, shooting stars,
 //  slow specular shine, orbit comet bead, faint starfield, gentle breathing),
-//  and interactive star/ring gestures.
+//  and 120 Hz spring-physics star and ring gestures.
 //
 
 public import SwiftUI
 import Foundation
 import Theme
+#if canImport(UIKit)
+import UIKit
+#endif
 
 enum FocusGreetingPicker {
     private static let lastGreetingKey = "amgi.focus.lastGreeting"
@@ -68,10 +71,76 @@ enum FocusGreetingPicker {
     }
 }
 
-private enum DragMode {
-    case undecided
+private enum LogoInteractionMode {
+    case idle
+    case pressingStar
     case gyroscope
     case flatPlate
+}
+
+/// Frame-stepped spring and inertia physics for the Focus logo's ring and press states.
+/// Mutating properties on a plain class avoids triggering SwiftUI state invalidations
+/// while TimelineView renders every frame smoothly at native 60/120 Hz.
+@MainActor
+private final class FocusMotionEngine {
+    var swingDeg: Double = 0
+    var swingVel: Double = 0
+    var flatDeg: Double = 0
+    var flatVel: Double = 0
+    var wobbleDeg: Double = 0
+    var wobbleVel: Double = 0
+
+    var isHeldRing = false
+    var lastTick: TimeInterval?
+
+    func step(now: TimeInterval) {
+        guard let prev = lastTick else {
+            lastTick = now
+            return
+        }
+        let dt = min(0.05, max(0.0, now - prev))
+        lastTick = now
+        guard dt > 0 else { return }
+
+        if !isHeldRing {
+            // Gyroscope 3D swing: coast with fling velocity, then spring to nearest 360 multiple.
+            let swingTarget = (swingDeg / 360.0).rounded() * 360.0
+            let swingSpringK = 22.0
+            let swingDamping = 6.2
+            let swingAcc = -swingSpringK * (swingDeg - swingTarget) - swingDamping * swingVel
+            swingVel += swingAcc * dt
+            swingDeg += swingVel * dt
+            if abs(swingDeg - swingTarget) < 0.04 && abs(swingVel) < 0.08 {
+                swingDeg = 0
+                swingVel = 0
+            }
+
+            // Flat plate turn: coast with fling velocity, then spring to nearest 360 multiple.
+            let flatTarget = (flatDeg / 360.0).rounded() * 360.0
+            let flatSpringK = 22.0
+            let flatDamping = 6.4
+            let flatAcc = -flatSpringK * (flatDeg - flatTarget) - flatDamping * flatVel
+            flatVel += flatAcc * dt
+            flatDeg += flatVel * dt
+            if abs(flatDeg - flatTarget) < 0.04 && abs(flatVel) < 0.08 {
+                flatDeg = 0
+                flatVel = 0
+            }
+        }
+
+        // Gentle spring wobble (e.g. tapping when nothing is due)
+        let wobbleAcc = -110.0 * wobbleDeg - 10.5 * wobbleVel
+        wobbleVel += wobbleAcc * dt
+        wobbleDeg += wobbleVel * dt
+        if abs(wobbleDeg) < 0.03 && abs(wobbleVel) < 0.06 {
+            wobbleDeg = 0
+            wobbleVel = 0
+        }
+    }
+
+    func triggerWobble() {
+        wobbleVel += 125.0
+    }
 }
 
 public struct FocusCelestialView: View {
@@ -82,20 +151,26 @@ public struct FocusCelestialView: View {
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.focusLaunchOverlayActive) private var launchOverlayActive
+    @Environment(\.focusGlowTrigger) private var glowTrigger
 
     @State private var greeting: String = FocusGreetingPicker.pickGreeting()
     @State private var dateLabel: String = FocusGreetingPicker.formattedDate()
     @State private var glowOpacity: Double = 0
     @State private var glowScale: CGFloat = 0.84
 
-    // Interactive star & ring state
+    @State private var interactionMode: LogoInteractionMode = .idle
     @State private var isPressingStar = false
-    @State private var swingDegrees: Double = 0
-    @State private var flatDegrees: Double = 0
-    @State private var dragMode: DragMode = .undecided
+    @State private var isDraggingRing = false
     @State private var dragStartSwing: Double = 0
     @State private var dragStartFlat: Double = 0
+    @State private var lastDragLocation: CGPoint?
+    @State private var lastDragTime: TimeInterval?
+    @State private var estimatedVelocity: CGSize = .zero
     @State private var startTime: Date = Date()
+    @State private var motion = FocusMotionEngine()
+
+    private let logoSize = CGSize(width: 240, height: 154)
 
     public init(
         canStart: Bool,
@@ -112,7 +187,7 @@ public struct FocusCelestialView: View {
             ZStack {
                 // Background celestial sky: faint starfield dust, calm sparkles, rare shooting stars
                 if !reduceMotion {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                    TimelineView(.animation) { timeline in
                         let elapsed = timeline.date.timeIntervalSince(startTime)
                         celestialSkyCanvas(elapsed: elapsed)
                     }
@@ -139,8 +214,8 @@ public struct FocusCelestialView: View {
                     ZStack {
                         RadialGradient(
                             colors: [
-                                palette.accent.opacity(colorScheme == .dark ? 0.24 : 0.16),
-                                palette.accent.opacity(colorScheme == .dark ? 0.10 : 0.06),
+                                palette.accent.opacity(colorScheme == .dark ? (isPressingStar ? 0.30 : 0.24) : (isPressingStar ? 0.22 : 0.16)),
+                                palette.accent.opacity(colorScheme == .dark ? (isPressingStar ? 0.13 : 0.10) : (isPressingStar ? 0.09 : 0.06)),
                                 palette.accent.opacity(0),
                             ],
                             center: .center,
@@ -148,11 +223,21 @@ public struct FocusCelestialView: View {
                             endRadius: 205
                         )
                         .frame(width: 410, height: 410)
-                        .scaleEffect(glowScale)
+                        .scaleEffect(glowScale * (isPressingStar ? 1.04 : 1.0))
                         .opacity(glowOpacity)
+                        .animation(.easeOut(duration: 0.22), value: isPressingStar)
                         .allowsHitTesting(false)
 
                         interactiveLogo
+                            .opacity(launchOverlayActive ? 0 : 1)
+                            .background(
+                                GeometryReader { proxy in
+                                    Color.clear.preference(
+                                        key: FocusStarFramePreferenceKey.self,
+                                        value: proxy.frame(in: .global)
+                                    )
+                                }
+                            )
                     }
                     .frame(maxWidth: .infinity)
 
@@ -170,6 +255,7 @@ public struct FocusCelestialView: View {
             .frame(maxWidth: .infinity)
             .containerRelativeFrame(.vertical) { height, _ in max(height, 340) }
         }
+        .scrollDisabled(isDraggingRing)
         .amgiPageBackground()
         .refreshable {
             dateLabel = FocusGreetingPicker.formattedDate()
@@ -177,29 +263,48 @@ public struct FocusCelestialView: View {
         }
         .onAppear {
             dateLabel = FocusGreetingPicker.formattedDate()
-            // Gradual, smooth teal glow bloom on Today
-            glowOpacity = 0
-            glowScale = 0.84
-            withAnimation(.easeOut(duration: reduceMotion ? 0.25 : 0.95).delay(reduceMotion ? 0 : 0.12)) {
-                glowOpacity = 1.0
-                glowScale = 1.0
+            if !launchOverlayActive {
+                bloomGlow(delay: 0.08)
+            } else {
+                glowOpacity = 0
+                glowScale = 0.84
             }
+        }
+        .onChange(of: launchOverlayActive) { _, active in
+            if active {
+                glowOpacity = 0
+                glowScale = 0.84
+            }
+        }
+        .onChange(of: glowTrigger) { _, _ in
+            // Handoff from launch overlay just completed: bloom the glow gradually on Today.
+            bloomGlow(delay: 0.04)
+        }
+    }
+
+    private func bloomGlow(delay: Double) {
+        glowOpacity = 0
+        glowScale = 0.84
+        withAnimation(.easeOut(duration: reduceMotion ? 0.25 : 1.05).delay(reduceMotion ? 0 : delay)) {
+            glowOpacity = 1.0
+            glowScale = 1.0
         }
     }
 
     @ViewBuilder
     private var interactiveLogo: some View {
+        let pageBG = palette.pageBackground(for: colorScheme)
         let content = Group {
             if reduceMotion {
                 AmgiVectorLogo(
                     inkColor: palette.textPrimary,
-                    cutColor: palette.background,
-                    accentColor: palette.accent,
-                    swingDegrees: swingDegrees,
-                    flatDegrees: flatDegrees
+                    cutColor: pageBG,
+                    accentColor: palette.accent
                 )
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                TimelineView(.animation) { timeline in
+                    let now = timeline.date.timeIntervalSinceReferenceDate
+                    let _ = motion.step(now: now)
                     let t = timeline.date.timeIntervalSince(startTime)
                     let breathe = 1.0 + 0.014 * sin(t * 2.0 * .pi / 6.5)
                     let cometPhase = (t * 2.0 * .pi / 16.0).truncatingRemainder(dividingBy: 2.0 * .pi)
@@ -211,11 +316,11 @@ public struct FocusCelestialView: View {
 
                     AmgiVectorLogo(
                         inkColor: palette.textPrimary,
-                        cutColor: palette.background,
+                        cutColor: pageBG,
                         accentColor: palette.accent,
                         starScale: CGFloat(breathe),
-                        swingDegrees: swingDegrees,
-                        flatDegrees: flatDegrees,
+                        swingDegrees: motion.swingDeg,
+                        flatDegrees: motion.flatDeg + motion.wobbleDeg,
                         shineProgress: shineProgress,
                         cometPhase: cometPhase
                     )
@@ -224,86 +329,116 @@ public struct FocusCelestialView: View {
         }
 
         content
-            .frame(width: 240, height: 154)
-            .scaleEffect(isPressingStar ? 0.94 : 1.0)
-            .animation(.spring(response: 0.22, dampingFraction: 0.72), value: isPressingStar)
+            .frame(width: logoSize.width, height: logoSize.height)
+            .scaleEffect(isPressingStar ? 0.93 : 1.0)
+            .animation(.spring(response: 0.24, dampingFraction: 0.72), value: isPressingStar)
             .contentShape(Rectangle().inset(by: -18))
-            .gesture(ringDragGesture)
-            .onTapGesture {
-                guard canStart else {
-                    // Subtle ring wobble when nothing is due
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.45)) {
-                        flatDegrees = 6
-                    }
-                    withAnimation(.spring(response: 0.55, dampingFraction: 0.55).delay(0.12)) {
-                        flatDegrees = 0
-                    }
-                    return
-                }
-                isPressingStar = true
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(95))
-                    isPressingStar = false
-                    onBeginSession()
-                }
-            }
+            .highPriorityGesture(unifiedLogoGesture)
             .accessibilityElement()
             .accessibilityLabel(canStart ? "Begin Session" : "All caught up")
             .accessibilityHint(canStart ? "Starts studying your due cards" : "No cards due right now")
             .accessibilityAddTraits(canStart ? .isButton : [])
     }
 
-    private var ringDragGesture: some Gesture {
-        DragGesture(minimumDistance: 10)
+    /// Unified touch gesture:
+    /// - Touch-down immediately dips the star and brightens the glow (long press holds the dip).
+    /// - Lifting inside the hit bounds opens the session (or wobbles if nothing is due).
+    /// - Dragging more than 12pt transitions smoothly into 3D gyroscope swing (sideways)
+    ///   or flat-plate rotation (up/down) with real fling velocity on release.
+    private var unifiedLogoGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
             .onChanged { value in
-                if dragMode == .undecided {
-                    dragStartSwing = swingDegrees
-                    dragStartFlat = flatDegrees
-                    let dx = abs(value.translation.width)
-                    let dy = abs(value.translation.height)
-                    dragMode = dx >= dy ? .gyroscope : .flatPlate
+                let now = Date().timeIntervalSinceReferenceDate
+                if let prevLoc = lastDragLocation, let prevT = lastDragTime {
+                    let dt = max(0.008, now - prevT)
+                    let vx = (value.location.x - prevLoc.x) / dt
+                    let vy = (value.location.y - prevLoc.y) / dt
+                    estimatedVelocity = CGSize(
+                        width: estimatedVelocity.width * 0.45 + vx * 0.55,
+                        height: estimatedVelocity.height * 0.45 + vy * 0.55
+                    )
                 }
-                switch dragMode {
+                lastDragLocation = value.location
+                lastDragTime = now
+
+                let dx = value.translation.width
+                let dy = value.translation.height
+                let dist = hypot(dx, dy)
+
+                if interactionMode == .idle {
+                    interactionMode = .pressingStar
+                    if canStart {
+                        isPressingStar = true
+                        triggerLightHaptic()
+                    }
+                    dragStartSwing = motion.swingDeg
+                    dragStartFlat = motion.flatDeg
+                }
+
+                if interactionMode == .pressingStar && dist > 12 {
+                    isPressingStar = false
+                    isDraggingRing = true
+                    motion.isHeldRing = true
+                    motion.swingVel = 0
+                    motion.flatVel = 0
+                    interactionMode = abs(dx) >= abs(dy) * 1.15 ? .gyroscope : .flatPlate
+                }
+
+                switch interactionMode {
                 case .gyroscope:
-                    // Sideways drag: 3D gyroscope swing around the star
-                    let delta = Double(value.translation.width) * 0.65
-                    swingDegrees = dragStartSwing + delta
+                    motion.swingDeg = dragStartSwing + Double(dx) * 0.65
                 case .flatPlate:
-                    // Up/down drag on ring ends: flat plate rotation
-                    let sideSign: Double = value.startLocation.x >= 120 ? 1 : -1
-                    let delta = Double(value.translation.height) * 0.55 * sideSign
-                    flatDegrees = dragStartFlat + delta
-                case .undecided:
+                    let sideSign: Double = value.startLocation.x >= (logoSize.width * 0.5) ? 1 : -1
+                    motion.flatDeg = dragStartFlat + Double(dy) * 0.58 * sideSign
+                case .pressingStar:
+                    let inBounds = CGRect(origin: .zero, size: logoSize).insetBy(dx: -28, dy: -28).contains(value.location)
+                    if canStart && isPressingStar != inBounds {
+                        isPressingStar = inBounds
+                    }
+                case .idle:
                     break
                 }
             }
             .onEnded { value in
-                let mode = dragMode
-                dragMode = .undecided
+                let mode = interactionMode
+                interactionMode = .idle
+                isDraggingRing = false
+                motion.isHeldRing = false
+                let vel = estimatedVelocity
+                lastDragLocation = nil
+                lastDragTime = nil
+                estimatedVelocity = .zero
+
                 switch mode {
+                case .pressingStar:
+                    let wasPressed = isPressingStar
+                    isPressingStar = false
+                    let inBounds = CGRect(origin: .zero, size: logoSize).insetBy(dx: -28, dy: -28).contains(value.location)
+                    if inBounds {
+                        if canStart && wasPressed {
+                            onBeginSession()
+                        } else if !canStart {
+                            motion.triggerWobble()
+                        }
+                    }
                 case .gyroscope:
-                    let flick = Double(value.predictedEndTranslation.width - value.translation.width) * 0.35
-                    let peak = swingDegrees + flick
-                    withAnimation(.easeOut(duration: 0.24)) {
-                        swingDegrees = peak
-                    }
-                    withAnimation(.spring(response: 0.78, dampingFraction: 0.66).delay(0.18)) {
-                        swingDegrees = 0
-                    }
+                    let fling = max(-1100.0, min(1100.0, Double(vel.width) * 0.55))
+                    motion.swingVel = fling
                 case .flatPlate:
-                    let sideSign: Double = value.startLocation.x >= 120 ? 1 : -1
-                    let flick = Double(value.predictedEndTranslation.height - value.translation.height) * 0.35 * sideSign
-                    let peak = flatDegrees + flick
-                    withAnimation(.easeOut(duration: 0.24)) {
-                        flatDegrees = peak
-                    }
-                    withAnimation(.spring(response: 0.78, dampingFraction: 0.68).delay(0.18)) {
-                        flatDegrees = 0
-                    }
-                case .undecided:
-                    break
+                    let sideSign: Double = value.startLocation.x >= (logoSize.width * 0.5) ? 1 : -1
+                    let fling = max(-1100.0, min(1100.0, Double(vel.height) * 0.50 * sideSign))
+                    motion.flatVel = fling
+                case .idle:
+                    isPressingStar = false
                 }
             }
+    }
+
+    private func triggerLightHaptic() {
+        #if canImport(UIKit)
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
+        #endif
     }
 
     // MARK: - Calm Celestial Sky Canvas
@@ -330,7 +465,7 @@ public struct FocusCelestialView: View {
                 )
             }
 
-            // 2. Calm 4-point sparkles (3 staggered slots, ~4.2–5.8s cycle each, around star + sky)
+            // 2. Calm 4-point sparkles (3 staggered slots, around star and sky)
             let center = CGPoint(x: size.width * 0.5, y: size.height * 0.50)
             for slot in 0..<3 {
                 let period = 4.4 + Double(slot) * 1.35

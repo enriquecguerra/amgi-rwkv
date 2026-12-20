@@ -42,24 +42,39 @@ public struct RootView: View {
     @State private var backgroundedAt: Date?
     @State private var showLaunchOverlay = true
     @State private var launchID = UUID()
+    @State private var focusStarFrame: CGRect = .zero
+    @State private var focusGlowTrigger = 0
     @AppStorage(StudyPresentationPreferences.todayLayoutKey)
     private var todayLayout = StudyPresentationPreferences.TodayLayout.ring
+
+    private var isLaunchOverlayVisible: Bool {
+        showLaunchOverlay && onboardingCompleted && AmgiRoot.startupError == nil
+    }
 
     public var body: some View {
         ZStack {
             routed
-                // Rebuild the entire view tree when the active profile changes —
-                // every screen holds state derived from the previously open
+                // Rebuild the entire view tree when the active profile changes.
+                // Every screen holds state derived from the previously open
                 // collection. `.id(_:)` sets identity for `routed` and its
-                // subtree only; it does not touch state held on `RootView`
-                // itself, so `pendingReviewDeckId` needs the explicit clear
+                // subtree only, so `pendingReviewDeckId` needs the explicit clear
                 // below.
                 .id(accountStore.selectedID)
+                .environment(\.focusLaunchOverlayActive, isLaunchOverlayVisible)
+                .environment(\.focusGlowTrigger, focusGlowTrigger)
+                .onPreferenceChange(FocusStarFramePreferenceKey.self) { frame in
+                    if frame.width > 1 && frame.height > 1 {
+                        focusStarFrame = frame
+                    }
+                }
 
-            if showLaunchOverlay && onboardingCompleted && AmgiRoot.startupError == nil {
+            if isLaunchOverlayVisible {
                 AmgiLaunchOverlay(
                     glidableToFocus: todayLayout == .focus,
-                    onHandoff: {},
+                    targetStarFrame: $focusStarFrame,
+                    onHandoff: {
+                        focusGlowTrigger += 1
+                    },
                     onComplete: {
                         showLaunchOverlay = false
                     }

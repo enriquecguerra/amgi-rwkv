@@ -160,7 +160,7 @@ __AMGI_BASE_TAG__
     html.amgi-oled.amgi-oled .remnesis-card .remnesis-extra {
         background-color: transparent !important;
     }
-    /* Generic note-type-independent Compact first-field disclosure */
+    /* Generic note-type-independent Compact disclosure capsule */
     [data-amgi-compact-hidden="1"] {
         display: none !important;
     }
@@ -170,29 +170,30 @@ __AMGI_BASE_TAG__
         justify-content: center;
         gap: 6px;
         margin: 12px auto 6px;
-        padding: 7px 16px;
+        padding: 9px 18px;
+        min-height: 34px;
         border-radius: 999px;
-        border: 1px solid rgba(0, 0, 0, 0.06);
+        border: 0;
         background: #F3F3F3;
-        color: rgba(0, 0, 0, 0.58);
-        font: 600 13.5px/1.2 -apple-system, system-ui, sans-serif;
+        color: #3A3A3A;
+        font: 600 15px/1 -apple-system, "SF Pro Text", system-ui, sans-serif;
+        letter-spacing: -0.01em;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
+        transition: opacity 0.12s ease, background-color 0.12s ease;
     }
     button.amgi-compact-toggle:active {
-        opacity: 0.72;
+        opacity: 0.6;
     }
     .nightMode button.amgi-compact-toggle,
     .night_mode button.amgi-compact-toggle,
     body.nightMode button.amgi-compact-toggle {
-        border-color: rgba(255, 255, 255, 0.07);
         background: #363636;
-        color: rgba(255, 255, 255, 0.62);
+        color: #D6D6D6;
     }
     html.amgi-oled button.amgi-compact-toggle {
-        border-color: rgba(255, 255, 255, 0.10);
         background: #171717;
-        color: rgba(255, 255, 255, 0.68);
+        color: #C9C9C9;
     }
 </style>
 <script>
@@ -426,52 +427,123 @@ function amgiFindGenericCompactTarget(qa) {
     return null;
 }
 
+function amgiIsCompactChromeToKeepOutside(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var tag = el.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') return true;
+    if (el.matches && el.matches('.timer, #tags-container, .remnesis-tags, .remnesis-deck, #popup-container, .note-oled-toggle, .note-appearance-options, .note-appearance-dismiss')) {
+        return true;
+    }
+    return false;
+}
+
+function amgiWrapClozeExtras(qa) {
+    var allClozes = qa.querySelectorAll('.cloze, .cloze-inactive');
+    if (!allClozes.length) return false;
+
+    // Unwrap single-child outer containers (e.g., .card-frame, .remnesis-card)
+    var container = qa;
+    while (container) {
+        var elementChildren = Array.from(container.children).filter(function(c) {
+            return c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && c.tagName !== 'LINK';
+        });
+        var hasLooseText = Array.from(container.childNodes).some(function(n) {
+            return n.nodeType === 3 && (n.nodeValue || '').trim().length > 0;
+        });
+        if (!hasLooseText && elementChildren.length === 1 && elementChildren[0].tagName === 'DIV' && !elementChildren[0].classList.contains('cloze')) {
+            container = elementChildren[0];
+        } else {
+            break;
+        }
+    }
+
+    var lastCloze = allClozes[allClozes.length - 1];
+    var nodes = Array.from(container.childNodes);
+    var startIdx = -1;
+
+    if (lastCloze.parentNode === container) {
+        // Inline cloze directly inside container: split after first HR or BR following last cloze
+        var clozeNodeIdx = nodes.indexOf(lastCloze);
+        for (var j = clozeNodeIdx + 1; j < nodes.length; j++) {
+            var n = nodes[j];
+            if (n.nodeType === 1 && (n.tagName === 'HR' || n.tagName === 'BR')) {
+                startIdx = j + 1;
+                break;
+            }
+        }
+    } else {
+        // Block-level cloze container (e.g., AnKing #text or Remnesis .remnesis-text)
+        var clozeBlock = lastCloze;
+        while (clozeBlock && clozeBlock.parentNode !== container) {
+            clozeBlock = clozeBlock.parentNode;
+        }
+        if (clozeBlock && clozeBlock.parentNode === container) {
+            startIdx = nodes.indexOf(clozeBlock) + 1;
+        }
+    }
+
+    if (startIdx < 0 || startIdx >= nodes.length) return false;
+
+    // Leave leading whitespace, BR, and divider HR visible above the Extra capsule
+    while (startIdx < nodes.length) {
+        var cur = nodes[startIdx];
+        if (cur.nodeType === 8) { startIdx++; continue; }
+        if (cur.nodeType === 3 && !(cur.nodeValue || '').trim()) { startIdx++; continue; }
+        if (cur.nodeType === 1 && (cur.tagName === 'HR' || cur.tagName === 'BR' || (cur.matches && cur.matches('.remnesis-divider')))) {
+            startIdx++;
+            continue;
+        }
+        break;
+    }
+
+    var trailing = [];
+    var hasAnyVisible = false;
+    for (var k = startIdx; k < nodes.length; k++) {
+        var tn = nodes[k];
+        if (tn.nodeType === 8) continue;
+        if (tn.nodeType === 1 && amgiIsCompactChromeToKeepOutside(tn)) continue;
+        if (tn.nodeType === 3 && !(tn.nodeValue || '').trim()) {
+            if (trailing.length) trailing.push(tn);
+            continue;
+        }
+        trailing.push(tn);
+        if (tn.nodeType === 3 && (tn.nodeValue || '').trim()) {
+            hasAnyVisible = true;
+        } else if (tn.nodeType === 1) {
+            var st = window.getComputedStyle ? window.getComputedStyle(tn) : null;
+            if (!tn.hidden && (!st || st.display !== 'none')) {
+                if (amgiHasVisibleContent(tn) || (tn.querySelector && tn.querySelector('button, .hintBtn, .button-general, #extra, #remnesis-extra'))) {
+                    hasAnyVisible = true;
+                }
+            }
+        }
+    }
+
+    if (!trailing.length || !hasAnyVisible) return false;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'amgi-compact-wrap';
+    wrap.setAttribute('data-amgi-compact-wrap', '1');
+    container.insertBefore(wrap, trailing[0]);
+    trailing.forEach(function(item) { wrap.appendChild(item); });
+    amgiInsertCompactToggle(wrap, 'Extra');
+    return true;
+}
+
 function amgiApplyCompact(qa, isAnswerSide, compact) {
     if (!qa) return;
     amgiCleanupCompact(qa);
-    if (!isAnswerSide || typeof compact !== 'boolean') return;
+    if (!isAnswerSide || compact !== true) return;
 
-    // Tier 1a: Canonical #extra (AnKing, AnKing BLS/ACLS; skip if already inside a .hintBtn like AnKing IO)
-    var extra = qa.querySelector('#extra');
-    if (extra && !extra.closest('.hintBtn')) {
-        if (compact && amgiHasVisibleContent(extra)) {
-            var target = extra.closest('#anking-extra-content') || extra;
-            amgiInsertCompactToggle(target, 'Extra');
-        }
-        return;
-    }
-    // AnKing card with empty Extra field: do not fall through to Tier 2
-    if (qa.querySelector('#anking-extra-panel, #anking-extra-normal, .anking-question-glow')) {
+    // Cloze cards (AnKingOverhaul, Remnesis, built-in Cloze, etc.):
+    // Group everything after the front/cloze block under one centered Extra capsule
+    // while keeping each child's native open or folded state and scripts intact.
+    if (qa.querySelector('.cloze, .cloze-inactive')) {
+        amgiWrapClozeExtras(qa);
         return;
     }
 
-    // Tier 1b: Remnesis-style pre-collapsed first-field panel (#remnesis-extra + #remnesis-extra-button)
-    var remExtra = qa.querySelector('#remnesis-extra');
-    var remBtn = qa.querySelector('#remnesis-extra-button');
-    if (remExtra && remBtn) {
-        var hasExtra = remBtn.dataset && remBtn.dataset.hasExtra === 'true';
-        var buttonsRow = qa.querySelector('.remnesis-resource-buttons');
-        if (!compact && hasExtra) {
-            remExtra.classList.add('remnesis-extra-direct');
-            remExtra.hidden = false;
-            remBtn.hidden = true;
-            remBtn.setAttribute('aria-expanded', 'true');
-            if (buttonsRow && buttonsRow.parentNode && remExtra.nextSibling !== buttonsRow) {
-                buttonsRow.parentNode.insertBefore(remExtra, buttonsRow);
-            }
-        } else {
-            remExtra.classList.remove('remnesis-extra-direct');
-            remExtra.hidden = true;
-            remBtn.hidden = false;
-            remBtn.setAttribute('aria-expanded', 'false');
-            if (buttonsRow && buttonsRow.parentNode && buttonsRow.nextSibling !== remExtra) {
-                buttonsRow.parentNode.insertBefore(remExtra, buttonsRow.nextSibling);
-            }
-        }
-        return;
-    }
-
-    // Tier 1c: Auto-expanded first .hintBtn (e.g., Brands "Info", leaving #back untouched)
+    // Non-cloze cards: auto-expanded first .hintBtn fallback
     var hints = Array.from(qa.querySelectorAll('.hintBtn'));
     for (var h = 0; h < hints.length; h++) {
         var hint = hints[h];
@@ -481,16 +553,13 @@ function amgiApplyCompact(qa, isAnswerSide, compact) {
         var panelStyle = window.getComputedStyle ? window.getComputedStyle(hintPanel) : null;
         var isExpanded = !hintPanel.hidden && (!panelStyle || panelStyle.display !== 'none') && amgiHasVisibleContent(hintPanel);
         if (isExpanded) {
-            if (compact) {
-                hint.setAttribute('data-amgi-compact-hint', '1');
-                hintBtn.click();
-            }
+            hint.setAttribute('data-amgi-compact-hint', '1');
+            hintBtn.click();
             return;
         }
     }
 
-    // Tier 2: Generic structural fallback (USPSTF, Sketchy, built-in Cloze, 3-field Basic)
-    if (!compact) return;
+    // Non-cloze structural fallback (3-field Basic, Sketchy, etc.)
     var match = amgiFindGenericCompactTarget(qa);
     if (match && match.element) {
         amgiInsertCompactToggle(match.element, match.label);

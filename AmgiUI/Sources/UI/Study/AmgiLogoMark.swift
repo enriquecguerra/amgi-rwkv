@@ -3,15 +3,34 @@
 //  UI
 //
 //  Shared vector geometry for the Amgi RWKV star and tilted orbit ring,
-//  plus the cold-launch / >15-minute resume launch screen overlay.
+//  plus the cold-launch and >15-minute resume launch screen overlay.
 //
 
 public import SwiftUI
 import Foundation
 import Theme
 
+/// Reports the Focus screen logo's frame in global coordinates so the launch
+/// overlay can glide to the exact pixel center and size of the real star.
+public struct FocusStarFramePreferenceKey: PreferenceKey {
+    public static let defaultValue: CGRect = .zero
+    public static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next.width > 1 && next.height > 1 {
+            value = next
+        }
+    }
+}
+
+public extension EnvironmentValues {
+    /// True while the launch overlay is covering the screen and gliding into Today.
+    @Entry var focusLaunchOverlayActive: Bool = false
+    /// Incremented at the exact handoff moment so Focus blooms its glow only on Today.
+    @Entry var focusGlowTrigger: Int = 0
+}
+
 /// Exact vector geometry for the Amgi RWKV four-point star and tilted orbit ring,
-/// normalized to a 640×420 reference canvas.
+/// normalized to a 640x420 reference canvas.
 public enum AmgiLogoGeometry {
     public static let viewBoxSize = CGSize(width: 640, height: 420)
     public static let orbitCenter = CGPoint(x: 317.1, y: 233.5)
@@ -95,7 +114,7 @@ public enum AmgiLogoGeometry {
         let usePositiveSin = flipped ? !frontHalf : frontHalf
         let startAngle: Double = usePositiveSin ? 0 : .pi
         let endAngle: Double = usePositiveSin ? .pi : (2 * .pi)
-        let steps = 48
+        let steps = 56
 
         var path = Path()
         for step in 0...steps {
@@ -147,8 +166,8 @@ public enum AmgiLogoGeometry {
     }
 }
 
-/// Renders the Amgi RWKV star + tilted orbit ring with independent star/orbit opacity
-/// and optional shine sweep.
+/// Renders the Amgi RWKV star + tilted orbit ring with seamless star-clipped
+/// knockout, optional shine sweep, and optional orbit comet bead.
 public struct AmgiVectorLogo: View {
     let inkColor: Color
     let cutColor: Color
@@ -272,12 +291,27 @@ public struct AmgiVectorLogo: View {
                 }
             }
 
-            // Front half of the orbit ring with subtle knockout stroke over the star
+            // Front half of the orbit ring: clip knockout stroke strictly to the star
+            // so the ring stays seamless at its left and right ends.
             if orbitOpacity > 0.001 {
+                var cutCtx = context
+                cutCtx.opacity = orbitOpacity
+                if abs(starScale - 1) > 0.0005 {
+                    cutCtx.translateBy(x: size.width / 2, y: size.height / 2)
+                    cutCtx.scaleBy(x: starScale, y: starScale)
+                    cutCtx.translateBy(x: -size.width / 2, y: -size.height / 2)
+                }
+                cutCtx.clip(to: star)
+                if abs(starScale - 1) > 0.0005 {
+                    cutCtx.translateBy(x: size.width / 2, y: size.height / 2)
+                    cutCtx.scaleBy(x: 1 / starScale, y: 1 / starScale)
+                    cutCtx.translateBy(x: -size.width / 2, y: -size.height / 2)
+                }
+                let strokeW = max(2.2, size.width * 0.022)
+                cutCtx.stroke(frontRing, with: .color(cutColor), lineWidth: strokeW)
+
                 var frontCtx = context
                 frontCtx.opacity = orbitOpacity
-                let strokeW = max(1.8, size.width * 0.018)
-                frontCtx.stroke(frontRing, with: .color(cutColor), lineWidth: strokeW)
                 frontCtx.fill(frontRing, with: .color(inkColor))
             }
 
@@ -304,20 +338,61 @@ public struct AmgiVectorLogo: View {
     }
 }
 
+/// Separate SwiftUI layers so the launch screen animates star scale, star opacity,
+/// and orbit opacity natively via Core Animation without Canvas snapping.
+private struct LaunchStarLayer: View {
+    let inkColor: Color
+    var body: some View {
+        Canvas { context, size in
+            context.fill(AmgiLogoGeometry.starPath(in: size), with: .color(inkColor))
+        }
+    }
+}
+
+private struct LaunchOrbitBackLayer: View {
+    let inkColor: Color
+    var body: some View {
+        Canvas { context, size in
+            let backRing = AmgiLogoGeometry.orbitHalfPath(in: size, frontHalf: false)
+            context.fill(backRing, with: .color(inkColor))
+        }
+    }
+}
+
+private struct LaunchOrbitFrontLayer: View {
+    let inkColor: Color
+    let cutColor: Color
+    var body: some View {
+        Canvas { context, size in
+            let star = AmgiLogoGeometry.starPath(in: size)
+            let frontRing = AmgiLogoGeometry.orbitHalfPath(in: size, frontHalf: true)
+            var cutCtx = context
+            cutCtx.clip(to: star)
+            let strokeW = max(2.2, size.width * 0.022)
+            cutCtx.stroke(frontRing, with: .color(cutColor), lineWidth: strokeW)
+            context.fill(frontRing, with: .color(inkColor))
+        }
+    }
+}
+
 /// Launch screen choreography:
-/// 1. Star grows alone on the theme background (no glow, no orbit yet).
+/// 1. Star grows alone on the theme page background (no glow, no orbit yet).
 /// 2. Orbit ring fades in around the star as "AMGI RWKV" settles beneath.
-/// 3. Logo glides smoothly into the Focus star's spot as the launch background fades away.
-/// 4. Glow blooms gradually only on the Today Focus page after handoff.
+/// 3. Logo glides smoothly onto the exact global frame of Today's Focus star
+///    while the launch backdrop peels away.
+/// 4. Handoff swaps to the real Focus star with zero double-star ghosting, and
+///    the teal glow blooms gradually only on the Today page.
 public struct AmgiLaunchOverlay: View {
     let glidableToFocus: Bool
+    @Binding var targetStarFrame: CGRect
     let onHandoff: () -> Void
     let onComplete: () -> Void
 
     @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var starScale: CGFloat = 0.58
+    @State private var starScale: CGFloat = 0.56
     @State private var starOpacity: Double = 0
     @State private var orbitOpacity: Double = 0
     @State private var nameOpacity: Double = 0
@@ -326,36 +401,51 @@ public struct AmgiLaunchOverlay: View {
     @State private var bgOpacity: Double = 1
     @State private var markOpacity: Double = 1
     @State private var markScale: CGFloat = 1
-    @State private var markOffsetY: CGFloat = 0
+    @State private var markOffset: CGSize = .zero
+
+    private let baseLogoSize = CGSize(width: 210, height: 140)
 
     public init(
         glidableToFocus: Bool,
+        targetStarFrame: Binding<CGRect> = .constant(.zero),
         onHandoff: @escaping () -> Void,
         onComplete: @escaping () -> Void
     ) {
         self.glidableToFocus = glidableToFocus
+        self._targetStarFrame = targetStarFrame
         self.onHandoff = onHandoff
         self.onComplete = onComplete
     }
 
     public var body: some View {
-        ZStack {
-            palette.background
-                .ignoresSafeArea()
-                .opacity(bgOpacity)
+        let pageBG = palette.pageBackground(for: colorScheme)
+        GeometryReader { proxy in
+            let globalFrame = proxy.frame(in: .global)
+            let startCenter = CGPoint(x: globalFrame.midX, y: globalFrame.midY - 18)
 
-            VStack(spacing: 24) {
-                AmgiVectorLogo(
-                    inkColor: palette.textPrimary,
-                    cutColor: palette.background,
-                    accentColor: palette.accent,
-                    starOpacity: starOpacity,
-                    starScale: starScale,
-                    orbitOpacity: orbitOpacity
-                )
-                .frame(width: 210, height: 140)
+            ZStack {
+                pageBG
+                    .ignoresSafeArea()
+                    .opacity(bgOpacity)
+
+                // Layered vector logo driven by native Core Animation modifiers
+                ZStack {
+                    LaunchOrbitBackLayer(inkColor: palette.textPrimary)
+                        .opacity(orbitOpacity)
+
+                    LaunchStarLayer(inkColor: palette.textPrimary)
+                        .scaleEffect(starScale)
+                        .opacity(starOpacity)
+
+                    LaunchOrbitFrontLayer(inkColor: palette.textPrimary, cutColor: pageBG)
+                        .opacity(orbitOpacity)
+                }
+                .frame(width: baseLogoSize.width, height: baseLogoSize.height)
                 .scaleEffect(markScale)
-                .offset(y: markOffsetY)
+                .position(
+                    x: proxy.size.width / 2 + markOffset.width,
+                    y: proxy.size.height / 2 - 18 + markOffset.height
+                )
                 .opacity(markOpacity)
 
                 Text("AMGI RWKV")
@@ -363,18 +453,22 @@ public struct AmgiLaunchOverlay: View {
                     .tracking(nameTracking)
                     .foregroundStyle(palette.textPrimary)
                     .opacity(nameOpacity)
-                    .offset(y: nameOffsetY)
+                    .position(
+                        x: proxy.size.width / 2,
+                        y: proxy.size.height / 2 - 18 + baseLogoSize.height / 2 + 28 + nameOffsetY
+                    )
+            }
+            .allowsHitTesting(bgOpacity > 0.2)
+            .accessibilityHidden(true)
+            .task {
+                await runSequence(startCenter: startCenter)
             }
         }
-        .allowsHitTesting(bgOpacity > 0.2)
-        .accessibilityHidden(true)
-        .task {
-            await runSequence()
-        }
+        .ignoresSafeArea()
     }
 
     @MainActor
-    private func runSequence() async {
+    private func runSequence(startCenter: CGPoint) async {
         if reduceMotion {
             starScale = 1
             starOpacity = 1
@@ -384,24 +478,24 @@ public struct AmgiLaunchOverlay: View {
             nameTracking = 2.4
             try? await Task.sleep(for: .milliseconds(420))
             onHandoff()
-            withAnimation(.easeOut(duration: 0.42)) {
+            withAnimation(.easeOut(duration: 0.36)) {
                 bgOpacity = 0
                 markOpacity = 0
                 nameOpacity = 0
             }
-            try? await Task.sleep(for: .milliseconds(450))
+            try? await Task.sleep(for: .milliseconds(380))
             onComplete()
             return
         }
 
-        // Step 1 (0.00–0.46 s): Star grows alone (no glow, no orbit yet)
+        // Step 1 (0.00 to 0.46 s): Star grows smoothly alone (no glow, no orbit yet)
         withAnimation(.spring(response: 0.48, dampingFraction: 0.84)) {
             starScale = 1.0
             starOpacity = 1.0
         }
 
-        // Step 2 (0.34–0.76 s): Orbit fades in around the star + wordmark settles below
-        try? await Task.sleep(for: .milliseconds(340))
+        // Step 2 (0.36 to 0.80 s): Orbit fades in smoothly + wordmark settles beneath
+        try? await Task.sleep(for: .milliseconds(360))
         withAnimation(.easeOut(duration: 0.44)) {
             orbitOpacity = 1.0
         }
@@ -411,34 +505,40 @@ public struct AmgiLaunchOverlay: View {
             nameTracking = 2.4
         }
 
-        // Step 3 (0.86–1.36 s): Glide smoothly into Today's Focus star while backdrop peels away
-        try? await Task.sleep(for: .milliseconds(500))
-        withAnimation(.easeIn(duration: 0.22)) {
+        // Step 3 (0.90 to 1.42 s): Glide smoothly into Today's Focus star while backdrop fades
+        try? await Task.sleep(for: .milliseconds(540))
+        withAnimation(.easeIn(duration: 0.20)) {
             nameOpacity = 0
             nameOffsetY = -4
         }
-        onHandoff()
 
-        withAnimation(.spring(response: 0.50, dampingFraction: 0.88)) {
-            if glidableToFocus {
-                // Match Focus star size (240×154) and vertical placement
-                markScale = 240.0 / 210.0
-                markOffsetY = 12
-            } else {
-                markScale = 0.95
-                markOpacity = 0
+        let hasExactTarget = glidableToFocus && targetStarFrame.width > 10 && targetStarFrame.height > 10
+        if hasExactTarget {
+            let dx = targetStarFrame.midX - startCenter.x
+            let dy = targetStarFrame.midY - startCenter.y
+            let targetScale = targetStarFrame.width / baseLogoSize.width
+            withAnimation(.timingCurve(0.4, 0.0, 0.2, 1.0, duration: 0.50)) {
+                markOffset = CGSize(width: dx, height: dy)
+                markScale = targetScale
             }
-        }
-        try? await Task.sleep(for: .milliseconds(70))
-        withAnimation(.easeOut(duration: 0.40)) {
-            bgOpacity = 0
-        }
-
-        try? await Task.sleep(for: .milliseconds(420))
-        withAnimation(.easeOut(duration: 0.14)) {
+            try? await Task.sleep(for: .milliseconds(60))
+            withAnimation(.easeOut(duration: 0.42)) {
+                bgOpacity = 0
+            }
+            try? await Task.sleep(for: .milliseconds(440))
+            // Exact frame handoff: swap to real Focus star and begin gradual glow bloom
+            onHandoff()
             markOpacity = 0
+            onComplete()
+        } else {
+            withAnimation(.easeOut(duration: 0.42)) {
+                bgOpacity = 0
+                markOpacity = 0
+                markScale = 0.96
+            }
+            try? await Task.sleep(for: .milliseconds(430))
+            onHandoff()
+            onComplete()
         }
-        try? await Task.sleep(for: .milliseconds(160))
-        onComplete()
     }
 }
