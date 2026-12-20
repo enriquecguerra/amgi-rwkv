@@ -1492,6 +1492,8 @@ async function amgiUpdateQA(html, state, onupdate, onshown) {
         amgiAnchorCenteredCard(qa, state, previousAnchor);
         if (previousScrollY !== null) window.scrollTo(0, previousScrollY);
         if (state && state.reviewTapToken) qa.dataset.amgiReviewTap = state.reviewTapToken;
+        // Read by the grading tap script, which lets edge taps on the answer grade.
+        qa.dataset.amgiAnswerSide = state && state.isAnswerSide ? '1' : '';
     } finally {
         // Avoid a forced fade-in on every flip/next-card update; it reads
         // as a content reload once MathJax and scripts are involved.

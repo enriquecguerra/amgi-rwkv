@@ -113,7 +113,11 @@ An [`ios17-support`](https://github.com/enriquecguerra/amgi-rwkv/tree/ios17-supp
 - **Interactive tutorial.** A walkthrough on first launch that can be replayed from Settings.
 - **Game controllers.** Review with a Bluetooth controller such as an 8BitDo.
 
-## Latest: v0.2 Build 6
+## Latest: v0.2 Build 7
+
+- **Edge taps always grade on the answer.** The outer fifth of the card on each side grades the card even when a button, hint or link reaches into it, so a grading tap no longer opens a field. Those controls still work from the middle of the card. Text fields are not affected, and the question side is unchanged.
+
+### v0.2 Build 6
 
 - **Focus layout for Today.** A third choice beside Ring and Card in the Today settings. It shows only the logo and a Begin Session button, with no due counts, progress, streak or deck list. Counts still appear in Decks, Statistics and the reviewer.
 - **Today polish.** The due ring sits lower under the page title, and the Today logo is sharper.
