@@ -116,7 +116,8 @@ final class FocusGravityEngine {
     enum Finale: Equatable { case supernova, blackHole, vortex }
 
     static let heatMax = 7.0
-    private let gAcc = 430.0, linDamp = 0.9, angDamp = 1.4, restitution = 0.32, friction = 0.25, vMax = 480.0, wMax = 6.0
+    // A tad snappier than the first version: stronger gravity, less air drag, faster top speed.
+    private let gAcc = 620.0, linDamp = 0.55, angDamp = 1.0, restitution = 0.32, friction = 0.25, vMax = 650.0, wMax = 8.0
 
     var pieces: [FocusGravityPiece] = []
     var size: CGSize = .zero
@@ -421,8 +422,8 @@ final class FocusGravityEngine {
                 let b = pieces[i], c = cos(b.a), s = sin(b.a)
                 let rx = g.lx * c - g.ly * s, ry = g.lx * s + g.ly * c
                 let vpx = b.vx - b.w * ry, vpy = b.vy + b.w * rx
-                let dvx = (g.tx - (b.x + rx)) * 9 - vpx, dvy = (g.ty - (b.y + ry)) * 9 - vpy
-                let jx = dvx * 0.28 / (b.im + ry * ry * b.iI), jy = dvy * 0.28 / (b.im + rx * rx * b.iI)
+                let dvx = (g.tx - (b.x + rx)) * 13 - vpx, dvy = (g.ty - (b.y + ry)) * 13 - vpy
+                let jx = dvx * 0.38 / (b.im + ry * ry * b.iI), jy = dvy * 0.38 / (b.im + rx * rx * b.iI)
                 pieces[i].vx += jx * b.im; pieces[i].vy += jy * b.im; pieces[i].w += cross(rx, ry, jx, jy) * b.iI
             }
             let sp = hypot(pieces[i].vx, pieces[i].vy)
