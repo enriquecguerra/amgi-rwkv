@@ -112,6 +112,7 @@ An [`ios17-support`](https://github.com/enriquecguerra/amgi-rwkv/tree/ios17-supp
 - **Widgets.** Home Screen, Lock Screen, StandBy, Control Center, Live Activities and watch complications.
 - **Interactive tutorial.** A walkthrough on first launch that can be replayed from Settings.
 - **Game controllers.** Review with a Bluetooth controller such as an 8BitDo.
+- **Launch screen.** A brief branded screen when the app opens from closed, or returns after a long time in the background, instead of showing a half-loaded page.
 
 ## Latest: v0.2 Build 7
 
