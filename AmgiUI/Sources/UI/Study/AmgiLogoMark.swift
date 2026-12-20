@@ -10,8 +10,8 @@ public import SwiftUI
 import Foundation
 import Theme
 
-/// Reports the Focus screen logo's frame in global coordinates so the launch
-/// overlay can glide to the exact pixel center and size of the real star.
+/// Reports the Focus screen logo's logical 240x154 frame in global coordinates
+/// so the launch overlay glides to the exact pixel center and size of the star.
 public struct FocusStarFramePreferenceKey: PreferenceKey {
     public static let defaultValue: CGRect = .zero
     public static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
@@ -29,47 +29,151 @@ public extension EnvironmentValues {
     @Entry var focusGlowTrigger: Int = 0
 }
 
+/// Projected 3D geometry of the tilted orbit ring for a given gyroscope swing and flat turn.
+public struct AmgiProjectedRing: Sendable {
+    public let outerA: Double
+    public let outerB: Double
+    public let innerA: Double
+    public let innerB: Double
+    public let angleDegrees: Double
+    public let sign: Double
+    public let midA: Double
+    public let midB: Double
+}
+
 /// Exact vector geometry for the Amgi RWKV four-point star and tilted orbit ring,
 /// normalized to a 640x420 reference canvas.
 public enum AmgiLogoGeometry {
     public static let viewBoxSize = CGSize(width: 640, height: 420)
+    public static let starCenter = CGPoint(x: 318.4, y: 202.5)
     public static let orbitCenter = CGPoint(x: 317.1, y: 233.5)
     public static let orbitOuterRadii = CGSize(width: 328.2, height: 80.0)
     public static let orbitInnerRadii = CGSize(width: 314.0, height: 68.0)
     public static let orbitTiltDegrees: Double = -16.9
 
-    private static let tips: [CGPoint] = [
+    public static let baseTips: [CGPoint] = [
         CGPoint(x: 258.0, y: 4.0),
         CGPoint(x: 512.0, y: 141.0),
         CGPoint(x: 380.5, y: 402.0),
         CGPoint(x: 123.0, y: 263.0),
     ]
 
-    private static let controls: [(CGPoint, CGPoint)] = [
+    private static let baseControls: [(CGPoint, CGPoint)] = [
         (CGPoint(x: 324.7, y: 121.4), CGPoint(x: 375.4, y: 142.5)),
         (CGPoint(x: 394.2, y: 227.8), CGPoint(x: 369.2, y: 263.3)),
         (CGPoint(x: 305.2, y: 273.2), CGPoint(x: 255.3, y: 265.3)),
         (CGPoint(x: 243.2, y: 183.2), CGPoint(x: 262.4, y: 139.4)),
     ]
 
-    public static func scaleTransform(for size: CGSize) -> (scale: CGFloat, offset: CGPoint) {
-        let sx = size.width / viewBoxSize.width
-        let sy = size.height / viewBoxSize.height
+    /// Computes scale and origin for fitting the 640x420 viewBox into `logicalSize`
+    /// centered inside the (potentially larger, unclipped) `canvasSize`.
+    public static func scaleTransform(
+        in canvasSize: CGSize,
+        logicalSize: CGSize? = nil
+    ) -> (scale: CGFloat, offset: CGPoint) {
+        let box = logicalSize ?? canvasSize
+        let sx = box.width / viewBoxSize.width
+        let sy = box.height / viewBoxSize.height
         let scale = min(sx, sy)
-        let ox = (size.width - viewBoxSize.width * scale) / 2
-        let oy = (size.height - viewBoxSize.height * scale) / 2
+        let ox = (canvasSize.width - viewBoxSize.width * scale) / 2
+        let oy = (canvasSize.height - viewBoxSize.height * scale) / 2
         return (scale, CGPoint(x: ox, y: oy))
     }
 
-    public static func starPath(in size: CGSize) -> Path {
-        let (s, o) = scaleTransform(for: size)
-        func pt(_ p: CGPoint) -> CGPoint {
-            CGPoint(x: o.x + p.x * s, y: o.y + p.y * s)
+    public static func toViewBox(
+        point: CGPoint,
+        in canvasSize: CGSize,
+        logicalSize: CGSize? = nil
+    ) -> CGPoint {
+        let (s, o) = scaleTransform(in: canvasSize, logicalSize: logicalSize)
+        guard s > 0 else { return .zero }
+        return CGPoint(x: (point.x - o.x) / s, y: (point.y - o.y) / s)
+    }
+
+    public static func rotatePoint(_ p: CGPoint, around c: CGPoint, degrees: Double) -> CGPoint {
+        let rad = degrees * .pi / 180
+        let cosA = CGFloat(cos(rad))
+        let sinA = CGFloat(sin(rad))
+        let dx = p.x - c.x
+        let dy = p.y - c.y
+        return CGPoint(
+            x: c.x + dx * cosA - dy * sinA,
+            y: c.y + dx * sinA + dy * cosA
+        )
+    }
+
+    /// True 3D tilted-circle projection matching the preview's gyroscope normal math.
+    public static func projectedRing(
+        swingDegrees: Double = 0,
+        flatDegrees: Double = 0
+    ) -> AmgiProjectedRing {
+        let nz0 = Double(orbitOuterRadii.height / orbitOuterRadii.width)
+        let k = sqrt(max(0, 1.0 - nz0 * nz0))
+        let a0 = orbitTiltDegrees * .pi / 180.0
+        let n0x = k * sin(a0)
+        let n0y = -k * cos(a0)
+        let n0z = nz0
+
+        let s = swingDegrees * .pi / 180.0
+        let nx = n0x * cos(s) + n0z * sin(s)
+        let ny = n0y
+        let nz = -n0x * sin(s) + n0z * cos(s)
+
+        let ang = atan2(nx, -ny) * 180.0 / .pi + flatDegrees
+        let f = abs(nz) / nz0
+        let sign = nz >= 0 ? 1.0 : -1.0
+
+        let outerA = Double(orbitOuterRadii.width)
+        let outerB = Double(orbitOuterRadii.height) * f + 7.0 * max(0.0, 1.0 - f)
+        let innerA = Double(orbitInnerRadii.width)
+        let innerB = max(0.2, Double(orbitInnerRadii.height) * f)
+        let midA = (outerA + innerA) * 0.5 - 1.0
+        let midB = max(1.0, ((Double(orbitOuterRadii.height) + Double(orbitInnerRadii.height)) * 0.5 - 1.0) * f)
+
+        return AmgiProjectedRing(
+            outerA: outerA,
+            outerB: outerB,
+            innerA: innerA,
+            innerB: innerB,
+            angleDegrees: ang,
+            sign: sign,
+            midA: midA,
+            midB: midB
+        )
+    }
+
+    /// Builds the four-point star path, supporting optional point stretch and star rotation.
+    public static func starPath(
+        in canvasSize: CGSize,
+        logicalSize: CGSize? = nil,
+        stretchedTipIndex: Int? = nil,
+        stretchedTipOffset: CGSize = .zero,
+        rotationDegrees: Double = 0
+    ) -> Path {
+        var tips = baseTips
+        var ctrls = baseControls
+        if let idx = stretchedTipIndex, idx >= 0, idx < 4,
+           (abs(stretchedTipOffset.width) > 0.01 || abs(stretchedTipOffset.height) > 0.01) {
+            let dx = stretchedTipOffset.width
+            let dy = stretchedTipOffset.height
+            tips[idx] = CGPoint(x: tips[idx].x + dx, y: tips[idx].y + dy)
+            ctrls[idx].0 = CGPoint(x: ctrls[idx].0.x + dx * 0.55, y: ctrls[idx].0.y + dy * 0.55)
+            let prev = (idx + 3) % 4
+            ctrls[prev].1 = CGPoint(x: ctrls[prev].1.x + dx * 0.55, y: ctrls[prev].1.y + dy * 0.55)
         }
+
+        let (s, o) = scaleTransform(in: canvasSize, logicalSize: logicalSize)
+        func pt(_ raw: CGPoint) -> CGPoint {
+            let p = abs(rotationDegrees) > 0.001
+                ? rotatePoint(raw, around: starCenter, degrees: rotationDegrees)
+                : raw
+            return CGPoint(x: o.x + p.x * s, y: o.y + p.y * s)
+        }
+
         var path = Path()
         path.move(to: pt(tips[0]))
         for i in 0..<4 {
-            let (c1, c2) = controls[i]
+            let (c1, c2) = ctrls[i]
             let next = tips[(i + 1) % 4]
             path.addCurve(to: pt(next), control1: pt(c1), control2: pt(c2))
         }
@@ -77,41 +181,37 @@ public enum AmgiLogoGeometry {
         return path
     }
 
-    /// Builds either the back half or front half of the tilted orbit ring,
-    /// supporting both 3D gyroscope swing (`swingDegrees`) and flat plate rotation (`flatDegrees`).
+    /// Builds either the back half or front half of the projected 3D orbit ring.
     public static func orbitHalfPath(
-        in size: CGSize,
+        in canvasSize: CGSize,
+        logicalSize: CGSize? = nil,
         frontHalf: Bool,
         swingDegrees: Double = 0,
         flatDegrees: Double = 0
     ) -> Path {
-        let (s, o) = scaleTransform(for: size)
+        let (s, o) = scaleTransform(in: canvasSize, logicalSize: logicalSize)
         let center = CGPoint(x: o.x + orbitCenter.x * s, y: o.y + orbitCenter.y * s)
-        let swingRad = swingDegrees * .pi / 180
-        let cosSwing = cos(swingRad)
-        let projectedScale = max(0.08, abs(cosSwing))
-        let flipped = cosSwing < 0
+        let ring = projectedRing(swingDegrees: swingDegrees, flatDegrees: flatDegrees)
 
-        let aOut = orbitOuterRadii.width * s
-        let bOut = orbitOuterRadii.height * s * projectedScale
-        let aIn = orbitInnerRadii.width * s
-        let bIn = orbitInnerRadii.height * s * projectedScale
+        let aOut = CGFloat(ring.outerA) * s
+        let bOut = CGFloat(ring.outerB) * s
+        let aIn = CGFloat(ring.innerA) * s
+        let bIn = CGFloat(ring.innerB) * s
 
-        let totalTilt = (orbitTiltDegrees + flatDegrees) * .pi / 180
-        let cosT = cos(totalTilt)
-        let sinT = sin(totalTilt)
+        let totalTilt = ring.angleDegrees * .pi / 180.0
+        let cosT = CGFloat(cos(totalTilt))
+        let sinT = CGFloat(sin(totalTilt))
 
         func ellipsePoint(a: CGFloat, b: CGFloat, theta: Double) -> CGPoint {
             let ex = a * CGFloat(cos(theta))
             let ey = b * CGFloat(sin(theta))
             return CGPoint(
-                x: center.x + ex * CGFloat(cosT) - ey * CGFloat(sinT),
-                y: center.y + ex * CGFloat(sinT) + ey * CGFloat(cosT)
+                x: center.x + ex * cosT - ey * sinT,
+                y: center.y + ex * sinT + ey * cosT
             )
         }
 
-        // Front half covers 0...pi unless the 3D swing flipped the ring face.
-        let usePositiveSin = flipped ? !frontHalf : frontHalf
+        let usePositiveSin = (ring.sign < 0) ? !frontHalf : frontHalf
         let startAngle: Double = usePositiveSin ? 0 : .pi
         let endAngle: Double = usePositiveSin ? .pi : (2 * .pi)
         let steps = 56
@@ -135,90 +235,157 @@ public enum AmgiLogoGeometry {
         return path
     }
 
-    public static func orbitCometPoint(
-        in size: CGSize,
+    public static func orbitCometPointInViewBox(
         phase: Double,
         swingDegrees: Double = 0,
         flatDegrees: Double = 0
     ) -> (point: CGPoint, isFront: Bool) {
-        let (s, o) = scaleTransform(for: size)
-        let center = CGPoint(x: o.x + orbitCenter.x * s, y: o.y + orbitCenter.y * s)
-        let swingRad = swingDegrees * .pi / 180
-        let cosSwing = cos(swingRad)
-        let projectedScale = max(0.08, abs(cosSwing))
-        let flipped = cosSwing < 0
-
-        let aMid = ((orbitOuterRadii.width + orbitInnerRadii.width) * 0.5) * s
-        let bMid = ((orbitOuterRadii.height + orbitInnerRadii.height) * 0.5) * s * projectedScale
-
-        let totalTilt = (orbitTiltDegrees + flatDegrees) * .pi / 180
+        let ring = projectedRing(swingDegrees: swingDegrees, flatDegrees: flatDegrees)
+        let totalTilt = ring.angleDegrees * .pi / 180.0
         let cosT = cos(totalTilt)
         let sinT = sin(totalTilt)
-
-        let ex = aMid * CGFloat(cos(phase))
-        let ey = bMid * CGFloat(sin(phase))
-        let point = CGPoint(
-            x: center.x + ex * CGFloat(cosT) - ey * CGFloat(sinT),
-            y: center.y + ex * CGFloat(sinT) + ey * CGFloat(cosT)
+        let ex = ring.midA * cos(phase)
+        let ey = ring.midB * sin(phase) * ring.sign
+        let pt = CGPoint(
+            x: Double(orbitCenter.x) + ex * cosT - ey * sinT,
+            y: Double(orbitCenter.y) + ex * sinT + ey * cosT
         )
-        let isFront = flipped ? (sin(phase) <= 0) : (sin(phase) > 0)
-        return (point, isFront)
+        let isFront = (sin(phase) * ring.sign) >= 0
+        return (pt, isFront)
+    }
+
+    public static func orbitCometPoint(
+        in canvasSize: CGSize,
+        logicalSize: CGSize? = nil,
+        phase: Double,
+        swingDegrees: Double = 0,
+        flatDegrees: Double = 0
+    ) -> (point: CGPoint, isFront: Bool) {
+        let (s, o) = scaleTransform(in: canvasSize, logicalSize: logicalSize)
+        let (vbPt, isFront) = orbitCometPointInViewBox(
+            phase: phase,
+            swingDegrees: swingDegrees,
+            flatDegrees: flatDegrees
+        )
+        return (CGPoint(x: o.x + vbPt.x * s, y: o.y + vbPt.y * s), isFront)
+    }
+
+    /// Returns the orbit parameter angle `phi` in radians corresponding to a viewBox point.
+    public static func orbitPhaseAtViewBoxPoint(
+        _ p: CGPoint,
+        swingDegrees: Double = 0,
+        flatDegrees: Double = 0
+    ) -> Double {
+        let ring = projectedRing(swingDegrees: swingDegrees, flatDegrees: flatDegrees)
+        let totalTilt = ring.angleDegrees * .pi / 180.0
+        let cosT = cos(totalTilt)
+        let sinT = sin(totalTilt)
+        let dx = Double(p.x - orbitCenter.x)
+        let dy = Double(p.y - orbitCenter.y)
+        let x = (dx * cosT + dy * sinT) / max(1.0, ring.midA)
+        let y = (-dx * sinT + dy * cosT) / (max(6.0, ring.midB) * ring.sign)
+        return atan2(y, x)
+    }
+
+    /// Hit-tests whether a viewBox point lies on the projected orbit ring.
+    public static func isPointOnRing(
+        _ p: CGPoint,
+        swingDegrees: Double = 0,
+        flatDegrees: Double = 0
+    ) -> Bool {
+        let ring = projectedRing(swingDegrees: swingDegrees, flatDegrees: flatDegrees)
+        let q = rotatePoint(p, around: orbitCenter, degrees: -ring.angleDegrees)
+        let dx = Double(q.x - orbitCenter.x)
+        let dy = Double(q.y - orbitCenter.y)
+        let outerB = max(ring.outerB, 22.0)
+        let rOut = hypot(dx / ring.outerA, dy / outerB)
+        if rOut > 1.18 { return false }
+        if ring.innerB < 10.0 { return true }
+        let rIn = hypot(dx / ring.innerA, dy / ring.innerB)
+        return rIn >= 0.80
     }
 }
 
 /// Renders the Amgi RWKV star + tilted orbit ring with seamless star-clipped
-/// knockout, optional shine sweep, and optional orbit comet bead.
+/// knockout, optional rotation/stretch, shine sweep, and orbit comet bead.
 public struct AmgiVectorLogo: View {
     let inkColor: Color
     let cutColor: Color
     let accentColor: Color
+    let logicalSize: CGSize?
     let starOpacity: Double
     let starScale: CGFloat
+    let starRotationDegrees: Double
+    let stretchedTipIndex: Int?
+    let stretchedTipOffset: CGSize
     let orbitOpacity: Double
     let swingDegrees: Double
     let flatDegrees: Double
     let shineProgress: Double?
+    let tipGlintElapsed: TimeInterval?
     let cometPhase: Double?
+    let cometScale: CGFloat
 
     public init(
         inkColor: Color,
         cutColor: Color,
         accentColor: Color,
+        logicalSize: CGSize? = nil,
         starOpacity: Double = 1,
         starScale: CGFloat = 1,
+        starRotationDegrees: Double = 0,
+        stretchedTipIndex: Int? = nil,
+        stretchedTipOffset: CGSize = .zero,
         orbitOpacity: Double = 1,
         swingDegrees: Double = 0,
         flatDegrees: Double = 0,
         shineProgress: Double? = nil,
-        cometPhase: Double? = nil
+        tipGlintElapsed: TimeInterval? = nil,
+        cometPhase: Double? = nil,
+        cometScale: CGFloat = 1
     ) {
         self.inkColor = inkColor
         self.cutColor = cutColor
         self.accentColor = accentColor
+        self.logicalSize = logicalSize
         self.starOpacity = starOpacity
         self.starScale = starScale
+        self.starRotationDegrees = starRotationDegrees
+        self.stretchedTipIndex = stretchedTipIndex
+        self.stretchedTipOffset = stretchedTipOffset
         self.orbitOpacity = orbitOpacity
         self.swingDegrees = swingDegrees
         self.flatDegrees = flatDegrees
         self.shineProgress = shineProgress
+        self.tipGlintElapsed = tipGlintElapsed
         self.cometPhase = cometPhase
+        self.cometScale = cometScale
     }
 
     public var body: some View {
         Canvas { context, size in
+            let refSize = logicalSize ?? size
             let backRing = AmgiLogoGeometry.orbitHalfPath(
                 in: size,
+                logicalSize: logicalSize,
                 frontHalf: false,
                 swingDegrees: swingDegrees,
                 flatDegrees: flatDegrees
             )
             let frontRing = AmgiLogoGeometry.orbitHalfPath(
                 in: size,
+                logicalSize: logicalSize,
                 frontHalf: true,
                 swingDegrees: swingDegrees,
                 flatDegrees: flatDegrees
             )
-            let star = AmgiLogoGeometry.starPath(in: size)
+            let star = AmgiLogoGeometry.starPath(
+                in: size,
+                logicalSize: logicalSize,
+                stretchedTipIndex: stretchedTipIndex,
+                stretchedTipOffset: stretchedTipOffset,
+                rotationDegrees: starRotationDegrees
+            )
 
             // Back half of the orbit ring
             if orbitOpacity > 0.001 {
@@ -231,15 +398,16 @@ public struct AmgiVectorLogo: View {
             if let cometPhase, orbitOpacity > 0.5 {
                 let (pt, isFront) = AmgiLogoGeometry.orbitCometPoint(
                     in: size,
+                    logicalSize: logicalSize,
                     phase: cometPhase,
                     swingDegrees: swingDegrees,
                     flatDegrees: flatDegrees
                 )
                 if !isFront {
-                    let r = max(2.2, min(size.width, size.height) * 0.024)
+                    let r = max(2.4, min(refSize.width, refSize.height) * 0.024) * cometScale
                     var cCtx = context
-                    cCtx.opacity = 0.28 * orbitOpacity
-                    cCtx.addFilter(.blur(radius: 1.5))
+                    cCtx.opacity = 0.30 * orbitOpacity
+                    cCtx.addFilter(.blur(radius: 1.6))
                     cCtx.fill(
                         Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)),
                         with: .color(accentColor)
@@ -262,9 +430,9 @@ public struct AmgiVectorLogo: View {
                 if let shineProgress, shineProgress >= 0, shineProgress <= 1 {
                     var shineCtx = starCtx
                     shineCtx.clip(to: star)
-                    let bandWidth = size.width * 0.34
-                    let startX = -bandWidth * 1.4
-                    let endX = size.width + bandWidth * 1.4
+                    let bandWidth = refSize.width * 0.34
+                    let startX = (size.width - refSize.width) / 2 - bandWidth * 1.4
+                    let endX = (size.width + refSize.width) / 2 + bandWidth * 1.4
                     let x = startX + (endX - startX) * CGFloat(shineProgress)
                     let env = sin(shineProgress * .pi)
                     shineCtx.opacity = starOpacity * env * 0.72
@@ -274,11 +442,11 @@ public struct AmgiVectorLogo: View {
                         .init(color: accentColor.opacity(0), location: 1),
                     ])
                     var band = Path()
-                    let skew = size.height * 0.32
-                    band.move(to: CGPoint(x: x + skew, y: -20))
-                    band.addLine(to: CGPoint(x: x + bandWidth + skew, y: -20))
-                    band.addLine(to: CGPoint(x: x + bandWidth - skew, y: size.height + 20))
-                    band.addLine(to: CGPoint(x: x - skew, y: size.height + 20))
+                    let skew = refSize.height * 0.32
+                    band.move(to: CGPoint(x: x + skew, y: 0))
+                    band.addLine(to: CGPoint(x: x + bandWidth + skew, y: 0))
+                    band.addLine(to: CGPoint(x: x + bandWidth - skew, y: size.height))
+                    band.addLine(to: CGPoint(x: x - skew, y: size.height))
                     band.closeSubpath()
                     shineCtx.fill(
                         band,
@@ -288,6 +456,43 @@ public struct AmgiVectorLogo: View {
                             endPoint: CGPoint(x: x + bandWidth, y: size.height / 2)
                         )
                     )
+                }
+
+                // Optional staggered 4-point tip glints on the star's points
+                if let glintT = tipGlintElapsed {
+                    let (s, o) = AmgiLogoGeometry.scaleTransform(in: size, logicalSize: logicalSize)
+                    let rotDeg = (glintT * 20.0).truncatingRemainder(dividingBy: 360.0)
+                    let rotRad = rotDeg * .pi / 180.0
+                    for i in 0..<4 {
+                        let ph = (glintT + Double(i) * 2.75 + 4.0).truncatingRemainder(dividingBy: 11.0)
+                        guard ph < 1.35 else { continue }
+                        let scaleEnv = sin(ph / 1.35 * .pi) * 0.92
+                        guard scaleEnv > 0.02 else { continue }
+                        var tipVB = AmgiLogoGeometry.baseTips[i]
+                        if let stIdx = stretchedTipIndex, stIdx == i {
+                            tipVB = CGPoint(x: tipVB.x + stretchedTipOffset.width, y: tipVB.y + stretchedTipOffset.height)
+                        }
+                        if abs(starRotationDegrees) > 0.001 {
+                            tipVB = AmgiLogoGeometry.rotatePoint(tipVB, around: AmgiLogoGeometry.starCenter, degrees: starRotationDegrees)
+                        }
+                        let pt = CGPoint(x: o.x + tipVB.x * s, y: o.y + tipVB.y * s)
+                        let r = CGFloat(22.0 * scaleEnv) * s
+                        var glintPath = Path()
+                        func rp(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                            let c = CGFloat(cos(rotRad))
+                            let sn = CGFloat(sin(rotRad))
+                            return CGPoint(x: pt.x + x * c - y * sn, y: pt.y + x * sn + y * c)
+                        }
+                        glintPath.move(to: rp(0, -r))
+                        glintPath.addQuadCurve(to: rp(r, 0), control: pt)
+                        glintPath.addQuadCurve(to: rp(0, r), control: pt)
+                        glintPath.addQuadCurve(to: rp(-r, 0), control: pt)
+                        glintPath.addQuadCurve(to: rp(0, -r), control: pt)
+                        glintPath.closeSubpath()
+                        var gCtx = starCtx
+                        gCtx.opacity = starOpacity * scaleEnv * 0.95
+                        gCtx.fill(glintPath, with: .color(accentColor))
+                    }
                 }
             }
 
@@ -307,7 +512,7 @@ public struct AmgiVectorLogo: View {
                     cutCtx.scaleBy(x: 1 / starScale, y: 1 / starScale)
                     cutCtx.translateBy(x: -size.width / 2, y: -size.height / 2)
                 }
-                let strokeW = max(2.2, size.width * 0.022)
+                let strokeW = max(2.2, refSize.width * 0.022)
                 cutCtx.stroke(frontRing, with: .color(cutColor), lineWidth: strokeW)
 
                 var frontCtx = context
@@ -319,17 +524,26 @@ public struct AmgiVectorLogo: View {
             if let cometPhase, orbitOpacity > 0.5 {
                 let (pt, isFront) = AmgiLogoGeometry.orbitCometPoint(
                     in: size,
+                    logicalSize: logicalSize,
                     phase: cometPhase,
                     swingDegrees: swingDegrees,
                     flatDegrees: flatDegrees
                 )
                 if isFront {
-                    let r = max(2.6, min(size.width, size.height) * 0.028)
-                    var cCtx = context
-                    cCtx.opacity = 0.78 * orbitOpacity
-                    cCtx.addFilter(.blur(radius: 1.4))
-                    cCtx.fill(
-                        Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)),
+                    let haloR = max(5.5, min(refSize.width, refSize.height) * 0.055) * cometScale
+                    var haloCtx = context
+                    haloCtx.opacity = 0.42 * orbitOpacity
+                    haloCtx.addFilter(.blur(radius: 3.0))
+                    haloCtx.fill(
+                        Path(ellipseIn: CGRect(x: pt.x - haloR, y: pt.y - haloR, width: haloR * 2, height: haloR * 2)),
+                        with: .color(accentColor)
+                    )
+
+                    let coreR = max(2.6, min(refSize.width, refSize.height) * 0.025) * cometScale
+                    var coreCtx = context
+                    coreCtx.opacity = 0.92 * orbitOpacity
+                    coreCtx.fill(
+                        Path(ellipseIn: CGRect(x: pt.x - coreR, y: pt.y - coreR, width: coreR * 2, height: coreR * 2)),
                         with: .color(accentColor)
                     )
                 }

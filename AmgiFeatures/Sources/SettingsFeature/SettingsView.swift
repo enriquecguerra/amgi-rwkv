@@ -239,6 +239,13 @@ private struct DashboardPreferencesView: View {
     @AppStorage(StudyPresentationPreferences.statsDefaultPeriodKey)
     private var defaultPeriod = StudyPresentationPreferences.resumeLastPeriod
 
+    @AppStorage(FocusAnimationPreferences.breatheKey) private var focusBreathe = true
+    @AppStorage(FocusAnimationPreferences.orbitKey) private var focusOrbit = true
+    @AppStorage(FocusAnimationPreferences.swayKey) private var focusSway = true
+    @AppStorage(FocusAnimationPreferences.shineKey) private var focusShine = true
+    @AppStorage(FocusAnimationPreferences.sparklesKey) private var focusSparkles = true
+    @AppStorage(FocusAnimationPreferences.spinKey) private var focusSpin = false
+
     var body: some View {
         // The same custom groups and icon rows as the other Settings pages, so
         // this page also sits on the theme surface.
@@ -283,6 +290,53 @@ private struct DashboardPreferencesView: View {
                 }
             }
             .padding(.top, AmgiSpacing.lg)
+
+            if !forStatistics && todayLayout == .focus {
+                SettingsSectionHeader(title: "Focus Animations")
+                SettingsGroup {
+                    SettingsToggleRow(
+                        title: "Breathing glow",
+                        systemImage: "sun.max",
+                        tone: .appearance,
+                        isOn: $focusBreathe
+                    )
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "Orbit light",
+                        systemImage: "circle.dotted",
+                        tone: .appearance,
+                        isOn: $focusOrbit
+                    )
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "Ring sway",
+                        systemImage: "gyroscope",
+                        tone: .appearance,
+                        isOn: $focusSway
+                    )
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "Star shine",
+                        systemImage: "sparkle",
+                        tone: .appearance,
+                        isOn: $focusShine
+                    )
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "Sparkles and shooting stars",
+                        systemImage: "sparkles",
+                        tone: .appearance,
+                        isOn: $focusSparkles
+                    )
+                    SettingsSeparator()
+                    SettingsToggleRow(
+                        title: "Star spin",
+                        systemImage: "arrow.trianglehead.2.clockwise",
+                        tone: .appearance,
+                        isOn: $focusSpin
+                    )
+                }
+            }
         }
         .navigationTitle(forStatistics ? "Statistics" : "Today")
     }

@@ -4,8 +4,10 @@
 //
 //  Interactive Focus layout for Today: weighted time-of-day greeting,
 //  gradual teal glow, calm celestial effects (sparkles, shooting stars,
-//  slow specular shine, orbit comet bead, faint starfield, gentle breathing),
-//  and 120 Hz spring-physics star and ring gestures.
+//  slow specular shine, orbit comet bead, faint starfield, gentle breathing,
+//  ring sway, optional star spin), and full 120 Hz spring-physics grabs
+//  (orbit light flick, star point stretch, star spin, 3D gyroscope swing,
+//  and flat-plate ring rotation) in an unclipped canvas.
 //
 
 public import SwiftUI
@@ -71,75 +73,209 @@ enum FocusGreetingPicker {
     }
 }
 
-private enum LogoInteractionMode {
-    case idle
-    case pressingStar
-    case gyroscope
-    case flatPlate
+private enum GrabMode {
+    case none
+    case spark
+    case tip
+    case star
+    case ring
 }
 
-/// Frame-stepped spring and inertia physics for the Focus logo's ring and press states.
-/// Mutating properties on a plain class avoids triggering SwiftUI state invalidations
-/// while TimelineView renders every frame smoothly at native 60/120 Hz.
+private enum RingGestureKind {
+    case undecided
+    case swing
+    case turn
+}
+
+/// Fixed-substep 120 Hz physics engine matching the Focus design preview:
+/// star point stretch + bounce, star rotation + fling spin, 3D gyroscope swing,
+/// flat-plate ring turn, tap wobble, and orbit light hold/flick.
 @MainActor
 private final class FocusMotionEngine {
+    // Star point stretch (in 640x420 viewBox units)
+    var stretchDx: Double = 0
+    var stretchDy: Double = 0
+    var stretchVx: Double = 0
+    var stretchVy: Double = 0
+    var stretchedTip: Int = 0
+    var isStretching = false
+
+    // Star rotation (degrees)
+    var starDeg: Double = 0
+    var starVel: Double = 0
+    var autoStarDeg: Double = 0
+    var isStarHeld = false
+
+    // Ring 3D gyroscope swing & flat-plate turn (degrees)
     var swingDeg: Double = 0
     var swingVel: Double = 0
     var flatDeg: Double = 0
     var flatVel: Double = 0
+    var isRingHeld = false
+
+    // In-plane tap wobble & gentle idle sway (degrees)
     var wobbleDeg: Double = 0
     var wobbleVel: Double = 0
+    var swayDeg: Double = 0
 
-    var isHeldRing = false
+    // Orbit light angle (radians) and angular velocity (rad/s)
+    static let baseOrbitSpeed: Double = 2.0 * .pi / 16.0
+    var orbitPhase: Double = 0
+    var orbitVel: Double = baseOrbitSpeed
+    var isSparkHeld = false
+
+    // Gesture tracking
+    var grabMode: GrabMode = .none
+    var ringKind: RingGestureKind = .undecided
+    var startViewBox: CGPoint = .zero
+    var maxMoved: Double = 0
+    var starStartDeg: Double = 0
+    var startAngle: Double = 0
+    var lastAngle: Double?
+    var accumAngle: Double = 0
+    var isTurningStar = false
+    var ringStartSwing: Double = 0
+    var ringStartFlat: Double = 0
+    var lastSparkPhi: Double = 0
+    var scalarHist: [(Double, TimeInterval)] = []
+    var pointHist: [(CGPoint, TimeInterval)] = []
+
     var lastTick: TimeInterval?
 
-    func step(now: TimeInterval) {
+    private func settleVelocity(angle: Double, vel: Double, h: Double, k: Double = 32, c: Double = 7.5) -> Double {
+        let target = (angle / 360.0).rounded() * 360.0
+        return vel + (-k * (angle - target) - c * vel) * h
+    }
+
+    func step(
+        now: TimeInterval,
+        elapsed: TimeInterval,
+        idle: Bool,
+        orbitEnabled: Bool,
+        swayEnabled: Bool,
+        spinEnabled: Bool
+    ) {
         guard let prev = lastTick else {
             lastTick = now
             return
         }
-        let dt = min(0.05, max(0.0, now - prev))
+        let dt = min(0.12, max(0.0, now - prev))
         lastTick = now
         guard dt > 0 else { return }
 
-        if !isHeldRing {
-            // Gyroscope 3D swing: coast with fling velocity, then spring to nearest 360 multiple.
-            let swingTarget = (swingDeg / 360.0).rounded() * 360.0
-            let swingSpringK = 22.0
-            let swingDamping = 6.2
-            let swingAcc = -swingSpringK * (swingDeg - swingTarget) - swingDamping * swingVel
-            swingVel += swingAcc * dt
-            swingDeg += swingVel * dt
-            if abs(swingDeg - swingTarget) < 0.04 && abs(swingVel) < 0.08 {
-                swingDeg = 0
-                swingVel = 0
+        let steps = max(1, Int(ceil(dt / 0.008)))
+        let h = dt / Double(steps)
+
+        for _ in 0..<steps {
+            if !isStretching {
+                stretchVx += (-230.0 * stretchDx - 9.0 * stretchVx) * h
+                stretchVy += (-230.0 * stretchDy - 9.0 * stretchVy) * h
+                stretchDx += stretchVx * h
+                stretchDy += stretchVy * h
+                if abs(stretchDx) < 0.03 && abs(stretchDy) < 0.03 && abs(stretchVx) < 0.1 && abs(stretchVy) < 0.1 {
+                    stretchDx = 0
+                    stretchDy = 0
+                    stretchVx = 0
+                    stretchVy = 0
+                }
             }
 
-            // Flat plate turn: coast with fling velocity, then spring to nearest 360 multiple.
-            let flatTarget = (flatDeg / 360.0).rounded() * 360.0
-            let flatSpringK = 22.0
-            let flatDamping = 6.4
-            let flatAcc = -flatSpringK * (flatDeg - flatTarget) - flatDamping * flatVel
-            flatVel += flatAcc * dt
-            flatDeg += flatVel * dt
-            if abs(flatDeg - flatTarget) < 0.04 && abs(flatVel) < 0.08 {
-                flatDeg = 0
-                flatVel = 0
+            if !isStarHeld {
+                starVel *= exp(-1.1 * h)
+                if abs(starVel) < 140.0 {
+                    starVel = settleVelocity(angle: starDeg, vel: starVel, h: h, k: 32.0, c: 7.5)
+                }
+                starDeg += starVel * h
+                let starTarget = (starDeg / 360.0).rounded() * 360.0
+                if abs(starDeg - starTarget) < 0.04 && abs(starVel) < 0.08 {
+                    starDeg = 0
+                    starVel = 0
+                }
+            }
+
+            if !isRingHeld {
+                swingVel *= exp(-0.9 * h)
+                if abs(swingVel) < 150.0 {
+                    swingVel = settleVelocity(angle: swingDeg, vel: swingVel, h: h, k: 30.0, c: 6.5)
+                }
+                swingDeg += swingVel * h
+                let swingTarget = (swingDeg / 360.0).rounded() * 360.0
+                if abs(swingDeg - swingTarget) < 0.04 && abs(swingVel) < 0.08 {
+                    swingDeg = 0
+                    swingVel = 0
+                }
+
+                flatVel *= exp(-1.0 * h)
+                if abs(flatVel) < 150.0 {
+                    flatVel = settleVelocity(angle: flatDeg, vel: flatVel, h: h, k: 40.0, c: 6.0)
+                }
+                flatDeg += flatVel * h
+                let flatTarget = (flatDeg / 360.0).rounded() * 360.0
+                if abs(flatDeg - flatTarget) < 0.04 && abs(flatVel) < 0.08 {
+                    flatDeg = 0
+                    flatVel = 0
+                }
+            }
+
+            wobbleVel += (-140.0 * wobbleDeg - 4.5 * wobbleVel) * h
+            wobbleDeg += wobbleVel * h
+            if abs(wobbleDeg) < 0.03 && abs(wobbleVel) < 0.06 {
+                wobbleDeg = 0
+                wobbleVel = 0
+            }
+
+            if !isSparkHeld {
+                let targetSpeed = (orbitEnabled && !idle) ? Self.baseOrbitSpeed : 0.0
+                orbitVel += (targetSpeed - orbitVel) * (1.0 - exp(-0.7 * h))
+                orbitPhase += orbitVel * h
             }
         }
 
-        // Gentle spring wobble (e.g. tapping when nothing is due)
-        let wobbleAcc = -110.0 * wobbleDeg - 10.5 * wobbleVel
-        wobbleVel += wobbleAcc * dt
-        wobbleDeg += wobbleVel * dt
-        if abs(wobbleDeg) < 0.03 && abs(wobbleVel) < 0.06 {
-            wobbleDeg = 0
-            wobbleVel = 0
+        if spinEnabled && !idle {
+            autoStarDeg = (autoStarDeg + 9.0 * dt).truncatingRemainder(dividingBy: 360.0)
+        } else {
+            let back = ((autoStarDeg + 540.0).truncatingRemainder(dividingBy: 360.0)) - 180.0
+            autoStarDeg -= back * min(1.0, dt * 2.5)
+        }
+
+        if swayEnabled && !idle {
+            swayDeg = 2.2 * sin(elapsed * 2.0 * .pi / 30.0)
+        } else {
+            swayDeg *= pow(0.05, dt)
         }
     }
 
-    func triggerWobble() {
-        wobbleVel += 125.0
+    var totalStarRotation: Double { autoStarDeg + starDeg }
+    var totalFlatDegrees: Double { flatDeg + wobbleDeg + swayDeg }
+    var isStretched: Bool { hypot(stretchDx, stretchDy) > 0.05 }
+
+    func triggerWobble(sign: Double = 1.0) {
+        wobbleVel += sign * 125.0
+    }
+
+    func pushScalar(_ value: Double, at now: TimeInterval) {
+        scalarHist.append((value, now))
+        if scalarHist.count > 8 { scalarHist.removeFirst() }
+    }
+
+    func pushPoint(_ pt: CGPoint, at now: TimeInterval) {
+        pointHist.append((pt, now))
+        if pointHist.count > 8 { pointHist.removeFirst() }
+    }
+
+    func scalarVelocity() -> Double {
+        guard scalarHist.count >= 2, let a = scalarHist.first, let b = scalarHist.last else { return 0 }
+        return (b.0 - a.0) / max(0.016, b.1 - a.1)
+    }
+
+    func angleAt(_ p: CGPoint, center: CGPoint) -> Double {
+        atan2(Double(p.y - center.y), Double(p.x - center.x)) * 180.0 / .pi
+    }
+
+    func unwrapDegrees(_ d: Double) -> Double {
+        var r = (d + 540.0).truncatingRemainder(dividingBy: 360.0)
+        if r < 0 { r += 360.0 }
+        return r - 180.0
     }
 }
 
@@ -154,23 +290,27 @@ public struct FocusCelestialView: View {
     @Environment(\.focusLaunchOverlayActive) private var launchOverlayActive
     @Environment(\.focusGlowTrigger) private var glowTrigger
 
+    @AppStorage(FocusAnimationPreferences.breatheKey) private var animBreathe = true
+    @AppStorage(FocusAnimationPreferences.orbitKey) private var animOrbit = true
+    @AppStorage(FocusAnimationPreferences.swayKey) private var animSway = true
+    @AppStorage(FocusAnimationPreferences.shineKey) private var animShine = true
+    @AppStorage(FocusAnimationPreferences.sparklesKey) private var animSparkles = true
+    @AppStorage(FocusAnimationPreferences.spinKey) private var animSpin = false
+
     @State private var greeting: String = FocusGreetingPicker.pickGreeting()
     @State private var dateLabel: String = FocusGreetingPicker.formattedDate()
     @State private var glowOpacity: Double = 0
     @State private var glowScale: CGFloat = 0.84
 
-    @State private var interactionMode: LogoInteractionMode = .idle
     @State private var isPressingStar = false
-    @State private var isDraggingRing = false
-    @State private var dragStartSwing: Double = 0
-    @State private var dragStartFlat: Double = 0
-    @State private var lastDragLocation: CGPoint?
-    @State private var lastDragTime: TimeInterval?
-    @State private var estimatedVelocity: CGSize = .zero
+    @State private var isDraggingInteractive = false
     @State private var startTime: Date = Date()
     @State private var motion = FocusMotionEngine()
 
-    private let logoSize = CGSize(width: 240, height: 154)
+    // Logical logo size matches the launch target, and the outer canvas is oversized
+    // so full 90-degree flat ring turns and stretched star tips never clip.
+    private let logicalLogoSize = CGSize(width: 240, height: 154)
+    private let canvasSize = CGSize(width: 340, height: 340)
 
     public init(
         canStart: Bool,
@@ -183,84 +323,69 @@ public struct FocusCelestialView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            ZStack {
-                // Background celestial sky: faint starfield dust, calm sparkles, rare shooting stars
-                if !reduceMotion {
-                    TimelineView(.animation) { timeline in
-                        let elapsed = timeline.date.timeIntervalSince(startTime)
-                        celestialSkyCanvas(elapsed: elapsed)
-                    }
-                    .allowsHitTesting(false)
+        ZStack {
+            // Background celestial sky: faint starfield dust, calm sparkles, rare shooting stars
+            if !reduceMotion && animSparkles {
+                TimelineView(.animation) { timeline in
+                    let elapsed = timeline.date.timeIntervalSince(startTime)
+                    celestialSkyCanvas(elapsed: elapsed)
                 }
-
-                VStack(alignment: .leading, spacing: 0) {
-                    // Date + weighted greeting header
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(dateLabel)
-                            .font(.system(size: 11, weight: .semibold))
-                            .tracking(1.1)
-                            .foregroundStyle(palette.textSecondary)
-                        Text(greeting)
-                            .amgiFont(.displayHero)
-                            .foregroundStyle(palette.textPrimary)
-                    }
-                    .padding(.top, AmgiSpacing.sm)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Spacer(minLength: AmgiSpacing.xl)
-
-                    // Centerpiece star + orbit ring + gradual teal glow
-                    ZStack {
-                        RadialGradient(
-                            colors: [
-                                palette.accent.opacity(colorScheme == .dark ? (isPressingStar ? 0.30 : 0.24) : (isPressingStar ? 0.22 : 0.16)),
-                                palette.accent.opacity(colorScheme == .dark ? (isPressingStar ? 0.13 : 0.10) : (isPressingStar ? 0.09 : 0.06)),
-                                palette.accent.opacity(0),
-                            ],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: 205
-                        )
-                        .frame(width: 410, height: 410)
-                        .scaleEffect(glowScale * (isPressingStar ? 1.04 : 1.0))
-                        .opacity(glowOpacity)
-                        .animation(.easeOut(duration: 0.22), value: isPressingStar)
-                        .allowsHitTesting(false)
-
-                        interactiveLogo
-                            .opacity(launchOverlayActive ? 0 : 1)
-                            .background(
-                                GeometryReader { proxy in
-                                    Color.clear.preference(
-                                        key: FocusStarFramePreferenceKey.self,
-                                        value: proxy.frame(in: .global)
-                                    )
-                                }
-                            )
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    Spacer(minLength: AmgiSpacing.lg)
-
-                    // Quiet hint below star
-                    Text(canStart ? "Tap the star to begin" : "All caught up")
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, AmgiSpacing.xl)
-                }
-                .padding(.horizontal, AmgiSpacing.screenHorizontal)
+                .allowsHitTesting(false)
             }
-            .frame(maxWidth: .infinity)
-            .containerRelativeFrame(.vertical) { height, _ in max(height, 340) }
+
+            VStack(alignment: .leading, spacing: 0) {
+                // Date + weighted greeting header
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(dateLabel)
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(1.1)
+                        .foregroundStyle(palette.textSecondary)
+                    Text(greeting)
+                        .amgiFont(.displayHero)
+                        .foregroundStyle(palette.textPrimary)
+                }
+                .padding(.top, AmgiSpacing.sm)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Spacer(minLength: AmgiSpacing.sm)
+
+                // Centerpiece star + orbit ring + gradual teal glow
+                ZStack {
+                    glowView
+
+                    interactiveLogo
+                        .opacity(launchOverlayActive ? 0 : 1)
+                        .background(
+                            GeometryReader { proxy in
+                                let full = proxy.frame(in: .global)
+                                let logicalRect = CGRect(
+                                    x: full.midX - logicalLogoSize.width / 2,
+                                    y: full.midY - logicalLogoSize.height / 2,
+                                    width: logicalLogoSize.width,
+                                    height: logicalLogoSize.height
+                                )
+                                Color.clear.preference(
+                                    key: FocusStarFramePreferenceKey.self,
+                                    value: logicalRect
+                                )
+                            }
+                        )
+                }
+                .frame(maxWidth: .infinity)
+
+                Spacer(minLength: AmgiSpacing.sm)
+
+                // Quiet hint below star
+                Text(canStart ? "Tap the star to begin" : "All caught up")
+                    .amgiFont(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, AmgiSpacing.xl)
+            }
+            .padding(.horizontal, AmgiSpacing.screenHorizontal)
         }
-        .scrollDisabled(isDraggingRing)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .amgiPageBackground()
-        .refreshable {
-            dateLabel = FocusGreetingPicker.formattedDate()
-            await onRefresh()
-        }
         .onAppear {
             dateLabel = FocusGreetingPicker.formattedDate()
             if !launchOverlayActive {
@@ -282,6 +407,45 @@ public struct FocusCelestialView: View {
         }
     }
 
+    @ViewBuilder
+    private var glowView: some View {
+        let baseDarkInner = isPressingStar ? 0.30 : 0.24
+        let baseLightInner = isPressingStar ? 0.22 : 0.16
+        let baseDarkMid = isPressingStar ? 0.13 : 0.10
+        let baseLightMid = isPressingStar ? 0.09 : 0.06
+        let radial = RadialGradient(
+            colors: [
+                palette.accent.opacity(colorScheme == .dark ? baseDarkInner : baseLightInner),
+                palette.accent.opacity(colorScheme == .dark ? baseDarkMid : baseLightMid),
+                palette.accent.opacity(0),
+            ],
+            center: .center,
+            startRadius: 0,
+            endRadius: 205
+        )
+        .frame(width: 410, height: 410)
+
+        if !reduceMotion && animBreathe && canStart {
+            TimelineView(.animation) { timeline in
+                let t = timeline.date.timeIntervalSince(startTime)
+                let wave = (1.0 - cos(t * 2.0 * .pi / 9.0)) * 0.5
+                let pulseOpacity = 0.72 + 0.28 * wave
+                let pulseScale = CGFloat(0.93 + 0.09 * wave)
+                radial
+                    .scaleEffect(glowScale * pulseScale * (isPressingStar ? 1.05 : 1.0))
+                    .opacity(glowOpacity * pulseOpacity)
+                    .animation(.easeOut(duration: 0.22), value: isPressingStar)
+            }
+            .allowsHitTesting(false)
+        } else {
+            radial
+                .scaleEffect(glowScale * (isPressingStar ? 1.05 : 1.0))
+                .opacity(glowOpacity * (canStart ? 1.0 : 0.55))
+                .animation(.easeOut(duration: 0.22), value: isPressingStar)
+                .allowsHitTesting(false)
+        }
+    }
+
     private func bloomGlow(delay: Double) {
         glowOpacity = 0
         glowScale = 0.84
@@ -299,40 +463,67 @@ public struct FocusCelestialView: View {
                 AmgiVectorLogo(
                     inkColor: palette.textPrimary,
                     cutColor: pageBG,
-                    accentColor: palette.accent
+                    accentColor: palette.accent,
+                    logicalSize: logicalLogoSize
                 )
             } else {
                 TimelineView(.animation) { timeline in
                     let now = timeline.date.timeIntervalSinceReferenceDate
-                    let _ = motion.step(now: now)
-                    let t = timeline.date.timeIntervalSince(startTime)
-                    let breathe = 1.0 + 0.014 * sin(t * 2.0 * .pi / 6.5)
-                    let cometPhase = (t * 2.0 * .pi / 16.0).truncatingRemainder(dividingBy: 2.0 * .pi)
-                    // Slow 1.65s specular shine once every 12.5 seconds
-                    let shineCycle = t.truncatingRemainder(dividingBy: 12.5)
-                    let shineProgress: Double? = (shineCycle >= 3.0 && shineCycle <= 4.65)
-                        ? (shineCycle - 3.0) / 1.65
-                        : nil
+                    let elapsed = timeline.date.timeIntervalSince(startTime)
+                    let idle = !canStart
+                    let _ = motion.step(
+                        now: now,
+                        elapsed: elapsed,
+                        idle: idle,
+                        orbitEnabled: animOrbit,
+                        swayEnabled: animSway,
+                        spinEnabled: animSpin
+                    )
+
+                    let breathe: CGFloat = (animBreathe && !idle)
+                        ? CGFloat(1.0 + 0.012 * sin(elapsed * 2.0 * .pi / 6.5))
+                        : 1.0
+
+                    let showComet = (animOrbit && !idle) || motion.isSparkHeld || abs(motion.orbitVel) > 0.05
+                    let cometPhase: Double? = showComet ? motion.orbitPhase : nil
+
+                    let shineProgress: Double?
+                    if animShine && !idle {
+                        let shineCycle = elapsed.truncatingRemainder(dividingBy: 12.5)
+                        shineProgress = (shineCycle >= 3.0 && shineCycle <= 4.65)
+                            ? (shineCycle - 3.0) / 1.65
+                            : nil
+                    } else {
+                        shineProgress = nil
+                    }
 
                     AmgiVectorLogo(
                         inkColor: palette.textPrimary,
                         cutColor: pageBG,
                         accentColor: palette.accent,
-                        starScale: CGFloat(breathe),
+                        logicalSize: logicalLogoSize,
+                        starOpacity: idle ? 0.60 : 1.0,
+                        starScale: breathe,
+                        starRotationDegrees: motion.totalStarRotation,
+                        stretchedTipIndex: motion.isStretched ? motion.stretchedTip : nil,
+                        stretchedTipOffset: CGSize(width: motion.stretchDx, height: motion.stretchDy),
+                        orbitOpacity: idle ? 0.60 : 1.0,
                         swingDegrees: motion.swingDeg,
-                        flatDegrees: motion.flatDeg + motion.wobbleDeg,
+                        flatDegrees: motion.totalFlatDegrees,
                         shineProgress: shineProgress,
-                        cometPhase: cometPhase
+                        tipGlintElapsed: (animSparkles && !idle) ? elapsed : nil,
+                        cometPhase: cometPhase,
+                        cometScale: motion.isSparkHeld ? 1.38 : 1.0
                     )
                 }
             }
         }
 
         content
-            .frame(width: logoSize.width, height: logoSize.height)
+            .frame(width: canvasSize.width, height: canvasSize.height)
             .scaleEffect(isPressingStar ? 0.93 : 1.0)
             .animation(.spring(response: 0.24, dampingFraction: 0.72), value: isPressingStar)
-            .contentShape(Rectangle().inset(by: -18))
+            .contentShape(Rectangle())
             .highPriorityGesture(unifiedLogoGesture)
             .accessibilityElement()
             .accessibilityLabel(canStart ? "Begin Session" : "All caught up")
@@ -340,98 +531,301 @@ public struct FocusCelestialView: View {
             .accessibilityAddTraits(canStart ? .isButton : [])
     }
 
-    /// Unified touch gesture:
-    /// - Touch-down immediately dips the star and brightens the glow (long press holds the dip).
-    /// - Lifting inside the hit bounds opens the session (or wobbles if nothing is due).
-    /// - Dragging more than 12pt transitions smoothly into 3D gyroscope swing (sideways)
-    ///   or flat-plate rotation (up/down) with real fling velocity on release.
+    /// Full interactive hit-tested gesture supporting all 5 grabs:
+    /// 1. Orbit light hold, drag, and flick.
+    /// 2. Star point stretch with rubber-band bounce and tangential flick-spin.
+    /// 3. Star body press/long-press to begin session, or drag/fling to spin the star.
+    /// 4. Ring sideways drag (3D gyroscope swing) and up/down drag (flat-plate turn).
+    /// 5. Quick tap on the ring for a spring wobble.
     private var unifiedLogoGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 let now = Date().timeIntervalSinceReferenceDate
-                if let prevLoc = lastDragLocation, let prevT = lastDragTime {
-                    let dt = max(0.008, now - prevT)
-                    let vx = (value.location.x - prevLoc.x) / dt
-                    let vy = (value.location.y - prevLoc.y) / dt
-                    estimatedVelocity = CGSize(
-                        width: estimatedVelocity.width * 0.45 + vx * 0.55,
-                        height: estimatedVelocity.height * 0.45 + vy * 0.55
-                    )
-                }
-                lastDragLocation = value.location
-                lastDragTime = now
+                let p = AmgiLogoGeometry.toViewBox(
+                    point: value.location,
+                    in: canvasSize,
+                    logicalSize: logicalLogoSize
+                )
 
-                let dx = value.translation.width
-                let dy = value.translation.height
-                let dist = hypot(dx, dy)
-
-                if interactionMode == .idle {
-                    interactionMode = .pressingStar
-                    if canStart {
-                        isPressingStar = true
-                        triggerLightHaptic()
-                    }
-                    dragStartSwing = motion.swingDeg
-                    dragStartFlat = motion.flatDeg
+                if motion.grabMode == .none {
+                    beginGrab(at: p, now: now)
                 }
 
-                if interactionMode == .pressingStar && dist > 12 {
-                    isPressingStar = false
-                    isDraggingRing = true
-                    motion.isHeldRing = true
-                    motion.swingVel = 0
-                    motion.flatVel = 0
-                    interactionMode = abs(dx) >= abs(dy) * 1.15 ? .gyroscope : .flatPlate
-                }
-
-                switch interactionMode {
-                case .gyroscope:
-                    motion.swingDeg = dragStartSwing + Double(dx) * 0.65
-                case .flatPlate:
-                    let sideSign: Double = value.startLocation.x >= (logoSize.width * 0.5) ? 1 : -1
-                    motion.flatDeg = dragStartFlat + Double(dy) * 0.58 * sideSign
-                case .pressingStar:
-                    let inBounds = CGRect(origin: .zero, size: logoSize).insetBy(dx: -28, dy: -28).contains(value.location)
-                    if canStart && isPressingStar != inBounds {
-                        isPressingStar = inBounds
-                    }
-                case .idle:
-                    break
-                }
+                updateGrab(at: p, now: now)
             }
             .onEnded { value in
-                let mode = interactionMode
-                interactionMode = .idle
-                isDraggingRing = false
-                motion.isHeldRing = false
-                let vel = estimatedVelocity
-                lastDragLocation = nil
-                lastDragTime = nil
-                estimatedVelocity = .zero
+                let p = AmgiLogoGeometry.toViewBox(
+                    point: value.location,
+                    in: canvasSize,
+                    logicalSize: logicalLogoSize
+                )
+                endGrab(at: p)
+            }
+    }
 
-                switch mode {
-                case .pressingStar:
-                    let wasPressed = isPressingStar
-                    isPressingStar = false
-                    let inBounds = CGRect(origin: .zero, size: logoSize).insetBy(dx: -28, dy: -28).contains(value.location)
-                    if inBounds {
-                        if canStart && wasPressed {
-                            onBeginSession()
-                        } else if !canStart {
-                            motion.triggerWobble()
-                        }
-                    }
-                case .gyroscope:
-                    let fling = max(-1100.0, min(1100.0, Double(vel.width) * 0.55))
-                    motion.swingVel = fling
-                case .flatPlate:
-                    let sideSign: Double = value.startLocation.x >= (logoSize.width * 0.5) ? 1 : -1
-                    let fling = max(-1100.0, min(1100.0, Double(vel.height) * 0.50 * sideSign))
-                    motion.flatVel = fling
-                case .idle:
-                    isPressingStar = false
+    private func beginGrab(at p: CGPoint, now: TimeInterval) {
+        motion.startViewBox = p
+        motion.maxMoved = 0
+        motion.scalarHist.removeAll(keepingCapacity: true)
+        motion.pointHist.removeAll(keepingCapacity: true)
+        motion.ringKind = .undecided
+        motion.lastAngle = nil
+        motion.accumAngle = 0
+        motion.isTurningStar = false
+
+        // 1. Orbit light (generous grab radius since it moves)
+        let showSpark = (animOrbit && canStart) || abs(motion.orbitVel) > 0.05
+        if showSpark {
+            let (sp, _) = AmgiLogoGeometry.orbitCometPointInViewBox(
+                phase: motion.orbitPhase,
+                swingDegrees: motion.swingDeg,
+                flatDegrees: motion.totalFlatDegrees
+            )
+            if hypot(Double(p.x - sp.x), Double(p.y - sp.y)) < 62.0 {
+                motion.grabMode = .spark
+                motion.isSparkHeld = true
+                motion.orbitVel = 0
+                isDraggingInteractive = true
+                let phi = AmgiLogoGeometry.orbitPhaseAtViewBoxPoint(
+                    p,
+                    swingDegrees: motion.swingDeg,
+                    flatDegrees: motion.totalFlatDegrees
+                )
+                motion.lastSparkPhi = phi
+                motion.pushScalar(motion.orbitPhase, at: now)
+                triggerLightHaptic()
+                return
+            }
+        }
+
+        // 2. A point of the star (rubber-band stretch + flick-spin)
+        let q = AmgiLogoGeometry.rotatePoint(
+            p,
+            around: AmgiLogoGeometry.starCenter,
+            degrees: -motion.totalStarRotation
+        )
+        var bestTip = 0
+        var bestDist = Double.greatestFiniteMagnitude
+        for (idx, tip) in AmgiLogoGeometry.baseTips.enumerated() {
+            let d = hypot(Double(q.x - tip.x), Double(q.y - tip.y))
+            if d < bestDist {
+                bestDist = d
+                bestTip = idx
+            }
+        }
+        if bestDist < 66.0 {
+            motion.grabMode = .tip
+            motion.stretchedTip = bestTip
+            motion.isStretching = true
+            motion.stretchDx = 0
+            motion.stretchDy = 0
+            motion.stretchVx = 0
+            motion.stretchVy = 0
+            motion.pushPoint(p, at: now)
+            isDraggingInteractive = true
+            return
+        }
+
+        // 3. The star body: press (long-press holds dip, release opens), or drag to rotate/fling
+        let starPathVB = AmgiLogoGeometry.starPath(in: AmgiLogoGeometry.viewBoxSize)
+        if starPathVB.contains(q) {
+            motion.grabMode = .star
+            motion.starStartDeg = motion.starDeg
+            motion.startAngle = motion.angleAt(p, center: AmgiLogoGeometry.starCenter)
+            motion.pushScalar(motion.starDeg, at: now)
+            if canStart {
+                isPressingStar = true
+                triggerLightHaptic()
+            }
+            return
+        }
+
+        // 4. The orbit ring (sideways gyroscope swing or up/down flat-plate turn)
+        if AmgiLogoGeometry.isPointOnRing(
+            p,
+            swingDegrees: motion.swingDeg,
+            flatDegrees: motion.totalFlatDegrees
+        ) {
+            motion.grabMode = .ring
+            motion.isRingHeld = true
+            motion.swingVel = 0
+            motion.flatVel = 0
+            motion.ringStartSwing = motion.swingDeg
+            motion.ringStartFlat = motion.flatDeg
+            motion.startAngle = motion.angleAt(p, center: AmgiLogoGeometry.orbitCenter)
+            isDraggingInteractive = true
+            return
+        }
+
+        // Fallback: allow tapping anywhere near the center to press the star
+        let distCenter = hypot(Double(p.x - AmgiLogoGeometry.starCenter.x), Double(p.y - AmgiLogoGeometry.starCenter.y))
+        if distCenter < 150.0 {
+            motion.grabMode = .star
+            motion.starStartDeg = motion.starDeg
+            motion.startAngle = motion.angleAt(p, center: AmgiLogoGeometry.starCenter)
+            motion.pushScalar(motion.starDeg, at: now)
+            if canStart {
+                isPressingStar = true
+                triggerLightHaptic()
+            }
+        }
+    }
+
+    private func updateGrab(at p: CGPoint, now: TimeInterval) {
+        let moved = hypot(Double(p.x - motion.startViewBox.x), Double(p.y - motion.startViewBox.y))
+        motion.maxMoved = max(motion.maxMoved, moved)
+
+        switch motion.grabMode {
+        case .spark:
+            let phi = AmgiLogoGeometry.orbitPhaseAtViewBoxPoint(
+                p,
+                swingDegrees: motion.swingDeg,
+                flatDegrees: motion.totalFlatDegrees
+            )
+            var d = phi - motion.lastSparkPhi
+            d = atan2(sin(d), cos(d))
+            motion.orbitPhase += d
+            motion.lastSparkPhi = phi
+            motion.pushScalar(motion.orbitPhase, at: now)
+
+        case .tip:
+            let raw = AmgiLogoGeometry.rotatePoint(
+                CGPoint(
+                    x: p.x - motion.startViewBox.x + AmgiLogoGeometry.starCenter.x,
+                    y: p.y - motion.startViewBox.y + AmgiLogoGeometry.starCenter.y
+                ),
+                around: AmgiLogoGeometry.starCenter,
+                degrees: -motion.totalStarRotation
+            )
+            let rx = Double(raw.x - AmgiLogoGeometry.starCenter.x)
+            let ry = Double(raw.y - AmgiLogoGeometry.starCenter.y)
+            let len = hypot(rx, ry)
+            let scale = len > 0.001 ? 120.0 * (1.0 - exp(-len / 120.0)) / len : 0.0
+            motion.stretchDx = rx * scale
+            motion.stretchDy = ry * scale
+            motion.pushPoint(p, at: now)
+
+        case .star:
+            if !motion.isTurningStar && motion.maxMoved > 18.0 {
+                motion.isTurningStar = true
+                motion.isStarHeld = true
+                motion.starVel = 0
+                isPressingStar = false
+                isDraggingInteractive = true
+            }
+            if motion.isTurningStar {
+                let a = motion.angleAt(p, center: AmgiLogoGeometry.starCenter)
+                let d = motion.unwrapDegrees(a - (motion.lastAngle ?? motion.startAngle))
+                motion.accumAngle += d
+                motion.lastAngle = a
+                motion.starDeg = motion.starStartDeg + motion.accumAngle
+                motion.pushScalar(motion.starDeg, at: now)
+            } else {
+                let inBounds = hypot(Double(p.x - AmgiLogoGeometry.starCenter.x), Double(p.y - AmgiLogoGeometry.starCenter.y)) < 190.0
+                if canStart && isPressingStar != inBounds {
+                    isPressingStar = inBounds
                 }
             }
+
+        case .ring:
+            if motion.ringKind == .undecided && motion.maxMoved > 16.0 {
+                let dx = abs(Double(p.x - motion.startViewBox.x))
+                let dy = abs(Double(p.y - motion.startViewBox.y))
+                motion.ringKind = dx >= dy * 1.15 ? .swing : .turn
+            }
+            if motion.ringKind == .swing {
+                motion.swingDeg = motion.ringStartSwing + Double(p.x - motion.startViewBox.x) * 0.55
+                motion.pushScalar(motion.swingDeg, at: now)
+            } else if motion.ringKind == .turn {
+                let a = motion.angleAt(p, center: AmgiLogoGeometry.orbitCenter)
+                let d = motion.unwrapDegrees(a - (motion.lastAngle ?? motion.startAngle))
+                motion.accumAngle += d
+                motion.lastAngle = a
+                motion.flatDeg = motion.ringStartFlat + motion.accumAngle
+                motion.pushScalar(motion.flatDeg, at: now)
+            }
+
+        case .none:
+            break
+        }
+    }
+
+    private func endGrab(at p: CGPoint) {
+        let mode = motion.grabMode
+        motion.grabMode = .none
+        isDraggingInteractive = false
+
+        switch mode {
+        case .spark:
+            motion.isSparkHeld = false
+            let v = motion.scalarVelocity()
+            motion.orbitVel = abs(v) > 0.6 ? max(-16.0, min(16.0, v)) : 0.0
+
+        case .tip:
+            motion.isStretching = false
+            if motion.maxMoved < 14.0 {
+                if canStart {
+                    onBeginSession()
+                } else {
+                    motion.triggerWobble()
+                }
+            } else if motion.pointHist.count >= 2,
+                      let a = motion.pointHist.first,
+                      let b = motion.pointHist.last {
+                let span = max(0.016, b.1 - a.1)
+                let vx = Double(b.0.x - a.0.x) / span
+                let vy = Double(b.0.y - a.0.y) / span
+                let baseTip = AmgiLogoGeometry.baseTips[motion.stretchedTip]
+                let curTip = CGPoint(x: baseTip.x + CGFloat(motion.stretchDx), y: baseTip.y + CGFloat(motion.stretchDy))
+                let tw = AmgiLogoGeometry.rotatePoint(curTip, around: AmgiLogoGeometry.starCenter, degrees: motion.totalStarRotation)
+                let rx = Double(tw.x - AmgiLogoGeometry.starCenter.x)
+                let ry = Double(tw.y - AmgiLogoGeometry.starCenter.y)
+                let r2 = max(1.0, rx * rx + ry * ry)
+                let wd = (rx * vy - ry * vx) / r2 * 180.0 / .pi
+                if abs(wd) > 80.0 {
+                    motion.starVel += max(-1440.0, min(1440.0, wd * 1.2))
+                }
+            }
+
+        case .star:
+            let wasPressed = isPressingStar
+            isPressingStar = false
+            if motion.isTurningStar {
+                motion.isStarHeld = false
+                let v = motion.scalarVelocity()
+                if abs(v) > 60.0 {
+                    motion.starVel = max(-1440.0, min(1440.0, v))
+                }
+            } else {
+                let inBounds = hypot(Double(p.x - AmgiLogoGeometry.starCenter.x), Double(p.y - AmgiLogoGeometry.starCenter.y)) < 190.0
+                if inBounds {
+                    if canStart && wasPressed {
+                        onBeginSession()
+                    } else if !canStart {
+                        motion.triggerWobble()
+                    }
+                }
+            }
+
+        case .ring:
+            motion.isRingHeld = false
+            if motion.maxMoved < 12.0 {
+                let sign: Double = p.x < AmgiLogoGeometry.orbitCenter.x ? 1.0 : -1.0
+                motion.triggerWobble(sign: sign)
+            } else {
+                let v = motion.scalarVelocity()
+                if abs(v) > 40.0 {
+                    if motion.ringKind == .turn {
+                        motion.flatVel = max(-1440.0, min(1440.0, v))
+                    } else {
+                        motion.swingVel = max(-1440.0, min(1440.0, v))
+                    }
+                }
+            }
+
+        case .none:
+            isPressingStar = false
+        }
     }
 
     private func triggerLightHaptic() {

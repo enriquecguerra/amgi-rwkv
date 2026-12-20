@@ -7,6 +7,16 @@
 
 public import SwiftUI
 
+/// Shared UserDefaults keys for Focus screen animation toggles.
+public enum FocusAnimationPreferences {
+    public static let breatheKey = "amgi.focus.anim.breathe"
+    public static let orbitKey = "amgi.focus.anim.orbit"
+    public static let swayKey = "amgi.focus.anim.sway"
+    public static let shineKey = "amgi.focus.anim.shine"
+    public static let sparklesKey = "amgi.focus.anim.sparkles"
+    public static let spinKey = "amgi.focus.anim.spin"
+}
+
 public extension EnvironmentValues {
     @Entry var palette: Palette = .vividLight
     @Entry var amgiThemeID: ThemeID = .minimal
