@@ -134,6 +134,8 @@ final class FocusGravityEngine {
     private(set) var finale: Finale?
     private var finaleT0: TimeInterval = 0
     private var center = CGPoint.zero
+    private var cx: Double { Double(center.x) }
+    private var cy: Double { Double(center.y) }
     private var maxR = 1.0
     private var swapped = false
     private var lastFinale: Finale?
@@ -309,7 +311,7 @@ final class FocusGravityEngine {
             let b = pieces[i]
             if worldCircles(b).contains(where: { hypot($0.x - p.x, $0.y - p.y) < $0.r + 9 }) {
                 let c = cos(-b.a), s = sin(-b.a), dx = p.x - b.x, dy = p.y - b.y
-                grab = (i, dx * c - dy * s, dx * s + dy * c, p.x, p.y)
+                grab = (i, dx * c - dy * s, dx * s + dy * c, Double(p.x), Double(p.y))
                 return true
             }
         }
@@ -512,14 +514,14 @@ final class FocusGravityEngine {
         finaleT0 = now
         grab = nil
         swapped = false
-        center = CGPoint(x: size.width / 2, y: size.height * 0.47)
+        center = CGPoint(x: size.width / 2, y: size.height * 0.47) // cx, cy read it
         for i in pieces.indices {
             let b = pieces[i]
             pieces[i].fx = b.x; pieces[i].fy = b.y; pieces[i].fa = b.a
-            pieces[i].fr = hypot(b.x - center.x, b.y - center.y)
-            pieces[i].fth = atan2(b.y - center.y, b.x - center.x)
-            pieces[i].fhr = hypot(b.hx - center.x, b.hy - center.y)
-            pieces[i].fhth = atan2(b.hy - center.y, b.hx - center.x)
+            pieces[i].fr = hypot(b.x - cx, b.y - cy)
+            pieces[i].fth = atan2(b.y - cy, b.x - cx)
+            pieces[i].fhr = hypot(b.hx - cx, b.hy - cy)
+            pieces[i].fhth = atan2(b.hy - cy, b.hx - cx)
             pieces[i].seed = Double.random(in: 0..<1)
         }
         maxR = max(1, pieces.map(\.fr).max() ?? 1)
@@ -556,7 +558,7 @@ final class FocusGravityEngine {
             if t < 1.7 {
                 // The star glides to the middle, spinning up and heating to white.
                 let k = eio((t - 0.9) / 0.8)
-                let sx = pieces[S].fx + (center.x - pieces[S].fx) * k, sy = pieces[S].fy + (center.y - pieces[S].fy) * k
+                let sx = pieces[S].fx + (cx - pieces[S].fx) * k, sy = pieces[S].fy + (cy - pieces[S].fy) * k
                 pieces[S].x = sx; pieces[S].y = sy; pieces[S].a = pieces[S].fa + k * k * 4; pieces[S].sc = 1 + 0.3 * k
                 pieces[R].x = sx + (pieces[R].fx - pieces[S].fx); pieces[R].y = sy + (pieces[R].fy - pieces[S].fy)
                 pieces[R].a = pieces[R].fa + k * k * 1.5; pieces[R].sc = 1 + 0.15 * k
@@ -572,9 +574,9 @@ final class FocusGravityEngine {
                 let k = clamp01((t - 1.7) / 0.35)
                 pieces[S].sc = 1.3 + 1.4 * k * k; pieces[S].a += 0.2; pieces[R].sc = 1.15 + 0.8 * k * k
                 for i in pieces.indices where i != S && i != R {
-                    let d = max(1, hypot(pieces[i].fx - center.x, pieces[i].fy - center.y))
-                    pieces[i].x = pieces[i].fx + (pieces[i].fx - center.x) / d * 160 * k * k
-                    pieces[i].y = pieces[i].fy + (pieces[i].fy - center.y) / d * 160 * k * k
+                    let d = max(1, hypot(pieces[i].fx - cx, pieces[i].fy - cy))
+                    pieces[i].x = pieces[i].fx + (pieces[i].fx - cx) / d * 160 * k * k
+                    pieces[i].y = pieces[i].fy + (pieces[i].fy - cy) / d * 160 * k * k
                     pieces[i].tint = whiteHot(k)
                 }
                 flash = k; flashScale = 0.2 + 3.2 * k
@@ -609,7 +611,7 @@ final class FocusGravityEngine {
                     let d = (1 - min(1, pieces[i].br / 60)) * 0.2 + pieces[i].fr / maxR * 0.35
                     let p = clamp01((t - 1.3 - d) / 1.15), e = p * p * p
                     let r = pieces[i].fr * (1 - e), th = pieces[i].fth + e * 7.5
-                    pieces[i].x = center.x + r * cos(th); pieces[i].y = center.y + r * sin(th)
+                    pieces[i].x = cx + r * cos(th); pieces[i].y = cy + r * sin(th)
                     pieces[i].a = pieces[i].fa + e * 12; pieces[i].sc = 1 - 0.97 * e; pieces[i].op = p >= 1 ? 0 : 1
                     pieces[i].tint = nil
                 }
@@ -619,7 +621,7 @@ final class FocusGravityEngine {
             for i in pieces.indices {
                 let d = pieces[i].fhr / maxR * 0.3, p = clamp01((t - 3.3 - d) / 0.95), e = eout(p)
                 let r = pieces[i].fhr * e, th = pieces[i].fhth - (1 - e) * 6
-                pieces[i].x = center.x + r * cos(th); pieces[i].y = center.y + r * sin(th)
+                pieces[i].x = cx + r * cos(th); pieces[i].y = cy + r * sin(th)
                 pieces[i].a = pieces[i].ha - (1 - e) * 9; pieces[i].sc = 0.03 + 0.97 * e; pieces[i].op = p > 0 ? 1 : 0
                 pieces[i].tint = nil
             }
@@ -633,7 +635,7 @@ final class FocusGravityEngine {
                 for i in pieces.indices {
                     let R = orbitR(i), rr = pieces[i].fr + (R - pieces[i].fr) * eio(min(1, k * 1.4))
                     let th = pieces[i].fth + 2.2 * (k + 2.5 * k * k * k) * (1 + pieces[i].seed * 0.3)
-                    pieces[i].x = center.x + rr * cos(th); pieces[i].y = center.y + rr * 0.8 * sin(th)
+                    pieces[i].x = cx + rr * cos(th); pieces[i].y = cy + rr * 0.8 * sin(th)
                     pieces[i].a = pieces[i].fa + k * k * 9; pieces[i].sc = 1; pieces[i].op = 1
                     pieces[i].tint = Color(hue: ((Double(i) * 23 + t * 300).truncatingRemainder(dividingBy: 360)) / 360, saturation: 0.85, brightness: 1)
                 }
@@ -644,7 +646,7 @@ final class FocusGravityEngine {
                 let k = eio(clamp01((t - 2.6) / 0.35))
                 for i in pieces.indices {
                     let R = orbitR(i), th = pieces[i].fth + 2.2 * 3.5 * (1 + pieces[i].seed * 0.3) + k * 2, rr = R * (1 - k)
-                    pieces[i].x = center.x + rr * cos(th); pieces[i].y = center.y + rr * 0.8 * sin(th)
+                    pieces[i].x = cx + rr * cos(th); pieces[i].y = cy + rr * 0.8 * sin(th)
                     pieces[i].sc = 1 - 0.7 * k; pieces[i].tint = .white
                 }
                 return false
@@ -653,7 +655,7 @@ final class FocusGravityEngine {
             let p = clamp01((t - 2.95) / 1.0)
             for i in pieces.indices {
                 let d = clamp01((p - pieces[i].seed * 0.15) / 0.85), e = eback(d)
-                pieces[i].x = center.x + (pieces[i].hx - center.x) * e; pieces[i].y = center.y + (pieces[i].hy - center.y) * e
+                pieces[i].x = cx + (pieces[i].hx - cx) * e; pieces[i].y = cy + (pieces[i].hy - cy) * e
                 pieces[i].a = pieces[i].ha + (1 - d) * 5; pieces[i].sc = 0.3 + 0.7 * min(1, e)
                 pieces[i].tint = d >= 1 ? nil : Color.white.opacity(1 - d)
             }

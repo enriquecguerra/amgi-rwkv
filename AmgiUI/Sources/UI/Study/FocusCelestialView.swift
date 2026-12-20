@@ -125,6 +125,12 @@ private final class FocusMotionEngine {
     var flatVel: Double = 0
     var isRingHeld = false
 
+    // Free 3D ring: its pose, its spin (radians per second about any axis) and the trackball grab
+    var ringPose = AmgiRingPose.rest
+    var ringSpin = SIMD3<Double>(0, 0, 0)
+    var ballPrev = SIMD3<Double>(0, 0, 1)
+    var rollHist: [(SIMD3<Double>, TimeInterval)] = []
+
     // In-plane tap wobble & gentle idle sway (degrees)
     var wobbleDeg: Double = 0
     var wobbleVel: Double = 0
@@ -206,27 +212,7 @@ private final class FocusMotionEngine {
             }
 
             if !isRingHeld {
-                swingVel *= exp(-0.9 * h)
-                if abs(swingVel) < 150.0 {
-                    swingVel = settleVelocity(angle: swingDeg, vel: swingVel, h: h, k: 30.0, c: 6.5)
-                }
-                swingDeg += swingVel * h
-                let swingTarget = (swingDeg / 360.0).rounded() * 360.0
-                if abs(swingDeg - swingTarget) < 0.04 && abs(swingVel) < 0.08 {
-                    swingDeg = 0
-                    swingVel = 0
-                }
-
-                flatVel *= exp(-1.0 * h)
-                if abs(flatVel) < 150.0 {
-                    flatVel = settleVelocity(angle: flatDeg, vel: flatVel, h: h, k: 40.0, c: 6.0)
-                }
-                flatDeg += flatVel * h
-                let flatTarget = (flatDeg / 360.0).rounded() * 360.0
-                if abs(flatDeg - flatTarget) < 0.04 && abs(flatVel) < 0.08 {
-                    flatDeg = 0
-                    flatVel = 0
-                }
+                ringSpinStep(h)
             }
 
             wobbleVel += (-140.0 * wobbleDeg - 4.5 * wobbleVel) * h
@@ -258,7 +244,84 @@ private final class FocusMotionEngine {
     }
 
     var totalStarRotation: Double { autoStarDeg + starDeg }
-    var totalFlatDegrees: Double { flatDeg + wobbleDeg + swayDeg }
+
+    // MARK: Free ring
+
+    private static func dot(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { a.x * b.x + a.y * b.y + a.z * b.z }
+    private static func cross(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> SIMD3<Double> {
+        SIMD3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+    }
+    private static func unit(_ a: SIMD3<Double>) -> SIMD3<Double> {
+        let l = dot(a, a).squareRoot()
+        return l > 1e-12 ? a / l : a
+    }
+    /// Rodrigues rotation of v about a unit axis.
+    private static func rotate(_ v: SIMD3<Double>, about k: SIMD3<Double>, by angle: Double) -> SIMD3<Double> {
+        let c = cos(angle), s = sin(angle)
+        return v * c + cross(k, v) * s + k * (dot(k, v) * (1 - c))
+    }
+
+    func turnRing(axis: SIMD3<Double>, angle: Double) {
+        guard abs(angle) > 1e-9 else { return }
+        let n = Self.unit(Self.rotate(ringPose.normal, about: axis, by: angle))
+        var u = Self.rotate(ringPose.axis, about: axis, by: angle)
+        u = Self.unit(u - n * Self.dot(u, n))
+        ringPose = AmgiRingPose(normal: n, axis: u)
+    }
+
+    /// The spin slows by itself; once slow, a spring tips the ring's face back to the logo's tilt.
+    /// A ring looks the same flipped over, so it settles to whichever face is nearer.
+    func ringSpinStep(_ h: Double) {
+        ringSpin *= exp(-0.9 * h)
+        let speed = Self.dot(ringSpin, ringSpin).squareRoot()
+        if speed < 2.6 {
+            let rest = AmgiRingPose.rest.normal
+            let n = ringPose.normal
+            let target = Self.dot(n, rest) >= 0 ? rest : -rest
+            let torque = Self.cross(n, target)
+            let wn = Self.dot(ringSpin, n)
+            let perp = ringSpin - n * wn
+            ringSpin += (torque * 30.0 - perp * 6.5 - n * (wn * 4.0)) * h
+        }
+        let w = Self.dot(ringSpin, ringSpin).squareRoot()
+        if w > 1e-6 { turnRing(axis: ringSpin / w, angle: w * h) }
+    }
+
+    /// The grab point on an invisible ball around the ring, in viewBox units (x right, y down, z towards you).
+    func ballPoint(_ p: CGPoint) -> SIMD3<Double> {
+        let r = Double(AmgiLogoGeometry.orbitOuterRadii.width) * 1.02
+        let x = Double(p.x - AmgiLogoGeometry.orbitCenter.x) / r
+        let y = Double(p.y - AmgiLogoGeometry.orbitCenter.y) / r
+        let d = x * x + y * y
+        return d < 1 ? SIMD3(x, y, (1 - d).squareRoot()) : Self.unit(SIMD3(x, y, 0))
+    }
+
+    /// Rolls the ball from the previous grab point to this one.
+    func roll(to p: CGPoint, at now: TimeInterval) {
+        let b = ballPoint(p)
+        let axis = Self.cross(ballPrev, b)
+        let s = Self.dot(axis, axis).squareRoot()
+        if s > 1e-6 {
+            let angle = atan2(s, Self.dot(ballPrev, b))
+            turnRing(axis: axis / s, angle: angle)
+            rollHist.append((axis / s * angle, now))
+            if rollHist.count > 12 { rollHist.removeFirst() }
+        }
+        ballPrev = b
+    }
+
+    /// The last tenth of a second of rolling becomes a spin about that axis, either way round.
+    func flingRing(at now: TimeInterval) {
+        let recent = rollHist.filter { now - $0.1 < 0.11 }
+        guard let first = recent.first else { return }
+        let span = max(0.03, now - first.1)
+        var sum = SIMD3<Double>(0, 0, 0)
+        for r in recent { sum += r.0 }
+        sum /= span
+        let w = Self.dot(sum, sum).squareRoot()
+        ringSpin = w > 25 ? sum * (25 / w) : sum
+    }
+    var totalFlatDegrees: Double { wobbleDeg + swayDeg }
     var isStretched: Bool { hypot(stretchDx, stretchDy) > 0.05 }
 
     func triggerWobble(sign: Double = 1.0) {
@@ -703,7 +766,7 @@ public struct FocusCelestialView: View {
             stretchedTipIndex: motion.isStretched ? motion.stretchedTip : nil,
             stretchedTipOffset: CGSize(width: motion.stretchDx, height: motion.stretchDy),
             orbitOpacity: idle ? 0.60 : 1.0,
-            swingDegrees: motion.swingDeg,
+            pose: motion.ringPose,
             flatDegrees: motion.totalFlatDegrees,
             shineProgress: shineProgress,
             tipGlintElapsed: (animSparkles && !idle) ? elapsed : nil,
@@ -790,7 +853,7 @@ public struct FocusCelestialView: View {
         if showSpark {
             let (sp, _) = AmgiLogoGeometry.orbitCometPointInViewBox(
                 phase: motion.orbitPhase,
-                swingDegrees: motion.swingDeg,
+                pose: motion.ringPose,
                 flatDegrees: motion.totalFlatDegrees
             )
             if hypot(Double(p.x - sp.x), Double(p.y - sp.y)) < 62.0 {
@@ -800,7 +863,7 @@ public struct FocusCelestialView: View {
                 isDraggingInteractive = true
                 let phi = AmgiLogoGeometry.orbitPhaseAtViewBoxPoint(
                     p,
-                    swingDegrees: motion.swingDeg,
+                    pose: motion.ringPose,
                     flatDegrees: motion.totalFlatDegrees
                 )
                 motion.lastSparkPhi = phi
@@ -867,16 +930,14 @@ public struct FocusCelestialView: View {
         // 4. The orbit ring (sideways gyroscope swing or up/down flat-plate turn)
         if AmgiLogoGeometry.isPointOnRing(
             p,
-            swingDegrees: motion.swingDeg,
+            pose: motion.ringPose,
             flatDegrees: motion.totalFlatDegrees
         ) {
             motion.grabMode = .ring
             motion.isRingHeld = true
-            motion.swingVel = 0
-            motion.flatVel = 0
-            motion.ringStartSwing = motion.swingDeg
-            motion.ringStartFlat = motion.flatDeg
-            motion.startAngle = motion.angleAt(p, center: AmgiLogoGeometry.orbitCenter)
+            motion.ringSpin = SIMD3(0, 0, 0)
+            motion.rollHist.removeAll(keepingCapacity: true)
+            motion.ballPrev = motion.ballPoint(p)
             isDraggingInteractive = true
             return
         }
@@ -903,7 +964,7 @@ public struct FocusCelestialView: View {
         case .spark:
             let phi = AmgiLogoGeometry.orbitPhaseAtViewBoxPoint(
                 p,
-                swingDegrees: motion.swingDeg,
+                pose: motion.ringPose,
                 flatDegrees: motion.totalFlatDegrees
             )
             var d = phi - motion.lastSparkPhi
@@ -952,22 +1013,9 @@ public struct FocusCelestialView: View {
             }
 
         case .ring:
-            if motion.ringKind == .undecided && motion.maxMoved > 16.0 {
-                let dx = abs(Double(p.x - motion.startViewBox.x))
-                let dy = abs(Double(p.y - motion.startViewBox.y))
-                motion.ringKind = dx >= dy * 1.15 ? .swing : .turn
-            }
-            if motion.ringKind == .swing {
-                motion.swingDeg = motion.ringStartSwing + Double(p.x - motion.startViewBox.x) * 0.55
-                motion.pushScalar(motion.swingDeg, at: now)
-            } else if motion.ringKind == .turn {
-                let a = motion.angleAt(p, center: AmgiLogoGeometry.orbitCenter)
-                let d = motion.unwrapDegrees(a - (motion.lastAngle ?? motion.startAngle))
-                motion.accumAngle += d
-                motion.lastAngle = a
-                motion.flatDeg = motion.ringStartFlat + motion.accumAngle
-                motion.pushScalar(motion.flatDeg, at: now)
-            }
+            // A trackball: sideways swings the ring, the middle up or down skips it like a rope,
+            // round an end turns it flat, and anything in between mixes them.
+            motion.roll(to: p, at: now)
 
         case .none:
             break
@@ -1037,14 +1085,7 @@ public struct FocusCelestialView: View {
                 let sign: Double = p.x < AmgiLogoGeometry.orbitCenter.x ? 1.0 : -1.0
                 motion.triggerWobble(sign: sign)
             } else {
-                let v = motion.scalarVelocity()
-                if abs(v) > 40.0 {
-                    if motion.ringKind == .turn {
-                        motion.flatVel = max(-1440.0, min(1440.0, v))
-                    } else {
-                        motion.swingVel = max(-1440.0, min(1440.0, v))
-                    }
-                }
+                motion.flingRing(at: Date().timeIntervalSinceReferenceDate)
             }
 
         case .none:

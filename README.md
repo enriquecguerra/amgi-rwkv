@@ -113,7 +113,11 @@ An [`ios17-support`](https://github.com/enriquecguerra/amgi-rwkv/tree/ios17-supp
 - **Interactive tutorial.** A walkthrough on first launch that can be replayed from Settings.
 - **Game controllers.** Review with a Bluetooth controller such as an 8BitDo.
 
-## Latest: v0.2 Build 9
+## Latest: v0.2 Build 10
+
+- **The ring turns freely in 3D.** Grab it anywhere and drag any way, like rolling a ball: sideways swings it round the star, the front or back up or down skips it over the star like a jump rope, round an end turns it flat, and anything in between mixes those. Flick it and it spins about that axis, either way round, then slows and eases back into the logo's tilt.
+
+### v0.2 Build 9
 
 - **Shake the Focus screen.** A shake breaks it loose. Every separate bit of ink in the date and the greeting, down to the dot of an i, plus the star and the ring, falls with the phone's gravity, bumps into the others by its shape and can be dragged and thrown. The star stays threaded through the ring's hole. Tap empty space to put everything back.
 - **Keep shaking.** The pieces heartbeat to blue, then turn blue, green, yellow, orange and red. Past red the screen freezes, trembles and goes off as a supernova, a black hole or a vortex, then puts itself back together with a line about it. After three in half an hour it gets tired and only answers with a message.

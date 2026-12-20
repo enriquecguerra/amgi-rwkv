@@ -29,7 +29,26 @@ public extension EnvironmentValues {
     @Entry var focusGlowTrigger: Int = 0
 }
 
-/// Projected 3D geometry of the tilted orbit ring for a given gyroscope swing and flat turn.
+/// How the orbit ring is turned in 3D: the direction its face points (normal) and its own long axis.
+/// Coordinates are screen-like: x right, y down, z towards the viewer. `rest` is the logo's pose.
+public struct AmgiRingPose: Sendable, Equatable {
+    public var normal: SIMD3<Double>
+    public var axis: SIMD3<Double>
+
+    public init(normal: SIMD3<Double>, axis: SIMD3<Double>) {
+        self.normal = normal
+        self.axis = axis
+    }
+
+    public static let rest: AmgiRingPose = {
+        let nz0 = 80.0 / 328.2
+        let k = (1 - nz0 * nz0).squareRoot()
+        let a0 = -16.9 * Double.pi / 180
+        return AmgiRingPose(normal: SIMD3(k * sin(a0), -k * cos(a0), nz0), axis: SIMD3(cos(a0), sin(a0), 0))
+    }()
+}
+
+/// Projected 3D geometry of the tilted orbit ring for a given pose and flat turn.
 public struct AmgiProjectedRing: Sendable {
     public let outerA: Double
     public let outerB: Double
@@ -102,33 +121,41 @@ public enum AmgiLogoGeometry {
         )
     }
 
-    /// True 3D tilted-circle projection matching the preview's gyroscope normal math.
+    /// True 3D tilted-circle projection for any pose of the ring, matching the preview's math.
     public static func projectedRing(
-        swingDegrees: Double = 0,
+        pose: AmgiRingPose = .rest,
         flatDegrees: Double = 0
     ) -> AmgiProjectedRing {
         let nz0 = Double(orbitOuterRadii.height / orbitOuterRadii.width)
-        let k = sqrt(max(0, 1.0 - nz0 * nz0))
-        let a0 = orbitTiltDegrees * .pi / 180.0
-        let n0x = k * sin(a0)
-        let n0y = -k * cos(a0)
-        let n0z = nz0
-
-        let s = swingDegrees * .pi / 180.0
-        let nx = n0x * cos(s) + n0z * sin(s)
-        let ny = n0y
-        let nz = -n0x * sin(s) + n0z * cos(s)
-
-        let ang = atan2(nx, -ny) * 180.0 / .pi + flatDegrees
-        let f = abs(nz) / nz0
-        let sign = nz >= 0 ? 1.0 : -1.0
+        let n = pose.normal, u = pose.axis
+        let hxy = hypot(n.x, n.y)
+        var sign = n.z >= 0 ? 1.0 : -1.0
+        var base: Double
+        if hxy > 0.06 {
+            base = atan2(n.x, -n.y) * 180.0 / .pi
+            // Keep the long axis pointing the same way as the ring's own axis, so it never flips by half a turn.
+            let a = base * .pi / 180.0
+            if cos(a) * u.x + sin(a) * u.y < 0 {
+                base += 180
+                sign = -sign
+            }
+        } else {
+            // Face-on: the ring is a circle round the star.
+            base = atan2(u.y, u.x) * 180.0 / .pi
+        }
+        let ang = base + flatDegrees
+        let nz = abs(n.z)
+        let f = nz / nz0
 
         let outerA = Double(orbitOuterRadii.width)
         let outerB = Double(orbitOuterRadii.height) * f + 7.0 * max(0.0, 1.0 - f)
         let innerA = Double(orbitInnerRadii.width)
-        let innerB = max(0.2, Double(orbitInnerRadii.height) * f)
+        let opening = max(0.0, min(1.0, (nz - nz0) / (1.0 - nz0)))
+        let innerB = f <= 1
+            ? max(0.2, Double(orbitInnerRadii.height) * f)
+            : max(0.2, outerB - 12.0 - 2.0 * opening)
         let midA = (outerA + innerA) * 0.5 - 1.0
-        let midB = max(1.0, ((Double(orbitOuterRadii.height) + Double(orbitInnerRadii.height)) * 0.5 - 1.0) * f)
+        let midB = max(1.0, (outerB + innerB) * 0.5 - 1.0)
 
         return AmgiProjectedRing(
             outerA: outerA,
@@ -186,12 +213,12 @@ public enum AmgiLogoGeometry {
         in canvasSize: CGSize,
         logicalSize: CGSize? = nil,
         frontHalf: Bool,
-        swingDegrees: Double = 0,
+        pose: AmgiRingPose = .rest,
         flatDegrees: Double = 0
     ) -> Path {
         let (s, o) = scaleTransform(in: canvasSize, logicalSize: logicalSize)
         let center = CGPoint(x: o.x + orbitCenter.x * s, y: o.y + orbitCenter.y * s)
-        let ring = projectedRing(swingDegrees: swingDegrees, flatDegrees: flatDegrees)
+        let ring = projectedRing(pose: pose, flatDegrees: flatDegrees)
 
         let aOut = CGFloat(ring.outerA) * s
         let bOut = CGFloat(ring.outerB) * s
@@ -237,10 +264,10 @@ public enum AmgiLogoGeometry {
 
     public static func orbitCometPointInViewBox(
         phase: Double,
-        swingDegrees: Double = 0,
+        pose: AmgiRingPose = .rest,
         flatDegrees: Double = 0
     ) -> (point: CGPoint, isFront: Bool) {
-        let ring = projectedRing(swingDegrees: swingDegrees, flatDegrees: flatDegrees)
+        let ring = projectedRing(pose: pose, flatDegrees: flatDegrees)
         let totalTilt = ring.angleDegrees * .pi / 180.0
         let cosT = cos(totalTilt)
         let sinT = sin(totalTilt)
@@ -258,13 +285,13 @@ public enum AmgiLogoGeometry {
         in canvasSize: CGSize,
         logicalSize: CGSize? = nil,
         phase: Double,
-        swingDegrees: Double = 0,
+        pose: AmgiRingPose = .rest,
         flatDegrees: Double = 0
     ) -> (point: CGPoint, isFront: Bool) {
         let (s, o) = scaleTransform(in: canvasSize, logicalSize: logicalSize)
         let (vbPt, isFront) = orbitCometPointInViewBox(
             phase: phase,
-            swingDegrees: swingDegrees,
+            pose: pose,
             flatDegrees: flatDegrees
         )
         return (CGPoint(x: o.x + vbPt.x * s, y: o.y + vbPt.y * s), isFront)
@@ -273,10 +300,10 @@ public enum AmgiLogoGeometry {
     /// Returns the orbit parameter angle `phi` in radians corresponding to a viewBox point.
     public static func orbitPhaseAtViewBoxPoint(
         _ p: CGPoint,
-        swingDegrees: Double = 0,
+        pose: AmgiRingPose = .rest,
         flatDegrees: Double = 0
     ) -> Double {
-        let ring = projectedRing(swingDegrees: swingDegrees, flatDegrees: flatDegrees)
+        let ring = projectedRing(pose: pose, flatDegrees: flatDegrees)
         let totalTilt = ring.angleDegrees * .pi / 180.0
         let cosT = cos(totalTilt)
         let sinT = sin(totalTilt)
@@ -290,10 +317,10 @@ public enum AmgiLogoGeometry {
     /// Hit-tests whether a viewBox point lies on the projected orbit ring.
     public static func isPointOnRing(
         _ p: CGPoint,
-        swingDegrees: Double = 0,
+        pose: AmgiRingPose = .rest,
         flatDegrees: Double = 0
     ) -> Bool {
-        let ring = projectedRing(swingDegrees: swingDegrees, flatDegrees: flatDegrees)
+        let ring = projectedRing(pose: pose, flatDegrees: flatDegrees)
         let q = rotatePoint(p, around: orbitCenter, degrees: -ring.angleDegrees)
         let dx = Double(q.x - orbitCenter.x)
         let dy = Double(q.y - orbitCenter.y)
@@ -319,7 +346,7 @@ public struct AmgiVectorLogo: View {
     let stretchedTipIndex: Int?
     let stretchedTipOffset: CGSize
     let orbitOpacity: Double
-    let swingDegrees: Double
+    let pose: AmgiRingPose
     let flatDegrees: Double
     let shineProgress: Double?
     let tipGlintElapsed: TimeInterval?
@@ -337,7 +364,7 @@ public struct AmgiVectorLogo: View {
         stretchedTipIndex: Int? = nil,
         stretchedTipOffset: CGSize = .zero,
         orbitOpacity: Double = 1,
-        swingDegrees: Double = 0,
+        pose: AmgiRingPose = .rest,
         flatDegrees: Double = 0,
         shineProgress: Double? = nil,
         tipGlintElapsed: TimeInterval? = nil,
@@ -354,7 +381,7 @@ public struct AmgiVectorLogo: View {
         self.stretchedTipIndex = stretchedTipIndex
         self.stretchedTipOffset = stretchedTipOffset
         self.orbitOpacity = orbitOpacity
-        self.swingDegrees = swingDegrees
+        self.pose = pose
         self.flatDegrees = flatDegrees
         self.shineProgress = shineProgress
         self.tipGlintElapsed = tipGlintElapsed
@@ -369,14 +396,14 @@ public struct AmgiVectorLogo: View {
                 in: size,
                 logicalSize: logicalSize,
                 frontHalf: false,
-                swingDegrees: swingDegrees,
+                pose: pose,
                 flatDegrees: flatDegrees
             )
             let frontRing = AmgiLogoGeometry.orbitHalfPath(
                 in: size,
                 logicalSize: logicalSize,
                 frontHalf: true,
-                swingDegrees: swingDegrees,
+                pose: pose,
                 flatDegrees: flatDegrees
             )
             let star = AmgiLogoGeometry.starPath(
@@ -400,7 +427,7 @@ public struct AmgiVectorLogo: View {
                     in: size,
                     logicalSize: logicalSize,
                     phase: cometPhase,
-                    swingDegrees: swingDegrees,
+                    pose: pose,
                     flatDegrees: flatDegrees
                 )
                 // Behind the star the light keeps its full strength. It is drawn before the star, so the
@@ -535,7 +562,7 @@ public struct AmgiVectorLogo: View {
                     in: size,
                     logicalSize: logicalSize,
                     phase: cometPhase,
-                    swingDegrees: swingDegrees,
+                    pose: pose,
                     flatDegrees: flatDegrees
                 )
                 if isFront {
